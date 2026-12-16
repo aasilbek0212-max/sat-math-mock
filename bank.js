@@ -131,8 +131,42 @@ const PLAN = {
 const SPR_PER_MODULE = 6;
 const LORDER = { E: 0, M: 1, H: 2 };
 
-function pickModule(seed, planKey, avoid = new Set()) {
+// a short fingerprint of what the student actually sees (wording, numbers, choices), to never show the same question twice
+function fingerprint(q) {
+  const txt = [q.stem, q.fig || '', JSON.stringify(q.table || null), (q.choices || []).join('|'), q.keyText || '', q.type].join('#').replace(/\s+/g, '');
+  let h1 = 0x811c9dc5, h2 = 0x1b873593;
+  for (let i = 0; i < txt.length; i++) { const c = txt.charCodeAt(i); h1 = Math.imul(h1 ^ c, 16777619) >>> 0; h2 = Math.imul(h2 ^ c, 2246822507) >>> 0; }
+  return (h1.toString(36) + h2.toString(36).slice(0, 3));
+}
+// options for choosing questions: avoid = template ids to skip if possible, recent = {template id: when last seen (bigger = later)},
+// seen = Set of fingerprints the student has already had
+function normOpts(o) {
+  if (o instanceof Set) return { avoid: o, recent: {}, seen: new Set() };
+  o = o || {};
+  return { avoid: o.avoid || new Set(), recent: o.recent || {}, seen: o.seen || new Set() };
+}
+// least recently seen first; never-seen templates come first of all
+function freshest(R, pool, o) {
+  const score = (t) => (o.avoid.has(t.id) ? 1e15 : 0) + (o.recent[t.id] == null ? -1 : o.recent[t.id]);
+  const best = Math.min(...pool.map(score));
+  return R.pick(pool.filter((t) => score(t) === best));
+}
+// a seed for this template whose question the student hasn't seen (tries a few seeds)
+function unseenRef(tid, seed, spr, seen) {
+  let first = null;
+  for (let j = 0; j < 14; j++) {
+    const s = (seed + j * 7919) >>> 0;
+    if (spr && !tryMake(tid, s, { spr: true, strict: true })) continue;
+    const ref = { t: tid, s, p: spr ? 1 : 0 };
+    if (!first) first = ref;
+    if (!seen.size || !seen.has(fingerprint(fromRef(ref)))) return ref;
+  }
+  return first || { t: tid, s: seed, p: 0 };
+}
+
+function pickModule(seed, planKey, opts) {
   const R = rng(seed);
+  const o = normOpts(opts);
   const plan = PLAN[planKey];
   // spread level counts over domains: build a slot list of [domain, level]
   const slots = [];
@@ -146,9 +180,7 @@ function pickModule(seed, planKey, avoid = new Set()) {
     let t = null;
     for (const lv of tryLevels) {
       const pool = TEMPLATES.filter((x) => x.domain === d && x.level === lv && !used.has(x.id));
-      const fresh = pool.filter((x) => !avoid.has(x.id));
-      const src = fresh.length ? fresh : pool;
-      if (src.length) { t = R.pick(src); break; }
+      if (pool.length) { t = freshest(R, pool, o); break; }
     }
     if (!t) continue;
     used.add(t.id); chosen.push(t);
@@ -164,7 +196,7 @@ function pickModule(seed, planKey, avoid = new Set()) {
     if (sprLeft <= 0) break;
     for (let j = 0; j < 6; j++) { const s = (baseSeed(k) + j * 104729) >>> 0; if (tryMake(ordered[k].id, s, { spr: true, strict: true })) { sprSeed.set(k, s); sprLeft--; break; } }
   }
-  ordered.forEach((t, k) => qs.push(fromRef(sprSeed.has(k) ? { t: t.id, s: sprSeed.get(k), p: 1 } : { t: t.id, s: baseSeed(k), p: 0 })));
+  ordered.forEach((t, k) => { const ref = sprSeed.has(k) ? unseenRef(t.id, sprSeed.get(k), true, o.seen) : unseenRef(t.id, baseSeed(k), false, o.seen); qs.push(fromRef(ref)); });
   // typed-answer questions sit at the end of each difficulty block, like the real test? Keep order as is.
   return qs;
 }
@@ -179,9 +211,16 @@ function fromRef(ref) {
   return q;
 }
 
-function buildModule(seed, planKey, avoid) {
-  const R = rng(seed);
-  return pickModule(seed, planKey, avoid);
+function buildModule(seed, planKey, opts) {
+  return pickModule(seed, planKey, opts);
+}
+// one question for practice or the Daily 5: the least recently seen template in the pool, with numbers the student hasn't had
+function pickFresh(seed, pool, opts, spr) {
+  const R = rng(seed); const o = normOpts(opts);
+  if (!pool.length) return null;
+  const t = freshest(R, pool, o);
+  const wantSpr = spr && !!tryMake(t.id, seed, { spr: true, strict: true });
+  return fromRef(unseenRef(t.id, seed, wantSpr, o.seen));
 }
 
 // ---------------- scoring ----------------
@@ -211,4 +250,4 @@ function routeFromModule1(items) {
   return got / max >= 0.55 ? 'm2hard' : 'm2easy';
 }
 
-module.exports = { TEMPLATES, BY_ID, DOMAINS, LEVELS, BANDS, TOPICS, make: (tid, seed, opts) => (opts && opts.strict ? tryMake(tid, seed, opts) : _make(tid, seed, opts)), publicQ, keyLabel, isCorrect, checkTyped, parseTyped, sprText, buildModule, fromRef, scaledScore, routeFromModule1, PLAN };
+module.exports = { TEMPLATES, BY_ID, DOMAINS, LEVELS, BANDS, TOPICS, make: (tid, seed, opts) => (opts && opts.strict ? tryMake(tid, seed, opts) : _make(tid, seed, opts)), publicQ, keyLabel, isCorrect, checkTyped, parseTyped, sprText, buildModule, pickFresh, fingerprint, fromRef, scaledScore, routeFromModule1, PLAN };

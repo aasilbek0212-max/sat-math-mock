@@ -95,7 +95,9 @@ function draw(s) {
     stat(s.avgScore == null ? '–' : s.avgScore, 'Average mock score'),
     stat(s.bestScore == null ? '–' : s.bestScore, 'Best mock score'),
     stat(num(s.practiced), 'Practice questions answered'),
-    stat(num(s.withGoal), 'Students with a target set'));
+    stat(num(s.withGoal), 'Students with a target set'),
+    stat(num(s.daily1), 'Did the Daily 5 today'),
+    stat(num(s.tgLinked), 'Connected to Telegram'));
   const max = Math.max(1, ...s.days.map((d) => d.active));
   const week = el('table', {}, el('thead', {}, el('tr', {}, el('th', {}, 'Day'), el('th', { class: 'n' }, 'New'), el('th', { class: 'n' }, 'Active'), el('th', {}, ''), el('th', { class: 'n' }, 'Mocks started'), el('th', { class: 'n' }, 'Mocks finished'))),
     el('tbody', {}, ...s.days.slice().reverse().map((d) => el('tr', {}, el('td', {}, d.day === s.today ? 'Today' : dayName(d.day)), el('td', { class: 'n' }, num(d.signups)), el('td', { class: 'n' }, num(d.active)),

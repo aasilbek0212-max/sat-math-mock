@@ -344,6 +344,29 @@ body.exam .topbar, body.exam .mobnav, body.exam footer { display: none; }
 table.hist { width: 100%; border-collapse: collapse; font-size: 14px; }
 table.hist td, table.hist th { padding: 8px 6px; border-bottom: 1px solid var(--line); text-align: left; }
 table.hist th { color: var(--muted); font-size: 12.5px; }
+
+/* Daily 5, leaderboard, Telegram */
+.streakbox { display: flex; align-items: center; gap: 10px; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 8px 14px; color: #e0a400; }
+.streakbox svg { width: 28px; height: 28px; }
+.streakbox b { display: block; font-size: 22px; color: var(--ink); line-height: 1; }
+.streakbox span { font-size: 12px; color: var(--ink2); }
+.streakpill { display: inline-flex; align-items: center; gap: 5px; font-size: 12.5px; font-weight: 600; color: var(--ink2); background: var(--surface2); padding: 3px 10px; border-radius: 99px; }
+.streakpill svg { color: #e0a400; }
+.ddots { display: flex; gap: 8px; margin: 0 0 14px; }
+.ddots .dd { width: 36px; height: 36px; border-radius: 50%; border: 1.5px solid var(--line); background: var(--surface); font-weight: 700; color: var(--ink2); cursor: pointer; }
+.ddots .dd.cur { border-color: var(--brand); color: var(--brand); box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand) 18%, transparent); }
+.ddots .dd.y { background: var(--goodBg); border-color: var(--good); color: var(--good); }
+.ddots .dd.n { background: var(--badBg); border-color: var(--bad); color: var(--bad); }
+table.lb { width: 100%; border-collapse: collapse; }
+table.lb th, table.lb td { padding: 8px 6px; border-bottom: 1px solid var(--line); text-align: left; font-size: 14.5px; }
+table.lb th { font-size: 12px; color: var(--ink2); text-transform: uppercase; letter-spacing: .4px; }
+table.lb td.rk { width: 40px; color: var(--ink2); font-weight: 600; }
+table.lb tr.mine td { background: color-mix(in srgb, var(--brand2) 9%, transparent); }
+.medal { display: inline-flex; width: 26px; height: 26px; border-radius: 50%; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; color: #fff; }
+.medal.m1 { background: #c99700; } .medal.m2 { background: #8a94a6; } .medal.m3 { background: #a8673a; }
+.tgcard { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+.tgcard > svg { width: 26px; height: 26px; color: #229ed9; flex: none; }
+.grow { flex: 1; }
 </style>
 </head>
 <body>
@@ -444,7 +467,10 @@ const ICONS = {
   shuffle: '<path d="M4 7h3.5c4 0 5 10 9 10H20M17 14l3 3-3 3"/><path d="M4 17h3.5c1.4 0 2.4-1.2 3.2-2.8M14.3 9.8C15 8.3 15.9 7 17.5 7H20M17 4l3 3-3 3"/>',
   share: '<path d="M12 15V3.5M8 7l4-4 4 4"/><path d="M6 11H5v10h14V11h-1"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
-  flag: '<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>'
+  flag: '<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>',
+  flame: '<path d="M12 21c-3.9 0-6.5-2.6-6.5-6.2 0-3.3 2.3-5.4 3.6-7.5.4 1.6 1.2 2.7 2.4 3.4C11.8 7.2 13 4.6 15 3c-.3 2.6.6 4.3 1.9 6 1 1.3 1.6 2.9 1.6 4.8C18.5 18.4 15.9 21 12 21z"/><path d="M12 21c-1.7 0-2.8-1.2-2.8-2.8 0-1.8 1.4-2.8 2.4-4.2.9 1.4 3.2 2.3 3.2 4.3 0 1.5-1.1 2.7-2.8 2.7z"/>',
+  trophy: '<path d="M8 4h8v5a4 4 0 01-8 0z"/><path d="M8 6H4.5c0 3 1.5 4.5 3.7 4.7M16 6h3.5c0 3-1.5 4.5-3.7 4.7"/><path d="M12 13v4M8.5 20.5h7M9.5 20.5l.5-3.5h4l.5 3.5"/>',
+  send: '<path d="M21 3.5L3 11l6.5 2.5L12 20l3-6.5z"/><path d="M21 3.5l-11.5 10"/>'
 };
 function ic(n, cls = '') { return `<svg class="ic ${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[n] || ''}</svg>`; }
 const DOM_ICON = { alg: 'Algebra', adv: 'Advanced Math', psda: 'Data', geo: 'Geometry' };
@@ -489,7 +515,7 @@ function toggleTheme() {
 const themeIcon = () => ic(theme() === 'dark' ? 'sun' : 'moon');
 
 // ====================== shell ======================
-const TABS = [['home', 'Home', 'home'], ['practice', 'Practice', 'target'], ['mistakes', 'Mistakes', 'book'], ['notes', 'Notes', 'notes'], ['progress', 'Progress', 'chart']];
+const TABS = [['home', 'Home', 'home'], ['daily', 'Daily 5', 'flame'], ['practice', 'Practice', 'target'], ['mistakes', 'Mistakes', 'book'], ['leaders', 'Leaders', 'trophy']];
 function shell() {
   document.body.classList.remove('exam');
   document.body.classList.add('withnav');
@@ -512,6 +538,9 @@ function toggleMenu() {
     <button onclick="toggleTheme()">${theme() === 'dark' ? ic('sun') + ' Light mode' : ic('moon') + ' Dark mode'}</button>
     <button onclick="openGoal()">${ic('target')} Target score and test date</button>
     <button onclick="go('progress')">${ic('chart')} My progress</button>
+    <button onclick="go('notes')">${ic('notes')} Formulas and strategies</button>
+    ${ME.telegram && ME.telegram.bot ? `<button onclick="connectTelegram()">${ic('send')} ${ME.telegram.linked ? 'Telegram connected' : 'Connect Telegram'}</button>` : ''}
+    <button onclick="setLbHide(${!ME.lbHide})">${ic('trophy')} ${ME.lbHide ? 'Show me on the leaderboard' : 'Hide me from the leaderboard'}</button>
     ${isStandalone() ? '' : `<button onclick="installApp()">${ic('download')} Install the app</button>`}
     <button onclick="changePassword()">${ic('key')} Change password</button>
     <button onclick="signOut()">${ic('logout')} Sign out</button>`;
@@ -524,7 +553,7 @@ function go(v, arg) {
   VIEW = v; markTab(); window.scrollTo(0, 0);
   const h = '#' + v + (arg ? '/' + arg : ''); if (location.hash !== h) history.pushState(null, '', h);
   try { localStorage.setItem('satm-view', v + (arg && v === 'result' ? '/' + arg : '')); } catch (e) {}
-  ({ home: viewHome, practice: viewPractice, mistakes: viewMistakes, notes: viewNotes, progress: viewProgress, result: viewResult })[v](arg);
+  ({ home: viewHome, daily: viewDaily, leaders: viewLeaders, practice: viewPractice, mistakes: viewMistakes, notes: viewNotes, progress: viewProgress, result: viewResult }[v] || viewHome)(arg);
 }
 window.addEventListener('popstate', () => { if (!ME || EXAM) return; const [v, a] = location.hash.slice(1).split('/'); if (v && v !== VIEW) go(v, a); else if (!v) go('home'); });
 
@@ -691,10 +720,20 @@ async function viewHome() {
       <div class="row"><button class="btn ghost" onclick="abandonMock()">Discard</button><button class="btn primary big" onclick="resumeMock()">${ic('play', 'sm')} Continue where I stopped</button></div></div>` : '';
   const plan = todayPlan(topics[0]);
   const up = upcomingDates();
+  const ds = ME.daily || { current: 0, best: 0, doneToday: false };
+  const tgCard = ME.telegram && ME.telegram.bot && !ME.telegram.linked ? `<div class="card tgcard">${ic('send')}<div class="grow"><b>Get a question and your countdown on Telegram</b><div class="muted small">Each evening, from @${esc(ME.telegram.bot)}.</div></div><button class="btn small primary" onclick="connectTelegram()">Connect</button></div>` : '';
+  const dailyRow = `<div class="grid g2" style="margin-bottom:14px">
+      <div class="card daily5"><div class="card-h"><h2>Daily 5</h2><span class="streakpill">${ic('flame', 'sm')} ${streakLine(ds)}</span></div>
+        <p class="muted" style="margin:0 0 12px">${ds.doneToday ? 'Done for today. New questions tomorrow.' : 'Five quick questions, about 8 minutes. One from each content area plus your weakest topic.'}</p>
+        <button class="btn ${ds.doneToday ? '' : 'primary'} big" style="width:100%" onclick="go('daily')">${ds.doneToday ? 'Review today\'s answers' : ic('play', 'sm') + ' Start today\'s Daily 5'}</button></div>
+      <div class="card"><div class="card-h"><h2>This week's top scores</h2><button class="btn small ghost" onclick="go('leaders')">See all ${ic('arrow', 'sm')}</button></div><div id="lbprev"><div class="spinner"></div></div></div>
+    </div>`;
   $('#app').innerHTML = `<div class="wrap">
     ${installBanner()}
     ${coach}
     ${resume}
+    ${tgCard}
+    ${dailyRow}
     <div class="grid g4" style="margin-bottom:14px">
       <div class="card stat"><div class="k">Best score</div><div class="v">${best || '—'}</div><div class="d">${g ? (best >= g.target ? 'Target reached' : best ? (g.target - best) + ' to your target' : 'Target ' + g.target) : 'out of 800'}</div></div>
       <div class="card stat"><div class="k">Last score</div><div class="v">${last ? last.score : '—'}</div><div class="d">${last ? fmtDate(last.at) : 'No mock yet'}</div></div>
@@ -733,10 +772,172 @@ async function viewHome() {
       </div>
     </div>
   </div>`;
+  fillLbPreview();
   if (!g && !sessionStorage.getItem('satm-goal-asked')) { sessionStorage.setItem('satm-goal-asked', '1'); setTimeout(openGoal, 400); }
 }
 function practiceTopic(d, t) { PR.f = { domain: d, topic: t, level: '' }; go('practice'); }
 async function abandonMock() { if (!confirm('Discard the mock in progress? Its answers will be lost.')) return; await api('/api/mock/abandon', {}); localStorage.removeItem('satm-inexam'); go('home'); }
+
+// ====================== Daily 5 ======================
+const DL = { data: null, i: 0, resp: null };
+function streakLine(s) { return s.current ? `${s.current}-day streak${s.best > s.current ? ` · best ${s.best}` : ''}` : s.best ? `Best streak ${s.best} days` : 'Start a streak today'; }
+async function viewDaily() {
+  $('#app').innerHTML = '<div class="wrap"><div class="spinner"></div></div>';
+  try { DL.data = await api('/api/daily'); } catch (e) { $('#app').innerHTML = `<div class="wrap"><div class="empty">${esc(e.message)}</div></div>`; return; }
+  const first = DL.data.questions.findIndex((q) => !q.answered);
+  DL.i = first < 0 ? 0 : first; DL.resp = null; drawDaily();
+}
+function drawDaily() {
+  const d = DL.data, s = d.streak;
+  const dots = d.questions.map((q, k) => `<button class="dd ${q.answered ? (q.correct ? 'y' : 'n') : ''} ${k === DL.i && !d.done ? 'cur' : ''}" onclick="DL.i=${k};DL.resp=null;drawDaily()" aria-label="Question ${k + 1}">${k + 1}</button>`).join('');
+  const head = `<div class="row" style="justify-content:space-between;align-items:flex-end;margin-bottom:12px"><div><div class="eyebrow">Daily 5</div><h1 style="margin:2px 0">Five questions, every day</h1>
+      <p class="sub" style="margin:0">One from each content area plus one from your weakest topic. New ones tomorrow.</p></div>
+    <div class="streakbox">${ic('flame')}<div><b>${s.current}</b><span>${s.current === 1 ? 'day' : 'days'} in a row</span></div></div></div>
+    <div class="ddots">${dots}</div>`;
+  if (d.done && DL.i === -1) {
+    $('#app').innerHTML = `<div class="wrap">${head}<div class="card" style="text-align:center;padding:28px">
+      <div class="eyebrow">Today's Daily 5 is done</div><div style="font-size:44px;font-weight:700;color:var(--brand);margin:6px 0">${d.right} / 5</div>
+      <p>${d.right === 5 ? 'All five right.' : d.right >= 3 ? 'Good work.' : 'Every mistake you review now is one you won\'t make on test day.'} ${s.current > 1 ? `That's ${s.current} days in a row.` : 'Come back tomorrow to start a streak.'}</p>
+      <div class="row" style="justify-content:center;margin-top:10px"><button class="btn" onclick="DL.i=0;drawDaily()">Review today's answers</button><button class="btn primary" onclick="go('practice','weak')">Keep practicing ${ic('arrow', 'sm')}</button></div></div></div>`;
+    return;
+  }
+  const q = d.questions[DL.i];
+  let body;
+  if (q.answered) body = `<div class="verdict ${q.correct ? 'y' : 'n'}">${q.correct ? ic('check') + ' Correct.' : ic('x') + ' Not quite. The correct answer is ' + esc(q.keyLabel) + '.'}</div>${reviewBody(q, { actions: false })}`;
+  else {
+    const ans = q.type === 'mc' ? `<div class="choices">${q.choices.map((c, k) => `<div class="choice ${DL.resp === String(k) ? 'sel' : ''}"><button class="opt" onclick="DL.resp='${k}';drawDaily()"><span class="letter">${LET[k]}</span><span class="ctext">${qhtml(c)}</span></button></div>`).join('')}</div>`
+      : `<div class="spr"><input id="din" maxlength="6" autocomplete="off" value="${esc(DL.resp || '')}" aria-label="Your answer" oninput="dTyped(this)" onkeydown="if(event.key==='Enter')checkDaily()"><div class="preview" id="dprev"></div>
+        <details class="sprdir"><summary>How to enter your answer</summary><ul>${SPR_RULES.map((r) => `<li>${esc(r)}</li>`).join('')}</ul></details></div>`;
+    body = `<div class="qtext"><div>${qhtml(q.stem)}</div>${q.fig ? `<div class="figwrap">${q.fig}</div>` : ''}${q.table ? tableHtml(q.table) : ''}${ans}</div>`;
+  }
+  const nextIdx = d.questions.findIndex((x, k) => !x.answered && k !== DL.i);
+  const nav = q.answered ? (d.done ? `<button class="btn primary" onclick="${DL.i < 4 ? 'DL.i++;drawDaily()' : 'DL.i=-1;drawDaily()'}">${DL.i < 4 ? 'Next' : 'See today\'s result'} ${ic('arrow', 'sm')}</button>`
+      : `<button class="btn primary" onclick="DL.i=${nextIdx};DL.resp=null;drawDaily()">Next question ${ic('arrow', 'sm')}</button>`)
+    : `<button class="btn primary" id="dcheck" onclick="checkDaily()" ${DL.resp == null || DL.resp === '' ? 'disabled' : ''}>Check answer</button>`;
+  $('#app').innerHTML = `<div class="wrap">${head}<div class="card" id="dq">
+    <div class="row" style="margin-bottom:10px"><span class="muted small">Question ${DL.i + 1} of 5</span>${levelChip(q.level, true)}<span class="chip">${esc(q.topic)}</span>
+      <span class="spacer"></span><button class="btn small ghost" onclick="showReference()">${ic('sheet', 'sm')} Reference</button><button class="btn small ghost" onclick="practiceCalc()">${ic('calc', 'sm')} Calculator</button></div>
+    ${body}<div class="row" style="margin-top:16px">${nav}</div></div></div>`;
+  mathIn($('#dq'));
+  const inp = $('#din'); if (inp) { inp.focus(); previewSpr(inp.value, 'dprev'); }
+}
+function dTyped(inp) { const v = cleanTyped(inp.value); if (v !== inp.value) inp.value = v; DL.resp = v; previewSpr(v, 'dprev'); const b = $('#dcheck'); if (b) b.disabled = !v; }
+async function checkDaily() {
+  if (DL.resp == null || DL.resp === '') return;
+  const before = DL.data.streak.current;
+  try { DL.data = await api('/api/daily/answer', { i: DL.i, answer: DL.resp }); } catch (e) { return toast(e.message); }
+  DL.resp = null; drawDaily();
+  if (DL.data.done && DL.data.streak.current > before) toast(DL.data.streak.current > 1 ? `Daily 5 done. ${DL.data.streak.current}-day streak!` : 'Daily 5 done. Streak started!');
+  refreshMe().catch(() => {});
+}
+
+// ====================== weekly leaderboard ======================
+function weekRange(w, e) { const f = (d) => new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }); return f(w) + ' to ' + f(e); }
+function lbRows(top) {
+  return top.map((r) => `<tr class="${r.me ? 'mine' : ''}"><td class="rk">${r.rank <= 3 ? `<span class="medal m${r.rank}">${r.rank}</span>` : r.rank}</td><td>@${esc(r.name)}${r.me ? ' <span class="tag blue">You</span>' : ''}</td><td style="text-align:right"><b>${r.score}</b></td></tr>`).join('');
+}
+async function viewLeaders() {
+  $('#app').innerHTML = '<div class="wrap"><div class="spinner"></div></div>';
+  let b; try { b = await api('/api/leaderboard'); } catch (e) { $('#app').innerHTML = `<div class="wrap"><div class="empty">${esc(e.message)}</div></div>`; return; }
+  $('#app').innerHTML = `<div class="wrap">
+    <div class="eyebrow">Weekly leaderboard</div><h1 style="margin:2px 0">Top mock scores this week</h1>
+    <p class="sub">${weekRange(b.week, b.end)} · each student's best full mock this week. A new week starts every Monday.</p>
+    <div class="grid g2">
+      <div class="card">${b.top.length ? `<table class="lb"><thead><tr><th>#</th><th>Student</th><th style="text-align:right">Score</th></tr></thead><tbody>${lbRows(b.top)}</tbody></table>`
+        : '<div class="empty">No mocks finished yet this week. Be the first.</div>'}
+        ${b.me && !b.top.some((r) => r.me) ? `<p class="muted" style="margin:10px 0 0">You're <b>#${b.me.rank}</b> of ${b.count} with ${b.me.score}.</p>` : ''}</div>
+      <div class="card"><h2>Your place</h2>
+        ${b.hidden ? '<p>You are hidden from the leaderboard. Your scores still count in your own progress.</p>'
+          : b.me ? `<p>You're <b>#${b.me.rank}</b> of ${b.count} this week, with <b>${b.me.score}</b>.</p>` : '<p>Finish a full mock this week to appear here.</p>'}
+        <p class="muted small">Only your username and your best score show. Your name stays private.</p>
+        <div class="row"><button class="btn" onclick="setLbHide(${!b.hidden})">${b.hidden ? 'Show me on the leaderboard' : 'Hide me from the leaderboard'}</button>
+          ${ME.activeInfo ? '' : `<button class="btn primary" onclick="startMock()">${ic('play', 'sm')} Take a mock</button>`}</div></div>
+    </div></div>`;
+}
+async function setLbHide(hide) { try { await api('/api/leaderboard/hide', { hide }); ME.lbHide = hide; toast(hide ? 'You are hidden from the leaderboard.' : 'You are back on the leaderboard.'); if (VIEW === 'leaders') viewLeaders(); else closeModal(); } catch (e) { toast(e.message); } }
+async function fillLbPreview() {
+  const el = $('#lbprev'); if (!el) return;
+  try {
+    const b = await api('/api/leaderboard');
+    el.innerHTML = b.top.length ? `<table class="lb">${lbRows(b.top.slice(0, 5))}</table>${b.me && !b.top.slice(0, 5).some((r) => r.me) ? `<p class="muted small" style="margin:8px 0 0">You're #${b.me.rank} of ${b.count}.</p>` : ''}`
+      : '<p class="muted">No mocks finished yet this week. Finish one to take the top spot.</p>';
+  } catch (e) { el.innerHTML = ''; }
+}
+
+// ====================== score card to share ======================
+function roundRect(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
+function drawScoreCard(r) {
+  const W = 1080, H = 1350, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d');
+  const font = (w, s) => `${w} ${s}px -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif`;
+  const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#14306e'); g.addColorStop(1, '#0b1c45'); c.fillStyle = g; c.fillRect(0, 0, W, H);
+  c.strokeStyle = 'rgba(255,255,255,0.06)'; c.lineWidth = 2; for (let k = -H; k < W; k += 60) { c.beginPath(); c.moveTo(k, H); c.lineTo(k + H, 0); c.stroke(); }
+  // logo
+  roundRect(c, 80, 80, 92, 92, 14); c.fillStyle = '#fff'; c.fill();
+  c.fillStyle = '#14306e'; c.font = font(800, 34); c.textAlign = 'center'; c.fillText('SAT', 126, 138);
+  c.fillStyle = '#e0a400'; c.fillRect(100, 150, 52, 6);
+  c.textAlign = 'left'; c.fillStyle = '#fff'; c.font = font(700, 40); c.fillText('SAT math mock', 196, 128);
+  c.fillStyle = 'rgba(255,255,255,0.7)'; c.font = font(500, 28); c.fillText('Digital SAT Math practice test', 196, 166);
+  // score
+  c.textAlign = 'center'; c.fillStyle = 'rgba(255,255,255,0.8)'; c.font = font(600, 38); c.fillText('My SAT Math mock score', W / 2, 360);
+  c.fillStyle = '#fff'; c.font = font(800, 260); c.fillText(String(r.score), W / 2, 600);
+  c.fillStyle = 'rgba(255,255,255,0.75)'; c.font = font(500, 40); c.fillText('out of 800', W / 2, 670);
+  // bar from 200 to 800 with target
+  const g2 = ME && ME.goal, bx = 140, bw = W - 280, by = 780, pct = (v) => Math.max(0, Math.min(1, (v - 200) / 600));
+  roundRect(c, bx, by, bw, 26, 13); c.fillStyle = 'rgba(255,255,255,0.18)'; c.fill();
+  roundRect(c, bx, by, Math.max(26, bw * pct(r.score)), 26, 13); c.fillStyle = '#e0a400'; c.fill();
+  c.font = font(500, 28); c.fillStyle = 'rgba(255,255,255,0.7)'; c.textAlign = 'left'; c.fillText('200', bx, by + 70); c.textAlign = 'right'; c.fillText('800', bx + bw, by + 70);
+  if (g2) { const tx = bx + bw * pct(g2.target); c.fillStyle = '#fff'; c.fillRect(tx - 3, by - 16, 6, 58); c.textAlign = 'center'; c.font = font(700, 30); c.fillText('Target ' + g2.target, tx, by - 30); }
+  // facts
+  c.textAlign = 'center'; c.fillStyle = '#fff'; c.font = font(600, 40);
+  const line = g2 ? (r.score >= g2.target ? 'Target reached!' : `${g2.target - r.score} points to my target`) : `${r.correct} of ${r.total} correct`;
+  c.fillText(line, W / 2, 940);
+  c.font = font(500, 32); c.fillStyle = 'rgba(255,255,255,0.75)';
+  const sub = [g2 ? `${r.correct} of ${r.total} correct` : null, g2 && daysUntil(g2.examDate) >= 0 ? `${daysUntil(g2.examDate)} days to my SAT` : null, new Date(r.done).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })].filter(Boolean).join('  ·  ');
+  c.fillText(sub, W / 2, 1000);
+  // footer
+  c.fillStyle = 'rgba(255,255,255,0.1)'; c.fillRect(0, H - 170, W, 170);
+  c.fillStyle = '#fff'; c.font = font(600, 36); c.fillText('Practice free at ' + location.host, W / 2, H - 92);
+  c.fillStyle = 'rgba(255,255,255,0.65)'; c.font = font(400, 26); c.fillText('Practice estimate, not an official College Board score', W / 2, H - 48);
+  return cv;
+}
+async function shareScore() {
+  const r = RESULT; if (!r) return;
+  const cv = drawScoreCard(r); const url = cv.toDataURL('image/png');
+  const text = `I scored ${r.score} on a SAT Math mock. Try one free: ${location.origin}`;
+  modal(`<div class="mh"><h2>Share your score</h2>${closeBtn()}</div>
+    <img src="${url}" alt="Score card: ${r.score} out of 800" style="width:100%;max-width:340px;display:block;margin:0 auto 14px;border-radius:10px;border:1px solid var(--line)">
+    <div class="grid" style="gap:8px">
+      <button class="btn primary block" id="shnative">${ic('share')}<span class="grow">Share the picture</span></button>
+      <a class="btn block" href="${url}" download="sat-math-score-${r.score}.png">${ic('download')}<span class="grow">Save the picture</span></a>
+      <a class="btn block" href="https://t.me/share/url?url=${encodeURIComponent(location.origin)}&text=${encodeURIComponent(`I scored ${r.score} on a SAT Math mock. Try one free:`)}" target="_blank" rel="noopener">${ic('send')}<span class="grow">Send the link on Telegram</span></a>
+    </div><p class="muted small" style="margin:10px 0 0">On a phone, Share the picture opens your apps, Telegram included. On a computer, save it, then attach it in Telegram.</p>`);
+  const btn = $('#shnative');
+  cv.toBlob((blob) => {
+    const file = new File([blob], `sat-math-score-${r.score}.png`, { type: 'image/png' });
+    const can = navigator.canShare && navigator.canShare({ files: [file] });
+    if (!can) { btn.style.display = 'none'; return; }
+    btn.onclick = () => navigator.share({ files: [file], text }).catch(() => {});
+  }, 'image/png');
+}
+
+// ====================== Telegram ======================
+async function connectTelegram() {
+  const t = ME.telegram || {};
+  if (t.linked) {
+    modal(`<div class="mh"><h2>Telegram is connected</h2>${closeBtn()}</div>
+      <p>@${esc(t.bot)} sends you a question of the day and your exam countdown each evening${t.on ? '' : ' (reminders are paused; send /on to the bot to restart them)'}.</p>
+      <p class="muted small">In the bot: /question for a new question, /countdown for days left, /stop to pause.</p>
+      <div class="row" style="justify-content:space-between"><button class="btn ghost" onclick="unlinkTelegram()">Disconnect</button><a class="btn primary" href="https://t.me/${esc(t.bot)}" target="_blank" rel="noopener">${ic('send', 'sm')} Open the bot</a></div>`);
+    return;
+  }
+  let r; try { r = await api('/api/telegram/link', {}); } catch (e) { return toast(e.message); }
+  modal(`<div class="mh"><h2>Get reminders on Telegram</h2>${closeBtn()}</div>
+    <p>Each evening the bot sends you a SAT Math question and how many days are left to your SAT.</p>
+    <ol class="steps"><li>Tap <b>Open Telegram</b>.</li><li>In the chat with @${esc(r.bot)}, tap <b>Start</b>.</li><li>Come back here. That's it.</li></ol>
+    <a class="btn primary big block" href="${esc(r.url)}" target="_blank" rel="noopener" onclick="setTimeout(()=>{closeModal();refreshMe()},1500)">${ic('send')}<span class="grow">Open Telegram</span></a>
+    <p class="muted small" style="margin:10px 0 0">This link works for 30 minutes and only for your account.</p>`);
+}
+async function unlinkTelegram() { await api('/api/telegram/unlink', {}); await refreshMe(); closeModal(); toast('Telegram disconnected.'); }
 
 // ====================== target score and test date ======================
 function openGoal() {
@@ -1039,7 +1240,8 @@ async function viewResult(id) {
   $('#app').innerHTML = `<div class="wrap">
     <div class="row" style="justify-content:space-between"><h1>Your mock results</h1><span class="muted">${fmtDate(r.done)}</span></div>
     <div class="grid g3" style="margin:14px 0">
-      <div class="card scorebox"><div class="muted" style="font-weight:700">Estimated SAT Math score</div><div class="big">${r.score}</div><div class="of">out of 800</div></div>
+      <div class="card scorebox"><div class="muted" style="font-weight:700">Estimated SAT Math score</div><div class="big">${r.score}</div><div class="of">out of 800</div>
+        <button class="btn small primary" style="margin-top:12px" onclick="shareScore()">${ic('share', 'sm')} Share my score card</button></div>
       <div class="card"><h3>By content area</h3>${Object.values(r.domains).map((d) => `<div class="domrow"><div><div class="lbl">${esc(d.name)}</div><div class="bar"><i style="width:${pct(d.c, d.n)}%"></i></div></div><div class="small muted" style="text-align:right">${d.c} / ${d.n}</div></div>`).join('')}</div>
       <div class="card"><h3>By difficulty</h3>${['E', 'M', 'H'].map((l) => `<div class="domrow"><div><div class="lbl">${levelChip(l, true)}</div><div class="bar" style="margin-top:6px"><i style="width:${pct(r.levels[l].c, r.levels[l].n)}%"></i></div></div><div class="small muted" style="text-align:right">${r.levels[l].c} / ${r.levels[l].n}</div></div>`).join('')}
         <p class="small muted" style="margin:8px 0 0">${r.correct} of ${r.total} correct. Module 2 was the ${r.route === 'm2hard' ? '<b>harder</b> version, so the top scores were open to you.' : '<b>easier</b> version, which caps the score near 640. Get more of module 1 right to reach the harder module.'}</p></div>

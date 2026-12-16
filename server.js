@@ -3,6 +3,7 @@
      UPSTASH_REDIS_REST_URL / UPSTASH_REDIS_REST_TOKEN   keep students' accounts and scores in Upstash Redis
                         (without them data goes to a file, which Render's free plan wipes on every restart)
      SESSION_SECRET     optional: any long random text; if missing, one is made once and kept in the store
+     TELEGRAM_BOT_TOKEN optional: the token BotFather gives you, to turn on the Telegram bot (question of the day, exam reminders)
      ADMIN_KEY          your private key for the owner's stats page at /admin (no key set = the page stays closed)
      DESMOS_KEY         optional: your own Desmos API key (a public demo key is used otherwise)
      PORT               set by Render automatically */
@@ -14,11 +15,12 @@ const crypto = require('crypto');
 const bank = require('./bank.js');
 const { makeStore } = require('./store.js');
 const { hashPassword, checkPassword, signSession, readSession } = require('./auth.js');
+const tgLib = require('./tg.js');
 
 const env = process.env;
 const PORT = Number(env.PORT) || 3000;
 let SECRET = env.SESSION_SECRET || null; // set in init()
-const DESMOS_KEY = env.DESMOS_KEY || 'dcb31709b452b1cf9dc26972add0fda6'; // Desmos public demo key
+const DESMOS_KEY = env.DESMOS_KEY || env.DESMOS_API_KEY || 'dcb31709b452b1cf9dc26972add0fda6'; // Desmos public demo key
 const store = makeStore(env);
 const MODULE_SECONDS = 35 * 60;
 const COOKIE = 'satm';
@@ -130,7 +132,9 @@ const publicQ = (q) => Object.assign(bank.publicQ(q), { ref: undefined });
 const mockKey = (id) => 'mock:' + id;
 async function startMock(u) {
   const seed = randSeed();
-  const m1 = bank.buildModule(seed, 'm1');
+  await ensureMem(u);
+  const m1 = bank.buildModule(seed, 'm1', memOpts(u));
+  remember(u, m1);
   const mock = { id: newId(), uid: u.uid, seed, created: Date.now(), stage: 1, route: null,
     m1: m1.map((q) => q.ref), a1: [], m2: null, a2: [], start1: Date.now(), start2: null, used1: 0, used2: 0, prog1: null, prog2: null, done: null };
   await store.set(mockKey(mock.id), mock);
@@ -167,6 +171,111 @@ function resultView(mock) {
     correct: all.filter((q) => q.correct).length, total: all.length, domains: dom, levels: lev, modules: [q1, q2] };
 }
 
+// ---------- what each student has already seen (so questions don't repeat) ----------
+const MEM_MAX = 1500; // fingerprints kept per student (about 30 mocks' worth)
+function memOpts(u, avoid) { const m = u.mem || {}; return { recent: m.t || {}, seen: new Set(m.h || []), avoid: avoid || new Set() }; }
+function remember(u, qs) {
+  const m = u.mem || (u.mem = { n: 0, t: {}, h: [] });
+  const have = new Set(m.h);
+  for (const q of qs) { m.n++; m.t[q.ref.t] = m.n; const f = bank.fingerprint(q); if (!have.has(f)) { have.add(f); m.h.push(f); } }
+  if (m.h.length > MEM_MAX) m.h.splice(0, m.h.length - MEM_MAX);
+}
+// students who joined before this update: learn what they saw from their last mocks
+async function ensureMem(u) {
+  if (u.mem) return;
+  u.mem = { n: 0, t: {}, h: [] };
+  const ids = (u.history || []).slice(0, 6).map((h) => h.id).reverse();
+  for (const id of ids) { const mk = await store.get(mockKey(id)); if (mk) remember(u, mk.m1.concat(mk.m2 || []).map((r) => bank.fromRef(r))); }
+}
+
+// ---------- Daily 5 and streaks ----------
+const DAILY_LEVELS = ['E', 'M', 'M', 'H', 'M'];
+const prevDay = (d) => new Date(Date.parse(d + 'T00:00:00Z') - 864e5).toISOString().slice(0, 10);
+function dailyStreak(u) {
+  const d = u.dstreak || { last: null, count: 0, best: 0, days: 0 }, today = dayOf(Date.now());
+  const alive = d.last === today || d.last === prevDay(today);
+  return { current: alive ? d.count : 0, best: d.best || 0, days: d.days || 0, doneToday: d.last === today };
+}
+async function dailySet(u) {
+  const today = dayOf(Date.now());
+  if (u.daily && u.daily.day === today) return u.daily;
+  await ensureMem(u);
+  // one question from each content area, plus one from the student's weakest topic
+  const weak = (pickPracticeTemplate(u, { weak: true }) || []);
+  const pools = [['alg'], ['adv'], ['psda'], ['geo'], null];
+  const qs = []; const used = new Set();
+  pools.forEach((doms, i) => {
+    const lv = DAILY_LEVELS[i];
+    let pool = doms ? bank.TEMPLATES.filter((t) => doms.includes(t.domain) && t.level === lv) : weak.filter((t) => t.level === lv);
+    pool = pool.filter((t) => !used.has(t.id));
+    if (!pool.length) pool = bank.TEMPLATES.filter((t) => !used.has(t.id) && (!doms || doms.includes(t.domain)));
+    const q = bank.pickFresh(randSeed(), pool, memOpts(u), i === 2);
+    used.add(q.ref.t); qs.push(q);
+  });
+  remember(u, qs);
+  u.daily = { day: today, refs: qs.map((q) => q.ref), ans: [null, null, null, null, null], ok: [null, null, null, null, null] };
+  return u.daily;
+}
+function dailyView(u) {
+  const d = u.daily;
+  return { day: d.day, streak: dailyStreak(u), done: d.ok.every((x) => x !== null), right: d.ok.filter((x) => x).length,
+    questions: d.refs.map((r, i) => {
+      const q = bank.fromRef(r);
+      if (d.ok[i] !== null) return Object.assign(reviewQ(q, d.ans[i]), { answered: true, ref: undefined });
+      return Object.assign(publicQ(q), { answered: false, topic: q.topic, level: q.level, levelName: bank.LEVELS[q.level], domainName: bank.DOMAINS[q.domain] });
+    }) };
+}
+
+// ---------- weekly leaderboard (Monday to Sunday, Tashkent time) ----------
+function weekOf(t) { const d = new Date(t + TZ_SHIFT); const dow = (d.getUTCDay() + 6) % 7; return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() - dow)).toISOString().slice(0, 10); }
+const lbKey = (w) => 'lb:' + w;
+async function lbAdd(u, score, at) {
+  if (u.lbHide) return;
+  const k = lbKey(weekOf(at)); const b = (await store.get(k)) || {};
+  const cur = b[u.uid];
+  if (!cur || score > cur.s) { b[u.uid] = { n: u.username || u.name, s: score, at }; await store.set(k, b, 40 * 864e5); }
+}
+async function lbRemove(u) { const k = lbKey(weekOf(Date.now())); const b = await store.get(k); if (b && b[u.uid]) { delete b[u.uid]; await store.set(k, b, 40 * 864e5); } }
+async function leaderboard(u) {
+  const week = weekOf(Date.now()); const b = (await store.get(lbKey(week))) || {};
+  const rows = Object.entries(b).map(([uid, v]) => ({ uid, name: v.n, score: v.s, at: v.at })).sort((a, c) => c.score - a.score || a.at - c.at);
+  let rank = 0, prev = null;
+  rows.forEach((r, i) => { if (r.score !== prev) { rank = i + 1; prev = r.score; } r.rank = rank; });
+  const mine = rows.find((r) => r.uid === u.uid);
+  const end = new Date(Date.parse(week + 'T00:00:00Z') + 6 * 864e5).toISOString().slice(0, 10);
+  return { week, end, count: rows.length, hidden: !!u.lbHide,
+    top: rows.slice(0, 20).map((r) => ({ rank: r.rank, name: r.name, score: r.score, me: r.uid === u.uid })),
+    me: mine ? { rank: mine.rank, score: mine.score } : null };
+}
+
+// ---------- Telegram bot ----------
+const PUBLIC_URL = String(env.PUBLIC_URL || env.RENDER_EXTERNAL_URL || '').replace(/\/+$/, '');
+let BOT = null, TEXT_OK = null;
+function countdownText(u, short) {
+  const lines = [];
+  const g = u.goal; const best = (u.history || []).reduce((m, h) => Math.max(m, h.score), 0);
+  if (g) {
+    const days = Math.round((Date.parse(g.examDate + 'T00:00:00Z') - Date.parse(dayOf(Date.now()) + 'T00:00:00Z')) / 864e5);
+    if (days > 1) lines.push(`<b>${days} days</b> to your SAT.`); else if (days === 1) lines.push('<b>Your SAT is tomorrow.</b> Rest well and trust your practice.'); else if (days === 0) lines.push('<b>Today is your SAT.</b> Good luck!');
+    lines.push(best ? `Target ${g.target}, best mock so far ${best}` + (best >= g.target ? '. You\'ve reached it, now make it steady.' : `, ${g.target - best} points to go.`) : `Target ${g.target}. Take a full mock to see where you stand.`);
+  } else lines.push(best ? `Best mock so far: ${best}. Set a target and test date in the app to see your countdown.` : 'Set a target score and test date in the app to see your countdown.');
+  const ds = dailyStreak(u);
+  if (!short || ds.current) lines.push(ds.current ? `Daily 5 streak: ${ds.current} day${ds.current === 1 ? '' : 's'}${ds.doneToday ? '' : '. Keep it going today.'}` : 'Do today\'s Daily 5 in the app to start a streak.');
+  return lines.join('\n');
+}
+async function botQuestion(u) {
+  await ensureMem(u);
+  // only question types that read well as plain text (no picture or table)
+  if (!TEXT_OK) TEXT_OK = bank.TEMPLATES.filter((t) => [1, 2, 3, 4, 5].filter((s) => tgLib.textQuestion(bank.fromRef({ t: t.id, s, p: 0 }))).length >= 3);
+  let pool = TEXT_OK.slice();
+  for (let k = 0; k < 12 && pool.length; k++) {
+    const q = bank.pickFresh(randSeed(), pool, memOpts(u), false);
+    if (q && tgLib.textQuestion(q)) { remember(u, [q]); return q; }
+    pool = pool.filter((t) => !q || t.id !== q.ref.t);
+  }
+  return null;
+}
+
 // ---------- practice ----------
 function pickPracticeTemplate(u, f) {
   let pool = bank.TEMPLATES.filter((t) => (!f.domain || t.domain === f.domain) && (!f.topic || t.topic === f.topic) && (!f.level || t.level === f.level) && (!f.tid || t.id === f.tid));
@@ -177,8 +286,7 @@ function pickPracticeTemplate(u, f) {
     const worst = new Set(ranked.slice(0, 4).map((x) => x.k));
     pool = pool.filter((t) => worst.has(t.domain + '|' + t.topic));
   }
-  if (!pool.length) return null;
-  return pool[crypto.randomInt(pool.length)];
+  return pool;
 }
 
 function weakTopics(u) {
@@ -201,7 +309,7 @@ async function ownerStats(fresh) {
   const days = Array.from({ length: 7 }, (_, i) => dayOf(now - (6 - i) * 864e5));
   const daySet = new Set(days);
   const perDay = {}; for (const d of days) perDay[d] = { day: d, signups: 0, active: 0, finished: 0, started: 0 };
-  let finished = 0, scoreSum = 0, best = 0, inProgress = 0, withGoal = 0, practiced = 0, active1 = 0, active7 = 0, active30 = 0, new7 = 0;
+  let daily1 = 0, tgLinked = 0, finished = 0, scoreSum = 0, best = 0, inProgress = 0, withGoal = 0, practiced = 0, active1 = 0, active7 = 0, active30 = 0, new7 = 0;
   for (const u of users) {
     const times = (u.act || []).concat(u.seen ? [u.seen] : [], u.created ? [u.created] : []);
     const last = times.length ? Math.max(...times) : 0;
@@ -218,6 +326,8 @@ async function ownerStats(fresh) {
     }
     if (u.active) inProgress++;
     if (u.goal) withGoal++;
+    if (u.dstreak && u.dstreak.last === today) daily1++;
+    if (u.tg && u.tg.chat) tgLinked++;
     practiced += u.practiced || 0;
   }
   const startedDays = await Promise.all(days.map((d) => store.get('count:started:' + d)));
@@ -229,7 +339,7 @@ async function ownerStats(fresh) {
   });
   const data = { at: now, today, students: users.length, newToday: perDay[today].signups, new7, active1, active7, active30,
     mocksFinished: finished, mocksStarted: Number(await store.get('count:started')) || 0, inProgress, avgScore: finished ? Math.round(scoreSum / finished / 10) * 10 : null, bestScore: best || null,
-    withGoal, practiced, days: days.map((d) => perDay[d]), recent, store: store.kind };
+    withGoal, practiced, daily1, tgLinked, days: days.map((d) => perDay[d]), recent, store: store.kind };
   STATS_CACHE = { at: now, data };
   return data;
 }
@@ -245,6 +355,11 @@ async function handle(req, res) {
     const f = STATIC[p];
     res.writeHead(200, { 'Content-Type': f.type, 'Cache-Control': p === '/sw.js' ? 'no-cache' : 'public, max-age=86400' });
     return res.end(f.body);
+  }
+  if (req.method === 'POST' && p === '/tg/hook') {
+    if (!BOT || req.headers['x-telegram-bot-api-secret-token'] !== BOT.hookSecret) return send(res, 403, { ok: false });
+    const upd = await readBody(req); send(res, 200, { ok: true }); // answer Telegram at once, then do the work
+    return BOT.handle(upd);
   }
   if (req.method === 'GET' && (p === '/admin' || p === '/admin/')) return send(res, 200, ADMIN_HTML, { 'X-Robots-Tag': 'noindex, nofollow' });
   if (!p.startsWith('/api/')) return send(res, 404, '<h1>Not found</h1>');
@@ -305,7 +420,8 @@ async function handle(req, res) {
     if (u.active) { const mk = await store.get(mockKey(u.active)); if (mk && !mk.done) active = activeSummary(mk); else { u.active = null; await saveUser(u); } }
     return send(res, 200, { name: u.name, username: u.username || '', active: u.active, activeInfo: active, mocks: u.history.length, best, last: u.history[0] || null,
       first: u.history.length ? u.history[u.history.length - 1].score : null, recent: u.history.slice(0, 5).map((h) => ({ score: h.score, at: h.at })),
-      goal: u.goal || null, act: (u.act || []).slice(-120), joined: u.created,
+      goal: u.goal || null, act: (u.act || []).slice(-120), joined: u.created, daily: dailyStreak(u), lbHide: !!u.lbHide,
+      telegram: { bot: BOT && BOT.username ? BOT.username : null, linked: !!(u.tg && u.tg.chat), on: !!(u.tg && u.tg.on) },
       practiced: u.practiced || 0, mistakes: u.mistakes.length, topics: weakTopics(u), domains: bank.DOMAINS, levels: bank.LEVELS, bands: bank.BANDS });
   }
   if (req.method === 'POST' && p === '/api/goal') {
@@ -357,9 +473,12 @@ async function handle(req, res) {
       const items = qs.map((q, i) => ({ level: q.level, correct: bank.isCorrect(q, mock.a1[i]) }));
       mock.route = bank.routeFromModule1(items);
       const avoid = new Set(mock.m1.map((r) => r.t));
-      mock.m2 = bank.buildModule((mock.seed ^ 0x9e3779b9) >>> 0, mock.route, avoid).map((q) => q.ref);
+      await ensureMem(u);
+      const m2q = bank.buildModule((mock.seed ^ 0x9e3779b9) >>> 0, mock.route, memOpts(u, avoid));
+      mock.m2 = m2q.map((q) => q.ref);
       mock.stage = 2; mock.start2 = Date.now(); mock.used2 = 0;
       await store.set(mockKey(mock.id), mock);
+      remember(u, m2q); await saveUser(u);
       return send(res, 200, moduleView(mock));
     }
     // module 2: finish
@@ -377,6 +496,7 @@ async function handle(req, res) {
     u.history.unshift({ id: mock.id, at: mock.done, score: mock.score, correct: rv.correct, total: rv.total, route: mock.route, dom: domShort });
     if (u.history.length > MAX_HISTORY) u.history.length = MAX_HISTORY;
     u.active = null; addActivity(u); await saveUser(u);
+    try { await lbAdd(u, mock.score, mock.done); } catch (e) { console.warn('leaderboard', e.message); }
     return send(res, 200, { finished: true, result: rv });
   }
   if (req.method === 'POST' && (m = /^\/api\/mock\/([\w-]+)\/save$/.exec(p))) {
@@ -406,11 +526,11 @@ async function handle(req, res) {
   // ---- practice ----
   if (req.method === 'POST' && p === '/api/practice/next') {
     const f = await readBody(req);
-    const t = pickPracticeTemplate(u, { domain: f.domain, topic: f.topic, level: f.level, tid: f.tid, weak: !!f.weak });
-    if (!t) return fail(res, 404, 'No questions match that choice');
-    const seed = randSeed();
-    const spr = crypto.randomInt(4) === 0 && !!bank.make(t.id, seed, { spr: true, strict: true });
-    const q = bank.fromRef({ t: t.id, s: seed, p: spr ? 1 : 0 });
+    const pool = pickPracticeTemplate(u, { domain: f.domain, topic: f.topic, level: f.level, tid: f.tid, weak: !!f.weak });
+    if (!pool.length) return fail(res, 404, 'No questions match that choice');
+    await ensureMem(u);
+    const q = bank.pickFresh(randSeed(), pool, memOpts(u), crypto.randomInt(4) === 0);
+    remember(u, [q]); await saveUser(u);
     return send(res, 200, { token: signTok(q.ref), question: Object.assign(publicQ(q), { domainName: bank.DOMAINS[q.domain], topic: q.topic, level: q.level, levelName: bank.LEVELS[q.level], band: bank.BANDS[q.level] }) });
   }
   if (req.method === 'POST' && p === '/api/practice/check') {
@@ -425,6 +545,52 @@ async function handle(req, res) {
     if (rv.correct && body.mistakeId) u.mistakes = u.mistakes.filter((x) => x.id !== body.mistakeId);
     await saveUser(u);
     return send(res, 200, rv);
+  }
+
+  // ---- Daily 5 ----
+  if (req.method === 'GET' && p === '/api/daily') {
+    const before = u.daily && u.daily.day; await dailySet(u); if (u.daily.day !== before) await saveUser(u);
+    return send(res, 200, dailyView(u));
+  }
+  if (req.method === 'POST' && p === '/api/daily/answer') {
+    const body = await readBody(req); await dailySet(u);
+    const i = Math.floor(Number(body.i)); const d = u.daily;
+    if (!(i >= 0 && i < d.refs.length)) return fail(res, 400, 'Bad question');
+    if (d.ok[i] === null) {
+      const q = bank.fromRef(d.refs[i]); const resp = body.answer == null || body.answer === '' ? null : String(body.answer).slice(0, 12);
+      if (resp == null) return fail(res, 400, 'Please choose an answer first.');
+      const ok = bank.isCorrect(q, resp); d.ans[i] = resp; d.ok[i] = ok;
+      addStat(u, q, ok); u.practiced = (u.practiced || 0) + 1; if (!ok) addMistake(u, q, resp, 'daily'); addActivity(u);
+      if (d.ok.every((x) => x !== null)) {
+        const st = u.dstreak || { last: null, count: 0, best: 0, days: 0 };
+        if (st.last !== d.day) { st.count = st.last === prevDay(d.day) ? st.count + 1 : 1; st.best = Math.max(st.best || 0, st.count); st.days = (st.days || 0) + 1; st.last = d.day; }
+        u.dstreak = st;
+      }
+      await saveUser(u);
+    }
+    return send(res, 200, dailyView(u));
+  }
+
+  // ---- Telegram ----
+  if (req.method === 'POST' && p === '/api/telegram/link') {
+    if (!BOT || !BOT.username) return fail(res, 503, 'The Telegram bot is not set up yet.');
+    const code = crypto.randomBytes(9).toString('base64url');
+    await store.set('tglink:' + code, { uid: u.uid, exp: Date.now() + 30 * 60e3 }, 1800);
+    return send(res, 200, { url: `https://t.me/${BOT.username}?start=${code}`, bot: BOT.username });
+  }
+  if (req.method === 'POST' && p === '/api/telegram/unlink') {
+    if (u.tg && u.tg.chat) await store.del('tgchat:' + u.tg.chat);
+    u.tg = null; await saveUser(u);
+    return send(res, 200, { ok: true });
+  }
+
+  // ---- weekly leaderboard ----
+  if (req.method === 'GET' && p === '/api/leaderboard') return send(res, 200, await leaderboard(u));
+  if (req.method === 'POST' && p === '/api/leaderboard/hide') {
+    const body = await readBody(req); u.lbHide = !!body.hide; await saveUser(u);
+    if (u.lbHide) await lbRemove(u);
+    else { const w = weekOf(Date.now()); const best = (u.history || []).filter((h) => weekOf(h.at) === w).sort((a, c) => c.score - a.score)[0]; if (best) await lbAdd(u, best.score, best.at); }
+    return send(res, 200, await leaderboard(u));
   }
 
   // ---- mistake notebook ----
@@ -446,16 +612,24 @@ async function init() {
   await store.add('config:secret', crypto.randomBytes(32).toString('base64url'));
   SECRET = await store.get('config:secret');
 }
+async function startBot() {
+  BOT = tgLib.makeBot({ token: env.TELEGRAM_BOT_TOKEN, store, bank, publicUrl: PUBLIC_URL, secret: SECRET, getUser, saveUser, dayOf, pickQuestion: botQuestion, countdownText });
+  if (!BOT) return;
+  await BOT.init();
+  setInterval(() => BOT.tick().catch((e) => console.warn('reminders', e.message)), 10 * 60e3).unref();
+  setTimeout(() => BOT.tick().catch(() => {}), 30e3).unref();
+}
 
 const server = http.createServer((req, res) => {
   handle(req, res).catch((e) => { console.error(e); if (!res.headersSent) fail(res, 500, 'Something went wrong. Please try again.'); else res.end(); });
 });
 if (require.main === module) {
   init().then(() => server.listen(PORT, () => {
+    startBot().catch((e) => console.warn('bot', e.message));
     console.log(`SAT math mock on port ${PORT} (data: ${store.kind})`);
     if (store.kind === 'file') console.warn('WARNING: no Upstash settings, so accounts and scores are kept in a file that Render wipes on restart.');
   })).catch((e) => { console.error('Could not start:', e); process.exit(1); });
   const stop = () => { try { store.flush(); } catch (e) {} process.exit(0); };
   process.on('SIGTERM', stop); process.on('SIGINT', stop);
 }
-module.exports = { server, store, init };
+module.exports = { server, store, init, startBot, countdownText, _bot: () => BOT };
