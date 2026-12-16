@@ -106,11 +106,25 @@ init().then(() => server.listen(0, async () => {
   r = await call('/api/practice/check', { token: 'eyJ0IjoiYWxnLWRpc3RyaWJ1dGUiLCJzIjoxLCJwIjowfQ.forged', answer: '1' }); assert(r.status === 400, 'forged token refused');
   // mistakes
   r = await call('/api/mistakes'); const ms = r.body.mistakes; assert(ms.length >= 45, 'mistakes listed ' + ms.length);
-  const m0 = ms[0]; const f0 = bank.fromRef(m0.ref); const right0 = f0.type === 'mc' ? String(f0.key) : bank.sprText(f0.accept[0]);
+  const m0 = ms[0]; const f0 = bank.fromRef(m0.ref); const right0 = f0.type === 'mc' ? String(f0.key) : String(bank.keyLabel(f0)).split(/\s+or\s+|,\s*/)[0].trim();
   r = await call('/api/practice/check', { token: m0.token, answer: right0, retry: true, mistakeId: m0.mid }); assert(r.body.correct, 'retry right');
   r = await call('/api/mistakes'); assert(r.body.mistakes.length === ms.length - 1, 'retried mistake removed');
   r = await call('/api/mistakes/remove', { id: r.body.mistakes[0].mid }); r = await call('/api/mistakes'); assert(r.body.mistakes.length === ms.length - 2, 'remove');
   r = await call('/api/mock/start', {}); r = await call('/api/mock/abandon', {}); r = await call('/api/mock/active'); assert(!r.body.active, 'abandon');
+  // owner's stats page
+  r = await call('/admin'); assert(r.status === 200 && r.body.includes('owner stats') && !r.body.includes('ali_07'), 'admin page has no data in it');
+  delete process.env.ADMIN_KEY; r = await call('/api/admin/stats', { key: 'x' }); assert(r.status === 503, 'closed without ADMIN_KEY');
+  process.env.ADMIN_KEY = 'owner-key-123';
+  r = await call('/api/admin/stats', { key: 'wrong' }); assert(r.status === 403 && !r.body.students, 'wrong key refused');
+  r = await call('/api/admin/stats', {}); assert(r.status === 403, 'no key refused');
+  r = await call('/api/admin/stats?fresh=1', { key: 'owner-key-123' }); const st = r.body;
+  assert(r.status === 200 && st.students === 1 && st.active1 === 1 && st.mocksFinished === 2 && st.mocksStarted === 4 && st.bestScore === 800 && st.avgScore === 500, 'stats numbers ' + JSON.stringify(st));
+  assert(st.days.length === 7 && st.days[6].day === st.today && st.days[6].signups === 1 && st.days[6].finished === 2 && st.days[6].started === 4, 'stats by day');
+  assert(st.recent[0].username === 'ali_07' && st.recent[0].mocks === 2 && st.recent[0].target === 710, 'newest students');
+  assert(!JSON.stringify(st).includes('hash') && !JSON.stringify(st).includes('salt') && !JSON.stringify(st).includes('secret'), 'no passwords in stats');
+  const savedCookie = cookie; cookie = ''; await call('/api/auth/signup', { name: 'Bek', username: 'bek_1', password: 'secret1' }); cookie = savedCookie;
+  r = await call('/api/admin/stats', { key: 'owner-key-123' }); assert(r.body.students === 1, 'cached for a minute');
+  r = await call('/api/admin/stats?fresh=1', { key: 'owner-key-123' }); assert(r.body.students === 2 && r.body.newToday === 2 && r.body.recent[0].username === 'bek_1', 'refresh shows the new student');
   r = await call('/api/auth/logout', {}); r = await call('/api/me'); assert(r.status === 401, 'logout');
   console.log('SERVER TESTS PASSED');
   server.close(); try { require('fs').unlinkSync(process.env.DATA_FILE); } catch (e) {}

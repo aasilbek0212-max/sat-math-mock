@@ -20,6 +20,9 @@ function fileStore(file) {
     async set(k, v, ttlSec) { data[k] = v; if (!timer) timer = setTimeout(flush, 400); },
     async del(k) { delete data[k]; if (!timer) timer = setTimeout(flush, 400); },
     async add(k, v) { if (data[k] !== undefined) return false; data[k] = v; if (!timer) timer = setTimeout(flush, 400); return true; }, // set only if new
+    async incr(k) { data[k] = (Number(data[k]) || 0) + 1; if (!timer) timer = setTimeout(flush, 400); return data[k]; },
+    async keys(start) { return Object.keys(data).filter((k) => k.startsWith(start)); },
+    async getMany(ks) { return ks.map((k) => (data[k] === undefined ? null : JSON.parse(JSON.stringify(data[k])))); },
     flush
   };
 }
@@ -37,6 +40,24 @@ function upstashStore(url, token, prefix) {
     async set(k, v, ttlSec) { await cmd(ttlSec ? ['SET', prefix + k, JSON.stringify(v), 'EX', String(ttlSec)] : ['SET', prefix + k, JSON.stringify(v)]); },
     async del(k) { await cmd(['DEL', prefix + k]); },
     async add(k, v) { return (await cmd(['SET', prefix + k, JSON.stringify(v), 'NX'])) === 'OK'; }, // set only if new
+    async incr(k) { return Number(await cmd(['INCR', prefix + k])); },
+    // every key that starts with `start` (for the owner's stats page)
+    async keys(start) {
+      const out = new Set(); let cursor = '0', rounds = 0;
+      do {
+        const r = await cmd(['SCAN', cursor, 'MATCH', prefix + start + '*', 'COUNT', '1000']);
+        cursor = String(r[0]); for (const k of r[1]) out.add(k.slice(prefix.length));
+      } while (cursor !== '0' && ++rounds < 500);
+      return [...out];
+    },
+    async getMany(ks) {
+      const out = [];
+      for (let i = 0; i < ks.length; i += 100) {
+        const r = await cmd(['MGET'].concat(ks.slice(i, i + 100).map((k) => prefix + k)));
+        for (const v of r) out.push(v == null ? null : JSON.parse(v));
+      }
+      return out;
+    },
     flush() {}
   };
 }

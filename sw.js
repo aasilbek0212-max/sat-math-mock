@@ -1,6 +1,6 @@
 /* SAT math mock: service worker. It lets phones install the app and opens it quickly.
    Pages always come from the network first, so students see the newest version. */
-const CACHE = 'satm-v2';
+const CACHE = 'satm-v3';
 const SHELL = ['/', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png'];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
@@ -13,6 +13,7 @@ self.addEventListener('fetch', (e) => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin === location.origin && url.pathname.startsWith('/api/')) return; // live data, never cached
+  if (req.mode === 'navigate' && url.origin === location.origin && url.pathname.startsWith('/admin')) return; // the owner's page is never saved
   if (req.mode === 'navigate') {
     // the app page: newest from the network, the saved copy when offline
     e.respondWith(fetch(req).then((r) => { const copy = r.clone(); caches.open(CACHE).then((c) => c.put('/', copy)); return r; }).catch(() => caches.match('/')));

@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#14306e">
+<link rel="icon" href="/icon-192.png">
+<title>SAT math mock: owner stats</title>
+<style>
+  :root { --bg: #f4f6fa; --card: #fff; --ink: #172033; --mute: #5b6578; --line: #dfe4ee; --brand: #14306e; --gold: #e0a400; --good: #137a4b; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #0f1522; --card: #182133; --ink: #e8ecf4; --mute: #9aa5ba; --line: #2a3550; --brand: #7fa2ff; --gold: #f0bf3a; --good: #4fd19a; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--ink); }
+  header { background: #14306e; color: #fff; padding: 14px 18px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  header b { font-size: 17px; letter-spacing: .2px; }
+  header small { opacity: .8; }
+  main { max-width: 980px; margin: 0 auto; padding: 18px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 16px; margin-bottom: 16px; }
+  h2 { font-size: 15px; margin: 0 0 12px; text-transform: uppercase; letter-spacing: .6px; color: var(--mute); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+  .stat { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 14px; }
+  .stat .v { font-size: 28px; font-weight: 700; color: var(--brand); }
+  .stat .l { color: var(--mute); font-size: 13px; }
+  .stat.hi { border-left: 4px solid var(--gold); }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--line); font-size: 14px; white-space: nowrap; }
+  th { color: var(--mute); font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: .4px; }
+  td.n { text-align: right; } th.n { text-align: right; }
+  .bar { height: 8px; background: var(--brand); border-radius: 4px; min-width: 2px; }
+  .scroll { overflow-x: auto; }
+  input { width: 100%; padding: 11px 12px; border: 1px solid var(--line); border-radius: 8px; font: inherit; background: var(--bg); color: var(--ink); }
+  button { font: inherit; font-weight: 600; padding: 10px 16px; border-radius: 8px; border: 1px solid var(--brand); background: var(--brand); color: #fff; cursor: pointer; }
+  button.ghost { background: transparent; color: inherit; border-color: rgba(255,255,255,.5); }
+  .row { display: flex; gap: 10px; align-items: center; margin-top: 12px; flex-wrap: wrap; }
+  .err { color: #c0392b; margin-top: 10px; min-height: 1.2em; }
+  .mute { color: var(--mute); font-size: 13px; }
+  label.chk { display: flex; gap: 8px; align-items: center; font-size: 14px; color: var(--mute); }
+  label.chk input { width: auto; }
+  .login { max-width: 420px; margin: 40px auto; }
+</style>
+</head>
+<body>
+<header><div><b>SAT math mock</b> <small>owner stats</small></div><div id="hbtns"></div></header>
+<main id="app"></main>
+<script>
+'use strict';
+const KEY_STORE = 'satm-admin-key';
+const app = document.getElementById('app');
+const el = (tag, attrs, ...kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(attrs || {})) { if (k === 'class') e.className = v; else if (k.startsWith('on')) e[k] = v; else e.setAttribute(k, v); } for (const k of kids) e.append(k == null ? '' : k); return e; };
+const num = (n) => (n == null ? '–' : Number(n).toLocaleString('en-US'));
+const when = (t) => { if (!t) return '–'; const d = (Date.now() - t) / 60e3; if (d < 2) return 'just now'; if (d < 60) return Math.round(d) + ' min ago'; if (d < 1440) return Math.round(d / 60) + ' h ago'; return Math.round(d / 1440) + ' days ago'; };
+const dayName = (d) => new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' });
+function getKey() { return sessionStorage.getItem(KEY_STORE) || localStorage.getItem(KEY_STORE) || ''; }
+function forget() { sessionStorage.removeItem(KEY_STORE); localStorage.removeItem(KEY_STORE); showLogin(); }
+
+function showLogin(msg) {
+  document.getElementById('hbtns').replaceChildren();
+  const inp = el('input', { type: 'password', id: 'key', placeholder: 'Your ADMIN_KEY', autocomplete: 'current-password' });
+  const rem = el('input', { type: 'checkbox', id: 'rem' });
+  const err = el('div', { class: 'err', id: 'err' }, msg || '');
+  const go = async () => { const k = inp.value.trim(); if (!k) return; (rem.checked ? localStorage : sessionStorage).setItem(KEY_STORE, k); load(false, err); };
+  inp.onkeydown = (e) => { if (e.key === 'Enter') go(); };
+  app.replaceChildren(el('div', { class: 'card login' }, el('h2', {}, 'Owner sign-in'),
+    el('p', { class: 'mute' }, 'Type the ADMIN_KEY you set on Render. Students never see this page.'), inp,
+    el('div', { class: 'row' }, el('label', { class: 'chk' }, rem, 'Remember on this device')),
+    el('div', { class: 'row' }, el('button', { onclick: go }, 'Show stats')), err));
+  inp.focus();
+}
+
+async function load(fresh, errBox) {
+  const key = getKey(); if (!key) return showLogin();
+  let r, data;
+  try { r = await fetch('/api/admin/stats' + (fresh ? '?fresh=1' : ''), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ key }) }); data = await r.json(); }
+  catch (e) { if (errBox) errBox.textContent = 'Could not reach the server. Try again.'; return; }
+  if (!r.ok) { if (r.status === 403) { sessionStorage.removeItem(KEY_STORE); localStorage.removeItem(KEY_STORE); } return showLogin(data.error || 'Something went wrong.'); }
+  draw(data);
+}
+
+function stat(v, l, hi) { return el('div', { class: 'stat' + (hi ? ' hi' : '') }, el('div', { class: 'v' }, v), el('div', { class: 'l' }, l)); }
+
+function draw(s) {
+  document.getElementById('hbtns').replaceChildren(el('button', { class: 'ghost', onclick: () => load(true) }, 'Refresh'), ' ', el('button', { class: 'ghost', onclick: forget }, 'Lock'));
+  const top = el('div', { class: 'grid' },
+    stat(num(s.students), 'Students signed up', true),
+    stat(num(s.active1), 'Active today', true),
+    stat(num(s.active7), 'Active in the last 7 days'),
+    stat(num(s.active30), 'Active in the last 30 days'),
+    stat(num(s.newToday), 'New today'),
+    stat(num(s.new7), 'New in the last 7 days'));
+  const mocks = el('div', { class: 'grid' },
+    stat(num(s.mocksFinished), 'Mocks finished', true),
+    stat(num(s.mocksStarted), 'Mocks started'),
+    stat(num(s.inProgress), 'Mocks in progress now'),
+    stat(s.avgScore == null ? '–' : s.avgScore, 'Average mock score'),
+    stat(s.bestScore == null ? '–' : s.bestScore, 'Best mock score'),
+    stat(num(s.practiced), 'Practice questions answered'),
+    stat(num(s.withGoal), 'Students with a target set'));
+  const max = Math.max(1, ...s.days.map((d) => d.active));
+  const week = el('table', {}, el('thead', {}, el('tr', {}, el('th', {}, 'Day'), el('th', { class: 'n' }, 'New'), el('th', { class: 'n' }, 'Active'), el('th', {}, ''), el('th', { class: 'n' }, 'Mocks started'), el('th', { class: 'n' }, 'Mocks finished'))),
+    el('tbody', {}, ...s.days.slice().reverse().map((d) => el('tr', {}, el('td', {}, d.day === s.today ? 'Today' : dayName(d.day)), el('td', { class: 'n' }, num(d.signups)), el('td', { class: 'n' }, num(d.active)),
+      el('td', { style: 'width:35%' }, el('div', { class: 'bar', style: 'width:' + Math.round(100 * d.active / max) + '%' })), el('td', { class: 'n' }, num(d.started)), el('td', { class: 'n' }, num(d.finished))))));
+  const recent = el('table', {}, el('thead', {}, el('tr', {}, el('th', {}, 'Username'), el('th', {}, 'Name'), el('th', {}, 'Joined'), el('th', {}, 'Last seen'), el('th', { class: 'n' }, 'Mocks'), el('th', { class: 'n' }, 'Best'), el('th', { class: 'n' }, 'Target'))),
+    el('tbody', {}, ...(s.recent.length ? s.recent.map((u) => el('tr', {}, el('td', {}, u.username), el('td', {}, u.name), el('td', {}, when(u.joined)), el('td', {}, when(u.lastSeen)), el('td', { class: 'n' }, num(u.mocks)), el('td', { class: 'n' }, u.best || '–'), el('td', { class: 'n' }, u.target || '–')))
+      : [el('tr', {}, el('td', { colspan: '7', class: 'mute' }, 'No students yet.'))])));
+  app.replaceChildren(
+    el('div', { class: 'card' }, el('h2', {}, 'Students'), top),
+    el('div', { class: 'card' }, el('h2', {}, 'Mocks and practice'), mocks,
+      el('p', { class: 'mute' }, 'Mocks started is counted from the day this page was added. Finished mocks include earlier ones.')),
+    el('div', { class: 'card' }, el('h2', {}, 'Last 7 days (Tashkent time)'), el('div', { class: 'scroll' }, week)),
+    el('div', { class: 'card' }, el('h2', {}, 'Newest students'), el('div', { class: 'scroll' }, recent)),
+    el('p', { class: 'mute' }, 'Updated ' + new Date(s.at).toLocaleString() + '. Numbers refresh every minute; Refresh gets them right now.' + (s.store === 'file' ? ' Warning: data is in a temporary file, so add the Upstash values on Render.' : '')));
+}
+load(false);
+</script>
+</body>
+</html>

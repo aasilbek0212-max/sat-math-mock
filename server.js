@@ -3,6 +3,7 @@
      UPSTASH_REDIS_REST_URL / UPSTASH_REDIS_REST_TOKEN   keep students' accounts and scores in Upstash Redis
                         (without them data goes to a file, which Render's free plan wipes on every restart)
      SESSION_SECRET     optional: any long random text; if missing, one is made once and kept in the store
+     ADMIN_KEY          your private key for the owner's stats page at /admin (no key set = the page stays closed)
      DESMOS_KEY         optional: your own Desmos API key (a public demo key is used otherwise)
      PORT               set by Render automatically */
 'use strict';
@@ -31,6 +32,9 @@ for (const [name, type] of [['manifest.webmanifest', 'application/manifest+json'
   try { STATIC['/' + name] = { type, body: fs.readFileSync(path.join(__dirname, name)) }; } catch (e) { console.warn('Missing file: ' + name); }
 }
 const SESSION_DAYS = 180;
+const ADMIN_HTML = (() => { try { return fs.readFileSync(path.join(__dirname, 'admin.html'), 'utf8'); } catch (e) { return '<h1>admin.html is missing</h1>'; } })();
+const TZ_SHIFT = 5 * 3600e3; // days on the stats page follow Tashkent time (UTC+5)
+const dayOf = (t) => new Date(t + TZ_SHIFT).toISOString().slice(0, 10);
 
 // ---------- helpers ----------
 function send(res, code, body, headers = {}) {
@@ -183,6 +187,53 @@ function weakTopics(u) {
   return out;
 }
 
+// ---------- owner's stats ----------
+function sameKey(a, b) {
+  const h = (x) => crypto.createHash('sha256').update(x).digest();
+  return crypto.timingSafeEqual(h(a), h(b));
+}
+let STATS_CACHE = null;
+async function ownerStats(fresh) {
+  if (!fresh && STATS_CACHE && Date.now() - STATS_CACHE.at < 60e3) return STATS_CACHE.data;
+  const keys = await store.keys('user:');
+  const users = (await store.getMany(keys)).filter(Boolean);
+  const now = Date.now(), today = dayOf(now);
+  const days = Array.from({ length: 7 }, (_, i) => dayOf(now - (6 - i) * 864e5));
+  const daySet = new Set(days);
+  const perDay = {}; for (const d of days) perDay[d] = { day: d, signups: 0, active: 0, finished: 0, started: 0 };
+  let finished = 0, scoreSum = 0, best = 0, inProgress = 0, withGoal = 0, practiced = 0, active1 = 0, active7 = 0, active30 = 0, new7 = 0;
+  for (const u of users) {
+    const times = (u.act || []).concat(u.seen ? [u.seen] : [], u.created ? [u.created] : []);
+    const last = times.length ? Math.max(...times) : 0;
+    if (dayOf(last) === today) active1++;
+    if (now - last < 7 * 864e5) active7++;
+    if (now - last < 30 * 864e5) active30++;
+    if (u.created && now - u.created < 7 * 864e5) new7++;
+    if (u.created && daySet.has(dayOf(u.created))) perDay[dayOf(u.created)].signups++;
+    const seenDays = new Set(times.map(dayOf).filter((d) => daySet.has(d)));
+    for (const d of seenDays) perDay[d].active++;
+    for (const h of u.history || []) {
+      finished++; scoreSum += h.score; best = Math.max(best, h.score);
+      if (daySet.has(dayOf(h.at))) perDay[dayOf(h.at)].finished++;
+    }
+    if (u.active) inProgress++;
+    if (u.goal) withGoal++;
+    practiced += u.practiced || 0;
+  }
+  const startedDays = await Promise.all(days.map((d) => store.get('count:started:' + d)));
+  days.forEach((d, i) => { perDay[d].started = Number(startedDays[i]) || 0; });
+  const recent = users.slice().sort((a, b) => (b.created || 0) - (a.created || 0)).slice(0, 15).map((u) => {
+    const times = (u.act || []).concat(u.seen ? [u.seen] : [], u.created ? [u.created] : []);
+    return { username: u.username || '', name: u.name || '', joined: u.created || null, lastSeen: times.length ? Math.max(...times) : null,
+      mocks: (u.history || []).length, best: (u.history || []).reduce((m, h) => Math.max(m, h.score), 0) || null, target: u.goal ? u.goal.target : null };
+  });
+  const data = { at: now, today, students: users.length, newToday: perDay[today].signups, new7, active1, active7, active30,
+    mocksFinished: finished, mocksStarted: Number(await store.get('count:started')) || 0, inProgress, avgScore: finished ? Math.round(scoreSum / finished / 10) * 10 : null, bestScore: best || null,
+    withGoal, practiced, days: days.map((d) => perDay[d]), recent, store: store.kind };
+  STATS_CACHE = { at: now, data };
+  return data;
+}
+
 // ---------- routes ----------
 async function handle(req, res) {
   const url = new URL(req.url, 'http://x');
@@ -195,8 +246,18 @@ async function handle(req, res) {
     res.writeHead(200, { 'Content-Type': f.type, 'Cache-Control': p === '/sw.js' ? 'no-cache' : 'public, max-age=86400' });
     return res.end(f.body);
   }
+  if (req.method === 'GET' && (p === '/admin' || p === '/admin/')) return send(res, 200, ADMIN_HTML, { 'X-Robots-Tag': 'noindex, nofollow' });
   if (!p.startsWith('/api/')) return send(res, 404, '<h1>Not found</h1>');
   if (limited(req)) return fail(res, 429, 'Too many requests. Please wait a minute.');
+
+  // ---- owner's stats page (needs ADMIN_KEY) ----
+  if (req.method === 'POST' && p === '/api/admin/stats') {
+    if (!env.ADMIN_KEY) return fail(res, 503, 'The stats page is not set up yet. Add ADMIN_KEY on Render first.');
+    if (authLimited(req)) return fail(res, 429, 'Too many tries. Please wait a few minutes.');
+    const body = await readBody(req);
+    if (!sameKey(String(body.key || ''), env.ADMIN_KEY)) return fail(res, 403, 'Wrong key.');
+    return send(res, 200, await ownerStats(url.searchParams.get('fresh') === '1'));
+  }
 
   if (p === '/api/config') return send(res, 200, { appName: 'SAT math mock', desmosKey: DESMOS_KEY, moduleSeconds: MODULE_SECONDS });
 
@@ -237,6 +298,8 @@ async function handle(req, res) {
   if (p === '/api/me') {
     // keep the student signed in: renew the cookie when it is more than a day old
     if (!sess.exp || sess.exp - Date.now() < (SESSION_DAYS - 1) * 864e5) setSession(req, res, { uid: u.uid });
+    // when the student last opened the app (saved at most every 30 minutes), for the owner's stats page
+    if (!u.seen || Date.now() - u.seen > 30 * 60e3) { u.seen = Date.now(); await saveUser(u); }
     const best = u.history.reduce((m, h) => Math.max(m, h.score), 0);
     let active = null;
     if (u.active) { const mk = await store.get(mockKey(u.active)); if (mk && !mk.done) active = activeSummary(mk); else { u.active = null; await saveUser(u); } }
@@ -268,6 +331,7 @@ async function handle(req, res) {
   if (req.method === 'POST' && p === '/api/mock/start') {
     if (u.active) { const old = await store.get(mockKey(u.active)); if (old && !old.done) return send(res, 200, moduleView(old)); }
     const mock = await startMock(u);
+    try { await store.incr('count:started'); await store.incr('count:started:' + dayOf(Date.now())); } catch (e) { console.warn('count failed', e.message); }
     return send(res, 200, moduleView(mock));
   }
   if (req.method === 'GET' && p === '/api/mock/active') {

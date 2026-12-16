@@ -16,4 +16,6 @@ Free digital SAT Math mock exams for students.
 
 Run it: `node server.js` (Node 20 or newer, no packages to install). Set `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` to keep accounts and scores; without them data goes to a local file.
 
+Owner stats: set `ADMIN_KEY` on Render, then open `/admin` and type that key. It shows sign-ups, active students, mocks and the newest students (never passwords).
+
 Not affiliated with College Board. SAT is a trademark of College Board.
