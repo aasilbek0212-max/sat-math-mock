@@ -1,8 +1,8 @@
 /* SAT math mock: web server (Node 20+, no extra packages).
    Environment variables (set them on Render):
-     GOOGLE_CLIENT_ID   the OAuth Client ID from Google Cloud (needed for "Sign in with Google")
-     SESSION_SECRET     any long random text (keeps sign-ins safe)
-     UPSTASH_REDIS_REST_URL / UPSTASH_REDIS_REST_TOKEN   optional: keep data in Upstash Redis
+     UPSTASH_REDIS_REST_URL / UPSTASH_REDIS_REST_TOKEN   keep students' accounts and scores in Upstash Redis
+                        (without them data goes to a file, which Render's free plan wipes on every restart)
+     SESSION_SECRET     optional: any long random text; if missing, one is made once and kept in the store
      DESMOS_KEY         optional: your own Desmos API key (a public demo key is used otherwise)
      PORT               set by Render automatically */
 'use strict';
@@ -12,14 +12,11 @@ const path = require('path');
 const crypto = require('crypto');
 const bank = require('./bank.js');
 const { makeStore } = require('./store.js');
-const { verifyGoogleIdToken, signSession, readSession } = require('./auth.js');
+const { hashPassword, checkPassword, signSession, readSession } = require('./auth.js');
 
 const env = process.env;
 const PORT = Number(env.PORT) || 3000;
-const CLIENT_ID = (env.GOOGLE_CLIENT_ID || '').trim();
-const TEST_MODE = !CLIENT_ID; // no Google Client ID yet: a simple test sign-in is offered instead
-const SECRET = env.SESSION_SECRET || (TEST_MODE ? 'test-secret-change-me' : null);
-if (!SECRET) { console.error('Please set SESSION_SECRET'); process.exit(1); }
+let SECRET = env.SESSION_SECRET || null; // set in init()
 const DESMOS_KEY = env.DESMOS_KEY || 'dcb31709b452b1cf9dc26972add0fda6'; // Desmos public demo key
 const store = makeStore(env);
 const MODULE_SECONDS = 35 * 60;
@@ -27,6 +24,13 @@ const COOKIE = 'satm';
 const MAX_HISTORY = 100, MAX_MISTAKES = 300;
 
 const INDEX = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
+// files that let phones install the app (home-screen icon, offline start)
+const STATIC = {};
+for (const [name, type] of [['manifest.webmanifest', 'application/manifest+json'], ['sw.js', 'text/javascript; charset=utf-8'], ['icon-192.png', 'image/png'],
+  ['icon-512.png', 'image/png'], ['icon-maskable-512.png', 'image/png'], ['apple-touch-icon.png', 'image/png']]) {
+  try { STATIC['/' + name] = { type, body: fs.readFileSync(path.join(__dirname, name)) }; } catch (e) { console.warn('Missing file: ' + name); }
+}
+const SESSION_DAYS = 180;
 
 // ---------- helpers ----------
 function send(res, code, body, headers = {}) {
@@ -46,8 +50,8 @@ function readBody(req) {
 function cookies(req) { const o = {}; for (const p of (req.headers.cookie || '').split(';')) { const i = p.indexOf('='); if (i > 0) o[p.slice(0, i).trim()] = decodeURIComponent(p.slice(i + 1).trim()); } return o; }
 const isHttps = (req) => (req.headers['x-forwarded-proto'] || '').includes('https');
 function setSession(req, res, data) {
-  const v = signSession(Object.assign({ exp: Date.now() + 30 * 864e5 }, data), SECRET);
-  res.setHeader('Set-Cookie', `${COOKIE}=${encodeURIComponent(v)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${30 * 86400}${isHttps(req) ? '; Secure' : ''}`);
+  const v = signSession(Object.assign({}, data, { exp: Date.now() + SESSION_DAYS * 864e5 }), SECRET);
+  res.setHeader('Set-Cookie', `${COOKIE}=${encodeURIComponent(v)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${SESSION_DAYS * 86400}${isHttps(req) ? '; Secure' : ''}`);
 }
 const newId = () => crypto.randomBytes(9).toString('base64url');
 const randSeed = () => crypto.randomBytes(4).readUInt32LE(0);
@@ -64,11 +68,37 @@ function limited(req, max = 240) {
   return h.n > max;
 }
 
+// stricter limit for sign-in tries (per IP)
+const authHits = new Map();
+function authLimited(req) {
+  const ip = (req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
+  const now = Date.now(); let h = authHits.get(ip);
+  if (!h || now - h.t > 10 * 60e3) { h = { t: now, n: 0 }; authHits.set(ip, h); }
+  h.n++; if (authHits.size > 5000) authHits.clear();
+  return h.n > 30;
+}
+
 // ---------- users ----------
 const userKey = (uid) => 'user:' + uid;
+const loginKey = (name) => 'login:' + name;
 async function getUser(uid) { return await store.get(userKey(uid)); }
 async function saveUser(u) { await store.set(userKey(u.uid), u); }
-function blankUser(p) { return { uid: p.uid, name: p.name, email: p.email || '', picture: p.picture || '', created: Date.now(), stats: {}, history: [], mistakes: [], active: null, practiced: 0 }; }
+function blankUser(p) { return { uid: p.uid, name: p.name, username: p.username, pass: p.pass, created: Date.now(), stats: {}, history: [], mistakes: [], active: null, practiced: 0 }; }
+// a timestamp each time the student studies (at most one per 20 minutes), for streaks and weekly counts
+function addActivity(u) {
+  const now = Date.now(); u.act = u.act || [];
+  if (!u.act.length || now - u.act[u.act.length - 1] > 20 * 60e3) { u.act.push(now); if (u.act.length > 400) u.act.splice(0, u.act.length - 400); }
+}
+function cleanGoal(g) {
+  if (!g) return null;
+  const target = Math.round(Number(g.target) / 10) * 10;
+  if (!(target >= 200 && target <= 800)) return null;
+  const d = String(g.examDate || '');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || isNaN(Date.parse(d + 'T00:00:00Z'))) return null;
+  const t = Date.parse(d + 'T00:00:00Z');
+  if (t < Date.now() - 400 * 864e5 || t > Date.now() + 3 * 365 * 864e5) return null;
+  return { target, examDate: d, set: Date.now() };
+}
 function addStat(u, q, ok) {
   const k = q.domain + '|' + q.topic; const s = u.stats[k] || (u.stats[k] = { n: 0, c: 0 });
   s.n++; if (ok) s.c++;
@@ -98,7 +128,7 @@ async function startMock(u) {
   const seed = randSeed();
   const m1 = bank.buildModule(seed, 'm1');
   const mock = { id: newId(), uid: u.uid, seed, created: Date.now(), stage: 1, route: null,
-    m1: m1.map((q) => q.ref), a1: [], m2: null, a2: [], start1: Date.now(), start2: null, done: null };
+    m1: m1.map((q) => q.ref), a1: [], m2: null, a2: [], start1: Date.now(), start2: null, used1: 0, used2: 0, prog1: null, prog2: null, done: null };
   await store.set(mockKey(mock.id), mock);
   u.active = mock.id; await saveUser(u);
   return mock;
@@ -106,9 +136,20 @@ async function startMock(u) {
 function moduleView(mock) {
   const n = mock.stage;
   const refs = n === 1 ? mock.m1 : mock.m2;
-  const started = n === 1 ? mock.start1 : mock.start2;
   return { id: mock.id, stage: n, route: mock.route, questions: refs.map((r) => publicQ(bank.fromRef(r))),
-    secondsLeft: Math.max(0, MODULE_SECONDS - Math.floor((Date.now() - started) / 1000)), totalSeconds: MODULE_SECONDS };
+    secondsLeft: secondsLeft(mock), totalSeconds: MODULE_SECONDS, progress: mock['prog' + n] || null };
+}
+// time used so far in the current module; the clock only runs while the student has the exam open
+function secondsLeft(mock) {
+  const n = mock.stage, used = mock['used' + n];
+  if (typeof used === 'number') return Math.max(0, MODULE_SECONDS - used);
+  const started = n === 1 ? mock.start1 : mock.start2; // mocks started before this update
+  return Math.max(0, MODULE_SECONDS - Math.floor((Date.now() - started) / 1000));
+}
+function activeSummary(mock) {
+  const p = mock['prog' + mock.stage];
+  const n = (mock.stage === 1 ? mock.m1 : mock.m2).length;
+  return { id: mock.id, stage: mock.stage, cur: p ? p.cur : 0, answered: p ? p.ans.filter((a) => a != null).length : 0, total: n, secondsLeft: secondsLeft(mock) };
 }
 function cleanAnswers(arr, n) { const out = []; for (let i = 0; i < n; i++) { const v = Array.isArray(arr) ? arr[i] : null; out.push(v == null || v === '' ? null : String(v).slice(0, 12)); } return out; }
 function resultView(mock) {
@@ -148,30 +189,38 @@ async function handle(req, res) {
   const p = url.pathname;
   if (req.method === 'GET' && (p === '/' || p === '/index.html')) return send(res, 200, INDEX);
   if (p === '/health') return send(res, 200, { ok: true, store: store.kind });
-  if (p === '/favicon.ico') { res.writeHead(204); return res.end(); }
+  if (p === '/favicon.ico') { res.writeHead(301, { Location: '/icon-192.png' }); return res.end(); }
+  if (req.method === 'GET' && STATIC[p]) {
+    const f = STATIC[p];
+    res.writeHead(200, { 'Content-Type': f.type, 'Cache-Control': p === '/sw.js' ? 'no-cache' : 'public, max-age=86400' });
+    return res.end(f.body);
+  }
   if (!p.startsWith('/api/')) return send(res, 404, '<h1>Not found</h1>');
   if (limited(req)) return fail(res, 429, 'Too many requests. Please wait a minute.');
 
-  if (p === '/api/config') return send(res, 200, { appName: 'SAT math mock', googleClientId: CLIENT_ID, testMode: TEST_MODE, desmosKey: DESMOS_KEY, moduleSeconds: MODULE_SECONDS });
+  if (p === '/api/config') return send(res, 200, { appName: 'SAT math mock', desmosKey: DESMOS_KEY, moduleSeconds: MODULE_SECONDS });
 
-  if (req.method === 'POST' && p === '/api/auth/google') {
-    if (TEST_MODE) return fail(res, 400, 'Google sign-in is not set up yet');
+  if (req.method === 'POST' && (p === '/api/auth/signup' || p === '/api/auth/login')) {
+    if (authLimited(req)) return fail(res, 429, 'Too many tries. Please wait a few minutes.');
     const body = await readBody(req);
-    let prof; try { prof = await verifyGoogleIdToken(body.credential, CLIENT_ID); } catch (e) { return fail(res, 401, 'Google sign-in failed: ' + e.message); }
-    const uid = 'g' + prof.sub;
-    let u = await getUser(uid);
-    if (!u) u = blankUser({ uid, name: prof.name, email: prof.email, picture: prof.picture });
-    else { u.name = prof.name; u.picture = prof.picture; u.email = prof.email; }
-    await saveUser(u);
-    setSession(req, res, { uid });
-    return send(res, 200, { ok: true });
-  }
-  if (req.method === 'POST' && p === '/api/auth/test') {
-    if (!TEST_MODE) return fail(res, 403, 'Test sign-in is off');
-    const body = await readBody(req);
-    const name = String(body.name || 'Test student').replace(/[<>]/g, '').slice(0, 40) || 'Test student';
-    const uid = 't' + crypto.createHash('sha256').update(name.toLowerCase()).digest('hex').slice(0, 16);
-    let u = await getUser(uid); if (!u) { u = blankUser({ uid, name }); await saveUser(u); }
+    const username = String(body.username || '').trim().toLowerCase();
+    const password = String(body.password || '');
+    if (p === '/api/auth/signup') {
+      const name = String(body.name || '').replace(/[<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 40);
+      if (!name) return fail(res, 400, 'Please type your name.');
+      if (!/^[a-z0-9_.]{3,24}$/.test(username)) return fail(res, 400, 'Username: 3 to 24 letters, numbers, dots or underscores, no spaces.');
+      if (password.length < 6 || password.length > 100) return fail(res, 400, 'Password: at least 6 characters.');
+      const uid = 'u' + crypto.randomBytes(8).toString('hex');
+      if (!(await store.add(loginKey(username), uid))) return fail(res, 409, 'That username is taken. Please pick another one.');
+      const u = blankUser({ uid, name, username, pass: await hashPassword(password) });
+      await saveUser(u);
+      setSession(req, res, { uid });
+      return send(res, 200, { ok: true });
+    }
+    const uid = await store.get(loginKey(username));
+    const u = uid && (await getUser(uid));
+    const ok = await checkPassword(password, u ? u.pass : { salt: 'AAAAAAAAAAAAAAAAAAAAAA==', hash: 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=' });
+    if (!u || !ok) return fail(res, 401, 'Wrong username or password.');
     setSession(req, res, { uid });
     return send(res, 200, { ok: true });
   }
@@ -186,9 +235,33 @@ async function handle(req, res) {
   if (!u) return fail(res, 401, 'Please sign in');
 
   if (p === '/api/me') {
+    // keep the student signed in: renew the cookie when it is more than a day old
+    if (!sess.exp || sess.exp - Date.now() < (SESSION_DAYS - 1) * 864e5) setSession(req, res, { uid: u.uid });
     const best = u.history.reduce((m, h) => Math.max(m, h.score), 0);
-    return send(res, 200, { name: u.name, email: u.email, picture: u.picture, active: u.active, mocks: u.history.length, best, last: u.history[0] || null,
+    let active = null;
+    if (u.active) { const mk = await store.get(mockKey(u.active)); if (mk && !mk.done) active = activeSummary(mk); else { u.active = null; await saveUser(u); } }
+    return send(res, 200, { name: u.name, username: u.username || '', active: u.active, activeInfo: active, mocks: u.history.length, best, last: u.history[0] || null,
+      first: u.history.length ? u.history[u.history.length - 1].score : null, recent: u.history.slice(0, 5).map((h) => ({ score: h.score, at: h.at })),
+      goal: u.goal || null, act: (u.act || []).slice(-120), joined: u.created,
       practiced: u.practiced || 0, mistakes: u.mistakes.length, topics: weakTopics(u), domains: bank.DOMAINS, levels: bank.LEVELS, bands: bank.BANDS });
+  }
+  if (req.method === 'POST' && p === '/api/goal') {
+    const body = await readBody(req);
+    if (body.clear) { u.goal = null; await saveUser(u); return send(res, 200, { ok: true, goal: null }); }
+    const g = cleanGoal(body);
+    if (!g) return fail(res, 400, 'Please choose a target score from 200 to 800 and a test date.');
+    u.goal = g; await saveUser(u);
+    return send(res, 200, { ok: true, goal: g });
+  }
+
+  if (req.method === 'POST' && p === '/api/auth/password') {
+    if (authLimited(req)) return fail(res, 429, 'Too many tries. Please wait a few minutes.');
+    const body = await readBody(req);
+    if (!(await checkPassword(String(body.old || ''), u.pass))) return fail(res, 401, 'Your current password is not right.');
+    const pw = String(body.password || '');
+    if (pw.length < 6 || pw.length > 100) return fail(res, 400, 'Password: at least 6 characters.');
+    u.pass = await hashPassword(pw); await saveUser(u);
+    return send(res, 200, { ok: true });
   }
 
   // ---- mock exam ----
@@ -221,7 +294,7 @@ async function handle(req, res) {
       mock.route = bank.routeFromModule1(items);
       const avoid = new Set(mock.m1.map((r) => r.t));
       mock.m2 = bank.buildModule((mock.seed ^ 0x9e3779b9) >>> 0, mock.route, avoid).map((q) => q.ref);
-      mock.stage = 2; mock.start2 = Date.now();
+      mock.stage = 2; mock.start2 = Date.now(); mock.used2 = 0;
       await store.set(mockKey(mock.id), mock);
       return send(res, 200, moduleView(mock));
     }
@@ -239,8 +312,25 @@ async function handle(req, res) {
     const domShort = {}; for (const [d, v] of Object.entries(rv.domains)) domShort[d] = [v.c, v.n];
     u.history.unshift({ id: mock.id, at: mock.done, score: mock.score, correct: rv.correct, total: rv.total, route: mock.route, dom: domShort });
     if (u.history.length > MAX_HISTORY) u.history.length = MAX_HISTORY;
-    u.active = null; await saveUser(u);
+    u.active = null; addActivity(u); await saveUser(u);
     return send(res, 200, { finished: true, result: rv });
+  }
+  if (req.method === 'POST' && (m = /^\/api\/mock\/([\w-]+)\/save$/.exec(p))) {
+    // saves answers, marks, crossed-out choices, the current question and the time left, so the student can continue on any device
+    const mock = await store.get(mockKey(m[1]));
+    if (!mock || mock.uid !== u.uid || mock.done) return send(res, 200, { ok: false });
+    const body = await readBody(req);
+    if (Number(body.stage) !== mock.stage) return send(res, 200, { ok: false });
+    const n = (mock.stage === 1 ? mock.m1 : mock.m2).length;
+    const left = Math.max(0, Math.min(MODULE_SECONDS, Math.round(Number(body.left))));
+    if (Number.isFinite(left)) { const used = MODULE_SECONDS - left; const k = 'used' + mock.stage; mock[k] = Math.max(typeof mock[k] === 'number' ? mock[k] : 0, used); }
+    const bools = (a) => Array.from({ length: n }, (_, i) => !!(Array.isArray(a) && a[i]));
+    mock['prog' + mock.stage] = { ans: cleanAnswers(body.ans, n), mark: bools(body.mark),
+      elim: Array.from({ length: n }, (_, i) => [0, 1, 2, 3].map((k) => !!(Array.isArray(body.elim) && Array.isArray(body.elim[i]) && body.elim[i][k]))),
+      cur: Math.max(0, Math.min(n - 1, Math.floor(Number(body.cur)) || 0)), review: !!body.review, at: Date.now() };
+    await store.set(mockKey(mock.id), mock);
+    if (!u.act || !u.act.length || Date.now() - u.act[u.act.length - 1] > 20 * 60e3) { addActivity(u); await saveUser(u); }
+    return send(res, 200, { ok: true, secondsLeft: secondsLeft(mock) });
   }
   if (req.method === 'GET' && (m = /^\/api\/mock\/([\w-]+)\/result$/.exec(p))) {
     const mock = await store.get(mockKey(m[1]));
@@ -266,6 +356,7 @@ async function handle(req, res) {
     const resp = body.answer == null ? null : String(body.answer).slice(0, 12);
     const rv = reviewQ(q, resp);
     if (!body.retry) { addStat(u, q, rv.correct); u.practiced = (u.practiced || 0) + 1; }
+    addActivity(u);
     if (!rv.correct && !body.retry) addMistake(u, q, resp, 'practice');
     if (rv.correct && body.mistakeId) u.mistakes = u.mistakes.filter((x) => x.id !== body.mistakeId);
     await saveUser(u);
@@ -285,12 +376,22 @@ async function handle(req, res) {
   return fail(res, 404, 'Not found');
 }
 
+// the session secret: from SESSION_SECRET, or made once and kept in the store so sign-ins survive restarts
+async function init() {
+  if (SECRET) return;
+  await store.add('config:secret', crypto.randomBytes(32).toString('base64url'));
+  SECRET = await store.get('config:secret');
+}
+
 const server = http.createServer((req, res) => {
   handle(req, res).catch((e) => { console.error(e); if (!res.headersSent) fail(res, 500, 'Something went wrong. Please try again.'); else res.end(); });
 });
 if (require.main === module) {
-  server.listen(PORT, () => console.log(`SAT math mock on port ${PORT} (${TEST_MODE ? 'TEST sign-in, no Google Client ID yet' : 'Google sign-in'}; data: ${store.kind})`));
+  init().then(() => server.listen(PORT, () => {
+    console.log(`SAT math mock on port ${PORT} (data: ${store.kind})`);
+    if (store.kind === 'file') console.warn('WARNING: no Upstash settings, so accounts and scores are kept in a file that Render wipes on restart.');
+  })).catch((e) => { console.error('Could not start:', e); process.exit(1); });
   const stop = () => { try { store.flush(); } catch (e) {} process.exit(0); };
   process.on('SIGTERM', stop); process.on('SIGINT', stop);
 }
-module.exports = { server, store };
+module.exports = { server, store, init };

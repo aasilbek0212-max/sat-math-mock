@@ -5,8 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>SAT math mock</title>
 <meta name="description" content="Free digital SAT Math mock exams with an adaptive second module, a score out of 800, step-by-step explanations and study tools.">
-<meta name="theme-color" content="#1d3f8f">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231d3f8f'/%3E%3Ctext x='32' y='43' font-size='30' font-family='Arial' font-weight='700' fill='white' text-anchor='middle'%3E%CF%80%3C/text%3E%3C/svg%3E">
+<meta name="theme-color" content="#14306e">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="SAT Math">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous">
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" crossorigin="anonymous"></script>
@@ -16,114 +22,177 @@
 </script>
 <style>
 :root {
-  --bg: #f4f6fa; --surface: #ffffff; --surface2: #eef2f8; --ink: #17202e; --ink2: #4a5568; --muted: #7a8699;
-  --line: #d9dfe9; --brand: #1d3f8f; --brand2: #2f5fd0; --brandInk: #ffffff; --accent: #f5b400;
-  --good: #16794a; --goodBg: #e3f5ec; --bad: #c0392b; --badBg: #fbe9e7; --warn: #9a6700; --warnBg: #fff4d6;
-  --easy: #16794a; --med: #a36100; --hard: #b3261e; --flag: #c0392b;
-  --shadow: 0 1px 2px rgba(16,24,40,.06), 0 4px 16px rgba(16,24,40,.06);
-  --radius: 14px; --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --bg: #f3f5f9; --surface: #ffffff; --surface2: #eef1f6; --ink: #111a2b; --ink2: #44516a; --muted: #6b778c;
+  --line: #d8dee8; --brand: #14306e; --brand2: #1f4fbf; --brandInk: #ffffff; --accent: #f5b400;
+  --good: #137a47; --goodBg: #e4f4ec; --bad: #b42318; --badBg: #fbeae8; --warn: #8a5a00; --warnBg: #fff4d6;
+  --easy: #137a47; --med: #9a5b00; --hard: #b42318; --flag: #b42318;
+  --hero: #14306e; --heroInk: #ffffff; --heroMuted: #b9c8ec;
+  --shadow: 0 1px 2px rgba(16,24,40,.05), 0 2px 8px rgba(16,24,40,.04);
+  --radius: 10px; --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --serif: "Noto Serif", Georgia, "Times New Roman", serif;
 }
 [data-theme="dark"] {
-  --bg: #0f141c; --surface: #171e29; --surface2: #1f2835; --ink: #e8edf5; --ink2: #b7c1d1; --muted: #8592a6;
-  --line: #2c3746; --brand: #8fb3ff; --brand2: #6f9cff; --brandInk: #0b1220; --accent: #ffcc4d;
-  --good: #4fd18b; --goodBg: #12301f; --bad: #ff7a6b; --badBg: #3a1916; --warn: #ffcc4d; --warnBg: #352a0c;
+  --bg: #0d121a; --surface: #151c27; --surface2: #1d2633; --ink: #e8edf5; --ink2: #b4bfd0; --muted: #8592a6;
+  --line: #2a3544; --brand: #8fb3ff; --brand2: #7aa5ff; --brandInk: #0b1220; --accent: #ffcc4d;
+  --good: #4fd18b; --goodBg: #11301f; --bad: #ff7a6b; --badBg: #3a1916; --warn: #ffcc4d; --warnBg: #352a0c;
   --easy: #4fd18b; --med: #ffb44d; --hard: #ff7a6b; --flag: #ff7a6b;
-  --shadow: 0 1px 2px rgba(0,0,0,.3), 0 6px 20px rgba(0,0,0,.25);
+  --hero: #18264a; --heroInk: #ffffff; --heroMuted: #a9b8de;
+  --shadow: 0 1px 2px rgba(0,0,0,.3), 0 4px 14px rgba(0,0,0,.2);
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; padding: 0; }
-body { background: var(--bg); color: var(--ink); font-family: var(--font); font-size: 16px; line-height: 1.5; -webkit-font-smoothing: antialiased; transition: background .2s, color .2s; }
+body { background: var(--bg); color: var(--ink); font-family: var(--font); font-size: 16px; line-height: 1.5; -webkit-font-smoothing: antialiased; transition: background .2s, color .2s; -webkit-tap-highlight-color: transparent; }
 button, input, select { font: inherit; color: inherit; }
 button { cursor: pointer; }
 a { color: var(--brand2); }
 .hidden { display: none !important; }
 .wrap { max-width: 1040px; margin: 0 auto; padding: 0 16px; }
+svg.ic { width: 20px; height: 20px; flex: none; vertical-align: middle; }
+svg.ic.sm { width: 16px; height: 16px; }
+svg.ic.lg { width: 24px; height: 24px; }
 
 /* top bar (outside the exam) */
-.topbar { position: sticky; top: 0; z-index: 20; background: var(--surface); border-bottom: 1px solid var(--line); }
+.topbar { position: sticky; top: 0; z-index: 20; background: var(--surface); border-bottom: 1px solid var(--line); padding-top: env(safe-area-inset-top); }
 .topbar .wrap { display: flex; align-items: center; gap: 10px; height: 58px; }
-.logo { display: flex; align-items: center; gap: 10px; font-weight: 800; letter-spacing: -.01em; font-size: 18px; color: var(--ink); text-decoration: none; cursor: pointer; }
-.logo .mark { width: 32px; height: 32px; border-radius: 9px; background: var(--brand); color: var(--brandInk); display: grid; place-items: center; font-family: var(--serif); font-size: 19px; }
+.logo { display: flex; align-items: center; gap: 10px; font-weight: 700; letter-spacing: -.01em; font-size: 17px; color: var(--ink); text-decoration: none; cursor: pointer; }
+.logo .mark { width: 32px; height: 32px; border-radius: 7px; background: #14306e; color: #fff; display: grid; place-items: center; font-weight: 800; font-size: 10.5px; letter-spacing: .02em; position: relative; }
+.logo .mark::after { content: ""; position: absolute; left: 10px; right: 10px; bottom: 7px; height: 2px; background: #f5b400; }
+.logo .mark span { margin-top: -4px; }
 .spacer { flex: 1; }
-.nav { display: flex; gap: 4px; }
-.nav button { background: none; border: 0; padding: 8px 12px; border-radius: 9px; color: var(--ink2); font-weight: 600; font-size: 14px; }
-.nav button:hover { background: var(--surface2); }
-.nav button.on { background: var(--surface2); color: var(--ink); }
-.iconbtn { background: var(--surface2); border: 1px solid var(--line); width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center; font-size: 17px; }
-.iconbtn:hover { border-color: var(--brand2); }
-.avatar { width: 34px; height: 34px; border-radius: 50%; background: var(--surface2); border: 1px solid var(--line); object-fit: cover; display: grid; place-items: center; font-weight: 700; font-size: 14px; }
-.menu { position: absolute; right: 16px; top: 54px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); padding: 6px; min-width: 200px; z-index: 30; }
+.nav { display: flex; gap: 2px; height: 100%; }
+.nav button { background: none; border: 0; border-bottom: 2px solid transparent; padding: 0 12px; color: var(--ink2); font-weight: 600; font-size: 14px; display: flex; align-items: center; gap: 7px; }
+.nav button:hover { color: var(--ink); }
+.nav button.on { color: var(--brand2); border-bottom-color: var(--brand2); }
+.iconbtn { background: var(--surface); border: 1px solid var(--line); width: 38px; height: 38px; border-radius: 8px; display: grid; place-items: center; color: var(--ink2); }
+.iconbtn:hover { border-color: var(--ink2); color: var(--ink); }
+.avatar { width: 36px; height: 36px; border-radius: 50%; background: var(--brand); color: var(--brandInk); display: grid; place-items: center; font-weight: 700; font-size: 14px; border: 0; }
+.menu { position: absolute; right: 16px; top: calc(54px + env(safe-area-inset-top)); background: var(--surface); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 8px 30px rgba(16,24,40,.14); padding: 6px; min-width: 230px; z-index: 30; }
 .menu .who { padding: 8px 10px; font-size: 13px; color: var(--muted); border-bottom: 1px solid var(--line); margin-bottom: 4px; }
-.menu button { display: block; width: 100%; text-align: left; background: none; border: 0; padding: 9px 10px; border-radius: 8px; }
+.menu button { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; background: none; border: 0; padding: 9px 10px; border-radius: 6px; font-size: 14.5px; color: var(--ink); }
+.menu button svg { color: var(--muted); }
 .menu button:hover { background: var(--surface2); }
 .mobnav { display: none; }
 @media (max-width: 760px) {
   .nav { display: none; }
   .mobnav { display: flex; position: fixed; bottom: 0; left: 0; right: 0; z-index: 20; background: var(--surface); border-top: 1px solid var(--line); padding: 6px 4px calc(6px + env(safe-area-inset-bottom)); }
-  .mobnav button { flex: 1; background: none; border: 0; padding: 4px 2px; font-size: 11px; color: var(--muted); display: flex; flex-direction: column; align-items: center; gap: 2px; font-weight: 600; }
-  .mobnav button span { font-size: 19px; line-height: 1.1; }
+  .mobnav button { flex: 1; background: none; border: 0; padding: 4px 2px; font-size: 11px; color: var(--muted); display: flex; flex-direction: column; align-items: center; gap: 3px; font-weight: 600; }
   .mobnav button.on { color: var(--brand2); }
-  body.withnav main { padding-bottom: 90px; }
+  body.withnav main { padding-bottom: 92px; }
 }
 
 /* generic */
 main { padding: 22px 0 40px; }
-h1 { font-size: 28px; letter-spacing: -.02em; margin: 6px 0 4px; line-height: 1.2; }
-h2 { font-size: 20px; margin: 0 0 10px; letter-spacing: -.01em; }
-h3 { font-size: 16px; margin: 0 0 6px; }
+h1 { font-size: 26px; font-weight: 700; letter-spacing: -.02em; margin: 6px 0 4px; line-height: 1.2; }
+h2 { font-size: 18px; font-weight: 700; margin: 0 0 10px; letter-spacing: -.01em; }
+h3 { font-size: 15.5px; font-weight: 700; margin: 0 0 6px; }
+.eyebrow { font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
 .sub { color: var(--ink2); margin: 0 0 18px; }
 .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); padding: 18px; }
+.card-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+.card-h h2 { margin: 0; }
 .grid { display: grid; gap: 14px; }
 .g2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .g3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .g4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-@media (max-width: 760px) { .g2, .g3 { grid-template-columns: 1fr; } .g4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } h1 { font-size: 24px; } }
-.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); padding: 10px 16px; border-radius: 999px; font-weight: 700; font-size: 15px; text-decoration: none; transition: transform .05s, background .15s; }
-.btn:hover { border-color: var(--brand2); }
-.btn:active { transform: translateY(1px); }
-.btn.primary { background: var(--brand2); border-color: var(--brand2); color: #fff; }
-[data-theme="dark"] .btn.primary { color: #0b1220; }
-.btn.primary:hover { filter: brightness(1.07); }
-.btn.big { padding: 13px 24px; font-size: 16px; }
-.btn.small { padding: 6px 12px; font-size: 13px; }
-.btn.ghost { background: transparent; }
-.btn:disabled { opacity: .55; cursor: default; }
+@media (max-width: 760px) { .g2, .g3 { grid-template-columns: 1fr; } .g4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } h1 { font-size: 23px; } }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); min-height: 40px; padding: 8px 16px; border-radius: 8px; font-weight: 600; font-size: 14.5px; text-decoration: none; transition: background .15s, border-color .15s, filter .15s; white-space: nowrap; }
+.btn:hover { border-color: var(--ink2); }
+.btn:active { filter: brightness(.96); }
+.btn.primary { background: var(--brand); border-color: var(--brand); color: var(--brandInk); }
+.btn.primary:hover { filter: brightness(1.12); }
+.btn.light { background: #fff; border-color: #fff; color: #14306e; }
+.btn.outline-light { background: transparent; border-color: rgba(255,255,255,.45); color: #fff; }
+.btn.outline-light:hover { border-color: #fff; }
+.btn.big { min-height: 46px; padding: 10px 22px; font-size: 15.5px; }
+.btn.small { min-height: 32px; padding: 5px 12px; font-size: 13px; border-radius: 7px; }
+.btn.ghost { background: transparent; border-color: transparent; }
+.btn.ghost:hover { background: var(--surface2); }
+.btn.block { width: 100%; justify-content: flex-start; }
+.btn.block .grow { flex: 1; text-align: left; }
+.btn:disabled { opacity: .5; cursor: default; }
 .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 .stat { padding: 14px 16px; }
-.stat .k { color: var(--muted); font-size: 13px; font-weight: 600; }
-.stat .v { font-size: 26px; font-weight: 800; letter-spacing: -.02em; }
-.chip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; font-size: 12.5px; font-weight: 700; border: 1px solid var(--line); background: var(--surface2); color: var(--ink2); white-space: nowrap; }
-.chip.E { color: var(--easy); border-color: color-mix(in srgb, var(--easy) 35%, transparent); background: color-mix(in srgb, var(--easy) 10%, transparent); }
-.chip.M { color: var(--med); border-color: color-mix(in srgb, var(--med) 35%, transparent); background: color-mix(in srgb, var(--med) 10%, transparent); }
-.chip.H { color: var(--hard); border-color: color-mix(in srgb, var(--hard) 35%, transparent); background: color-mix(in srgb, var(--hard) 10%, transparent); }
+.stat .k { color: var(--muted); font-size: 12.5px; font-weight: 600; display: flex; align-items: center; gap: 6px; }
+.stat .v { font-size: 26px; font-weight: 700; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.stat .d { font-size: 12.5px; color: var(--muted); }
+.chip { display: inline-flex; align-items: center; gap: 6px; padding: 2px 9px; border-radius: 6px; font-size: 12.5px; font-weight: 600; border: 1px solid var(--line); background: var(--surface2); color: var(--ink2); white-space: nowrap; }
+.chip.E { color: var(--easy); border-color: color-mix(in srgb, var(--easy) 35%, transparent); background: color-mix(in srgb, var(--easy) 9%, transparent); }
+.chip.M { color: var(--med); border-color: color-mix(in srgb, var(--med) 35%, transparent); background: color-mix(in srgb, var(--med) 9%, transparent); }
+.chip.H { color: var(--hard); border-color: color-mix(in srgb, var(--hard) 35%, transparent); background: color-mix(in srgb, var(--hard) 9%, transparent); }
 .dots { display: inline-flex; gap: 2px; }
-.dots i { width: 7px; height: 7px; border-radius: 2px; background: currentColor; opacity: .25; display: inline-block; }
+.dots i { width: 6px; height: 10px; border-radius: 1px; background: currentColor; opacity: .25; display: inline-block; }
 .dots i.f { opacity: 1; }
-.bar { height: 10px; background: var(--surface2); border-radius: 99px; overflow: hidden; }
-.bar > i { display: block; height: 100%; background: var(--brand2); border-radius: 99px; }
+.bar { height: 8px; background: var(--surface2); border-radius: 4px; overflow: hidden; }
+.bar > i { display: block; height: 100%; background: var(--brand2); border-radius: 4px; }
 .muted { color: var(--muted); }
 .small { font-size: 13px; }
-.note { background: var(--surface2); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; font-size: 14px; color: var(--ink2); }
-.toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 10px; font-weight: 600; z-index: 200; box-shadow: var(--shadow); max-width: 90vw; }
-select, input[type=text] { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 9px 12px; }
+.note { background: var(--surface2); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; font-size: 14px; color: var(--ink2); display: flex; gap: 10px; align-items: flex-start; }
+.note > svg { margin-top: 1px; color: var(--muted); }
+.toast { position: fixed; left: 50%; bottom: calc(84px + env(safe-area-inset-bottom)); transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 8px; font-weight: 600; z-index: 200; box-shadow: var(--shadow); max-width: 90vw; font-size: 14.5px; }
+select, input[type=text], input[type=password], input[type=date], input[type=number] { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 9px 12px; min-height: 40px; }
+input[type=date] { color-scheme: light dark; }
 select:focus, input:focus, button:focus-visible { outline: 2px solid var(--brand2); outline-offset: 1px; }
+label > span.lbl { display: block; font-size: 13px; font-weight: 600; color: var(--ink2); margin-bottom: 4px; }
 .empty { text-align: center; padding: 30px 10px; color: var(--muted); }
 footer { color: var(--muted); font-size: 12.5px; text-align: center; padding: 18px 16px 30px; }
-.spinner { width: 28px; height: 28px; border: 3px solid var(--line); border-top-color: var(--brand2); border-radius: 50%; animation: spin .8s linear infinite; margin: 60px auto; }
+.spinner { width: 26px; height: 26px; border: 3px solid var(--line); border-top-color: var(--brand2); border-radius: 50%; animation: spin .8s linear infinite; margin: 60px auto; }
 @keyframes spin { to { transform: rotate(360deg); } }
 
+/* home: coach banner, resume, dates */
+.coach { background: var(--hero); color: var(--heroInk); border-radius: 12px; padding: 22px; display: grid; grid-template-columns: 200px 1fr; gap: 24px; align-items: center; margin-bottom: 14px; position: relative; overflow: hidden; }
+.coach::before { content: ""; position: absolute; right: -60px; top: -60px; width: 220px; height: 220px; border-radius: 50%; border: 28px solid rgba(255,255,255,.05); }
+.coach .count { text-align: center; border-right: 1px solid rgba(255,255,255,.15); padding-right: 20px; }
+.coach .num { font-size: 58px; font-weight: 700; line-height: 1; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.coach .lbl { color: var(--heroMuted); font-size: 13px; font-weight: 600; margin-top: 6px; }
+.coach .msg { font-size: 17px; font-weight: 600; line-height: 1.4; margin: 6px 0 4px; }
+.coach .eyebrow { color: var(--heroMuted); }
+.coach .meta { color: var(--heroMuted); font-size: 13.5px; }
+.goalbar { margin: 14px 0 4px; }
+.goalbar .track { position: relative; height: 8px; border-radius: 4px; background: rgba(255,255,255,.14); }
+.goalbar .fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 4px; background: #f5b400; }
+.goalbar .legend2 { display: flex; justify-content: space-between; font-size: 12.5px; color: var(--heroMuted); margin-top: 6px; font-variant-numeric: tabular-nums; }
+.coach .row { margin-top: 14px; }
+@media (max-width: 760px) { .coach { grid-template-columns: 1fr; gap: 14px; padding: 18px; } .coach .count { border-right: 0; border-bottom: 1px solid rgba(255,255,255,.15); padding: 0 0 14px; display: flex; align-items: baseline; gap: 10px; justify-content: flex-start; text-align: left; } .coach .num { font-size: 46px; } }
+.plan { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.plan li { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; }
+.plan li .n { width: 26px; height: 26px; border-radius: 50%; background: var(--surface2); color: var(--ink2); display: grid; place-items: center; font-weight: 700; font-size: 13px; flex: none; }
+.plan li .t { flex: 1; min-width: 0; }
+.plan li .t b { display: block; font-size: 14.5px; }
+.plan li .t span { font-size: 13px; color: var(--muted); }
+.resume { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; border-left: 4px solid var(--brand2); margin-bottom: 14px; }
+.resume .t { flex: 1; min-width: 200px; }
+.dates { width: 100%; border-collapse: collapse; font-size: 14px; }
+.dates th { text-align: left; font-size: 12px; color: var(--muted); font-weight: 600; padding: 0 6px 8px; border-bottom: 1px solid var(--line); }
+.dates td { padding: 10px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.dates tr:last-child td { border-bottom: 0; }
+.dates .mine td:first-child { box-shadow: inset 3px 0 0 var(--brand2); }
+.tag { display: inline-block; font-size: 11.5px; font-weight: 700; padding: 1px 7px; border-radius: 5px; background: var(--surface2); color: var(--ink2); margin-left: 6px; }
+.tag.blue { background: color-mix(in srgb, var(--brand2) 14%, transparent); color: var(--brand2); }
+.tag.warn { background: var(--warnBg); color: var(--warn); }
+.install { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 14px; }
+.install img { width: 44px; height: 44px; border-radius: 10px; }
+.install .t { flex: 1; min-width: 180px; }
+.opts { display: grid; gap: 8px; }
+.opt-r { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; cursor: pointer; }
+.opt-r:has(input:checked) { border-color: var(--brand2); box-shadow: 0 0 0 1px var(--brand2) inset; }
+.opt-r input { accent-color: var(--brand2); width: 18px; height: 18px; margin: 0; }
+.opt-r .t { flex: 1; }
+.opt-r .t span { display: block; font-size: 12.5px; color: var(--muted); }
+.steps { margin: 6px 0 0; padding-left: 20px; }
+.steps li { margin: 8px 0; }
+
 /* sign-in */
-.hero { display: grid; grid-template-columns: 1.1fr .9fr; gap: 28px; align-items: center; padding: 30px 0 10px; }
-.hero h1 { font-size: 40px; }
-.hero .pill { display: inline-block; background: var(--surface2); border: 1px solid var(--line); color: var(--ink2); border-radius: 999px; padding: 4px 12px; font-size: 13px; font-weight: 700; }
-.feat { display: grid; gap: 10px; margin: 18px 0; padding: 0; list-style: none; }
-.feat li { display: flex; gap: 10px; align-items: flex-start; color: var(--ink2); }
-.feat li b { color: var(--ink); }
-.feat .ic { width: 28px; height: 28px; border-radius: 8px; background: var(--surface2); display: grid; place-items: center; flex: none; }
-.signbox { text-align: center; }
-.signbox .gbtn { display: flex; justify-content: center; min-height: 44px; margin: 14px 0 6px; }
-@media (max-width: 760px) { .hero { grid-template-columns: 1fr; } .hero h1 { font-size: 30px; } }
+.hero { display: grid; grid-template-columns: 1.1fr .9fr; gap: 32px; align-items: center; padding: 30px 0 10px; }
+.hero h1 { font-size: 38px; line-height: 1.15; }
+.feat { display: grid; gap: 14px; margin: 22px 0; padding: 0; list-style: none; }
+.feat li { display: flex; gap: 12px; align-items: flex-start; color: var(--ink2); }
+.feat li b { color: var(--ink); display: block; }
+.feat .ic-box { width: 36px; height: 36px; border-radius: 8px; background: var(--surface); border: 1px solid var(--line); color: var(--brand2); display: grid; place-items: center; flex: none; }
+.signbox h2 { margin-bottom: 4px; }
+.seg { display: grid; grid-template-columns: 1fr 1fr; background: var(--surface2); border-radius: 8px; padding: 3px; margin-bottom: 14px; }
+.seg button { border: 0; background: none; padding: 8px; border-radius: 6px; font-weight: 600; font-size: 14px; color: var(--ink2); }
+.seg button.on { background: var(--surface); color: var(--ink); box-shadow: var(--shadow); }
+@media (max-width: 760px) { .hero { grid-template-columns: 1fr; gap: 10px; padding-top: 10px; } .hero h1 { font-size: 28px; } .feat { margin: 14px 0 4px; } }
 
 /* question text */
 .qtext { font-family: var(--serif); font-size: 17.5px; line-height: 1.65; }
@@ -143,7 +212,7 @@ footer { color: var(--muted); font-size: 12.5px; text-align: center; padding: 18
 
 .choices { display: grid; gap: 10px; margin-top: 16px; }
 .choice { display: flex; align-items: stretch; gap: 8px; }
-.choice .opt { flex: 1; display: flex; align-items: center; gap: 12px; text-align: left; background: var(--surface); border: 1.5px solid var(--line); border-radius: 12px; padding: 11px 14px; min-height: 52px; font-family: var(--serif); font-size: 17px; transition: border-color .12s, background .12s; }
+.choice .opt { flex: 1; display: flex; align-items: center; gap: 12px; text-align: left; background: var(--surface); border: 1.5px solid var(--line); border-radius: 8px; padding: 11px 14px; min-height: 52px; font-family: var(--serif); font-size: 17px; transition: border-color .12s, background .12s; }
 .choice .opt:hover { border-color: var(--brand2); }
 .choice .letter { width: 30px; height: 30px; flex: none; border-radius: 50%; border: 1.5px solid var(--ink2); display: grid; place-items: center; font-family: var(--font); font-weight: 700; font-size: 14px; }
 .choice.sel .opt { border-color: var(--brand2); background: color-mix(in srgb, var(--brand2) 9%, var(--surface)); box-shadow: 0 0 0 1px var(--brand2) inset; }
@@ -151,7 +220,7 @@ footer { color: var(--muted); font-size: 12.5px; text-align: center; padding: 18
 [data-theme="dark"] .choice.sel .letter { color: #0b1220; }
 .choice.elim .opt { opacity: .45; }
 .choice.elim .opt .ctext { text-decoration: line-through; }
-.choice .strike { width: 44px; flex: none; border: 1px solid var(--line); background: var(--surface2); border-radius: 10px; font-weight: 700; font-size: 12px; color: var(--ink2); }
+.choice .strike { width: 44px; flex: none; border: 1px solid var(--line); background: var(--surface2); border-radius: 8px; font-weight: 700; font-size: 12px; color: var(--ink2); }
 .choice.elim .strike { color: var(--brand2); }
 .choice.right .opt { border-color: var(--good); background: var(--goodBg); }
 .choice.right .letter { background: var(--good); border-color: var(--good); color: #fff; }
@@ -159,7 +228,7 @@ footer { color: var(--muted); font-size: 12.5px; text-align: center; padding: 18
 .choice.wrong .letter { background: var(--bad); border-color: var(--bad); color: #fff; }
 
 .spr { margin-top: 16px; }
-.spr input { width: 190px; max-width: 100%; font-size: 22px; padding: 10px 14px; border: 2px solid var(--line); border-radius: 12px; background: var(--surface); font-family: var(--serif); letter-spacing: .04em; }
+.spr input { width: 190px; max-width: 100%; font-size: 22px; padding: 10px 14px; border: 2px solid var(--line); border-radius: 8px; background: var(--surface); font-family: var(--serif); letter-spacing: .04em; }
 .spr input:focus { border-color: var(--brand2); outline: none; }
 .spr .preview { margin-top: 10px; color: var(--ink2); font-size: 15px; min-height: 34px; }
 .spr .preview .katex { font-size: 1.35em; color: var(--ink); }
@@ -170,17 +239,17 @@ details > summary { cursor: pointer; font-weight: 700; color: var(--ink); }
 
 /* exam screen */
 body.exam .topbar, body.exam .mobnav, body.exam footer { display: none; }
-.exam-top { position: sticky; top: 0; z-index: 25; background: var(--surface); border-bottom: 2px dashed var(--line); }
+.exam-top { position: sticky; top: 0; z-index: 25; background: var(--surface); border-bottom: 2px dashed var(--line); padding-top: env(safe-area-inset-top); }
 .exam-top .in { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; height: 62px; padding: 0 14px; gap: 8px; }
-.exam-title { font-weight: 800; font-size: 15px; line-height: 1.2; }
+.exam-title { font-weight: 700; font-size: 15px; line-height: 1.2; }
 .exam-title small { display: block; font-weight: 600; color: var(--muted); font-size: 12.5px; }
 .timer { text-align: center; }
-.timer .t { font-size: 21px; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: .02em; }
+.timer .t { font-size: 21px; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: .02em; }
 .timer .t.low { color: var(--bad); }
 .timer button { background: none; border: 1px solid var(--line); border-radius: 999px; padding: 1px 10px; font-size: 12px; color: var(--ink2); }
 .tools { display: flex; gap: 6px; justify-content: flex-end; }
 .tool { background: none; border: 0; display: flex; flex-direction: column; align-items: center; gap: 1px; font-size: 11.5px; font-weight: 600; color: var(--ink2); padding: 4px 8px; border-radius: 8px; }
-.tool span { font-size: 18px; line-height: 1.2; }
+.tool svg { width: 21px; height: 21px; }
 .tool:hover, .tool.on { background: var(--surface2); color: var(--ink); }
 .exam-body { display: flex; min-height: calc(100vh - 62px - 66px); }
 .calc-pane { width: 440px; flex: none; border-right: 1px solid var(--line); background: var(--surface); position: sticky; top: 62px; height: calc(100vh - 62px - 66px); display: flex; flex-direction: column; }
@@ -189,28 +258,30 @@ body.exam .topbar, body.exam .mobnav, body.exam footer { display: none; }
 .qpane { flex: 1; min-width: 0; padding: 22px 18px 30px; }
 .qcard { max-width: 760px; margin: 0 auto; }
 .qhead { display: flex; align-items: center; gap: 10px; background: var(--surface2); border-bottom: 2px dashed var(--line); padding: 0 10px 0 0; border-radius: 8px 8px 0 0; height: 44px; margin-bottom: 18px; }
-.qnum { background: var(--ink); color: var(--bg); font-weight: 800; height: 100%; min-width: 44px; display: grid; place-items: center; border-radius: 8px 0 0 0; }
+.qnum { background: var(--ink); color: var(--bg); font-weight: 700; height: 100%; min-width: 44px; display: grid; place-items: center; border-radius: 8px 0 0 0; }
 .markbtn { background: none; border: 0; display: flex; align-items: center; gap: 6px; font-weight: 600; font-size: 14px; color: var(--ink2); padding: 6px 8px; border-radius: 8px; }
-.markbtn .flag { font-size: 17px; filter: grayscale(1); opacity: .6; }
+.markbtn svg { width: 18px; height: 18px; }
 .markbtn.on { color: var(--flag); }
-.markbtn.on .flag { filter: none; opacity: 1; }
+.markbtn.on svg path { fill: currentColor; }
 .elimbtn { margin-left: auto; background: none; border: 1px solid var(--line); border-radius: 8px; padding: 3px 8px; font-weight: 700; font-size: 13px; color: var(--ink2); text-decoration: line-through; }
 .elimbtn.on { background: var(--brand2); color: #fff; border-color: var(--brand2); }
 [data-theme="dark"] .elimbtn.on { color: #0b1220; }
 .exam-bot { position: sticky; bottom: 0; z-index: 25; background: var(--surface); border-top: 2px dashed var(--line); }
 .exam-bot .in { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; height: 66px; padding: 0 14px calc(env(safe-area-inset-bottom)); gap: 8px; }
-.qnav-btn { background: var(--ink); color: var(--bg); border: 0; border-radius: 9px; padding: 8px 14px; font-weight: 700; font-size: 14px; }
+.qnav-btn { background: var(--ink); color: var(--bg); border: 0; border-radius: 8px; padding: 8px 14px; font-weight: 600; font-size: 14px; display: inline-flex; align-items: center; gap: 6px; }
 .exam-bot .right { display: flex; justify-content: flex-end; gap: 8px; }
 .exam-name { font-weight: 700; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.popover { position: fixed; left: 50%; bottom: 76px; transform: translateX(-50%); width: min(560px, 94vw); background: var(--surface); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 10px 40px rgba(0,0,0,.25); padding: 16px; z-index: 40; }
+.popover { position: fixed; left: 50%; bottom: calc(76px + env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(560px, 94vw); background: var(--surface); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 10px 40px rgba(0,0,0,.25); padding: 16px; z-index: 40; }
 .legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12.5px; color: var(--ink2); justify-content: center; border-bottom: 1px solid var(--line); padding-bottom: 10px; margin-bottom: 12px; }
 .legend span { display: inline-flex; align-items: center; gap: 5px; }
 .navgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(42px, 1fr)); gap: 8px; }
 .nq { position: relative; height: 42px; border-radius: 8px; border: 1.5px dashed var(--ink2); background: var(--surface); font-weight: 700; color: var(--brand2); }
 .nq.ans { background: var(--brand2); border: 1.5px solid var(--brand2); color: #fff; }
 [data-theme="dark"] .nq.ans { color: #0b1220; }
-.nq.cur::after { content: "📍"; position: absolute; top: -12px; left: 50%; transform: translateX(-50%); font-size: 13px; }
-.nq .fl { position: absolute; top: -7px; right: -6px; font-size: 13px; }
+.nq.cur::after { content: ""; position: absolute; top: -9px; left: 50%; transform: translateX(-50%); border: 5px solid transparent; border-top-color: var(--ink); }
+.nq .fl { position: absolute; top: -6px; right: -5px; width: 10px; height: 13px; background: var(--flag); clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 72%, 0 100%); }
+.lg-cur { width: 0; height: 0; border: 5px solid transparent; border-top-color: var(--ink); display: inline-block; margin-top: 5px; }
+.lg-fl { width: 10px; height: 13px; background: var(--flag); clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 72%, 0 100%); display: inline-block; }
 .lg-un { width: 14px; height: 14px; border: 1.5px dashed var(--ink2); border-radius: 3px; display: inline-block; }
 .lg-an { width: 14px; height: 14px; background: var(--brand2); border-radius: 3px; display: inline-block; }
 .review-page { max-width: 760px; margin: 0 auto; text-align: center; }
@@ -224,44 +295,44 @@ body.exam .topbar, body.exam .mobnav, body.exam footer { display: none; }
   .qtext { font-size: 16.5px; }
 }
 .modal-bg { position: fixed; inset: 0; background: rgba(5,10,20,.5); z-index: 60; display: grid; place-items: center; padding: 16px; }
-.modal { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; max-width: 640px; width: 100%; max-height: 88vh; overflow: auto; padding: 20px; box-shadow: 0 20px 60px rgba(0,0,0,.35); }
+.modal { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; max-width: 640px; width: 100%; max-height: 88vh; overflow: auto; padding: 20px; box-shadow: 0 20px 60px rgba(0,0,0,.35); }
 .modal .mh { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
 .refgrid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 10px; }
-.refgrid > div { border: 1px solid var(--line); border-radius: 10px; padding: 10px; font-size: 14px; }
+.refgrid > div { border: 1px solid var(--line); border-radius: 8px; padding: 10px; font-size: 14px; }
 .refgrid b { display: block; font-size: 13px; color: var(--ink2); margin-bottom: 4px; }
 @media (max-width: 560px) { .refgrid { grid-template-columns: 1fr; } }
 
 /* results */
 .scorebox { text-align: center; padding: 26px 18px; }
-.scorebox .big { font-size: 64px; font-weight: 900; letter-spacing: -.03em; line-height: 1; color: var(--brand2); }
+.scorebox .big { font-size: 64px; font-weight: 700; letter-spacing: -.03em; line-height: 1; color: var(--brand2); }
 .scorebox .of { color: var(--muted); font-weight: 700; }
 .domrow { display: grid; grid-template-columns: 1fr 70px; gap: 8px; align-items: center; margin: 10px 0; }
 .domrow .lbl { font-size: 14px; font-weight: 600; margin-bottom: 4px; }
-.rq { border: 1px solid var(--line); border-radius: 12px; margin: 10px 0; background: var(--surface); overflow: hidden; }
+.rq { border: 1px solid var(--line); border-radius: 8px; margin: 10px 0; background: var(--surface); overflow: hidden; }
 .rq > summary { list-style: none; display: flex; align-items: center; gap: 10px; padding: 12px 14px; flex-wrap: wrap; }
 .rq > summary::-webkit-details-marker { display: none; }
-.rq .no { font-weight: 800; min-width: 34px; }
-.rq .ok { font-weight: 800; }
+.rq .no { font-weight: 700; min-width: 34px; }
+.rq .ok { font-weight: 700; display: inline-flex; align-items: center; gap: 4px; }
 .rq .ok.y { color: var(--good); } .rq .ok.n { color: var(--bad); } .rq .ok.s { color: var(--muted); }
 .rq .tp { color: var(--ink2); font-size: 14px; flex: 1; min-width: 160px; }
 .rq .body { padding: 4px 16px 18px; border-top: 1px solid var(--line); }
-.explain { background: var(--surface2); border-radius: 12px; padding: 12px 16px; margin-top: 14px; }
+.explain { background: var(--surface2); border-radius: 8px; padding: 12px 16px; margin-top: 14px; }
 .explain ol { margin: 6px 0 0; padding-left: 20px; }
 .explain li { margin: 6px 0; }
-.trap { background: var(--warnBg); color: var(--ink); border-radius: 12px; padding: 10px 14px; margin-top: 10px; font-size: 15px; }
-.tip { background: color-mix(in srgb, var(--brand2) 12%, transparent); border-radius: 12px; padding: 10px 14px; margin-top: 10px; font-size: 15px; }
-.verdict { margin-top: 14px; padding: 10px 14px; border-radius: 12px; font-weight: 700; }
+.trap { background: var(--warnBg); color: var(--ink); border-radius: 8px; padding: 10px 14px; margin-top: 10px; font-size: 15px; }
+.tip { background: color-mix(in srgb, var(--brand2) 12%, transparent); border-radius: 8px; padding: 10px 14px; margin-top: 10px; font-size: 15px; }
+.verdict { margin-top: 14px; padding: 10px 14px; border-radius: 8px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
 .verdict.y { background: var(--goodBg); color: var(--good); }
 .verdict.n { background: var(--badBg); color: var(--bad); }
-.tabs { display: flex; gap: 6px; flex-wrap: wrap; margin: 10px 0; }
-.tabs button { border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 6px 12px; font-weight: 600; font-size: 13.5px; color: var(--ink2); }
-.tabs button.on { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.tabs { display: flex; gap: 2px; flex-wrap: wrap; margin: 10px 0; border-bottom: 1px solid var(--line); }
+.tabs button { border: 0; border-bottom: 2px solid transparent; background: none; padding: 8px 12px; font-weight: 600; font-size: 13.5px; color: var(--ink2); margin-bottom: -1px; }
+.tabs button.on { color: var(--brand2); border-bottom-color: var(--brand2); }
 
 /* notes */
 .ncard h3 { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .ncard ul { margin: 8px 0 0; padding-left: 18px; }
 .ncard li { margin: 5px 0; }
-.ncard .fx { background: var(--surface2); border-radius: 10px; padding: 8px 12px; margin: 8px 0; }
+.ncard .fx { background: var(--surface2); border-radius: 8px; padding: 8px 12px; margin: 8px 0; }
 .chart svg { width: 100%; height: auto; display: block; }
 .chart text { fill: var(--muted); font-size: 11px; }
 table.hist { width: 100%; border-collapse: collapse; font-size: 14px; }
@@ -333,7 +404,44 @@ const SPR_RULES = [
   'Enter a mixed number like 3 1/2 as an improper fraction (7/2) or a decimal (3.5).',
   'Do not enter symbols such as %, $, or a comma.'
 ];
-const DOM_ICON = { alg: '𝑥', adv: 'ƒ', psda: '📊', geo: '△' };
+// line icons (drawn here, no emoji, so the app looks the same on every phone)
+const ICONS = {
+  home: '<path d="M3 11l9-7 9 7"/><path d="M5 10v10h5v-6h4v6h5V10"/>',
+  target: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2"/>',
+  book: '<path d="M5 4.5A1.5 1.5 0 016.5 3H19v15H6.5A1.5 1.5 0 005 19.5z"/><path d="M5 19.5A1.5 1.5 0 006.5 21H19v-3"/><path d="M9 7.5h6"/>',
+  notes: '<rect x="5" y="3" width="14" height="18" rx="1.5"/><path d="M8.5 8h7M8.5 12h7M8.5 16h4"/>',
+  chart: '<path d="M4 4v16h16"/><path d="M7.5 15l3.5-4 3 2.5 5-6"/>',
+  calc: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8"/><path d="M8.5 11h0M12 11h0M15.5 11h0M8.5 14.5h0M12 14.5h0M15.5 14.5h0M8.5 18h0M12 18h0M15.5 18h0" stroke-width="2.4"/>',
+  sheet: '<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/><path d="M10 13h6M10 17h6"/>',
+  moon: '<path d="M20 14.5A8 8 0 119.5 4a6.5 6.5 0 0010.5 10.5z"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2.5 12h2M19.5 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+  more: '<path d="M12 5h0M12 12h0M12 19h0" stroke-width="3"/>',
+  bookmark: '<path d="M6.5 3.5h11v17l-5.5-4-5.5 4z"/>',
+  key: '<circle cx="8" cy="15" r="4"/><path d="M11 12l8.5-8.5M16 7l3 3"/>',
+  logout: '<path d="M14 4h5v16h-5"/><path d="M10 8l-4 4 4 4M6 12h10"/>',
+  download: '<path d="M12 4v11M7.5 10.5L12 15l4.5-4.5"/><path d="M5 20h14"/>',
+  calendar: '<rect x="4" y="5" width="16" height="16" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+  x: '<path d="M6 6l12 12M18 6L6 18"/>',
+  alert: '<path d="M12 3.5l9.5 16.5h-19z"/><path d="M12 10v4.5M12 17.5h0"/>',
+  bulb: '<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 00-3.6 10.8c.7.6 1.1 1.4 1.1 2.2h5c0-.8.4-1.6 1.1-2.2A6 6 0 0012 3z"/>',
+  arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
+  play: '<path d="M8 5l11 7-11 7z"/>',
+  info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5h0"/>',
+  bolt: '<path d="M13 2.5L4.5 13.5H11l-1 8 8.5-11H12z"/>',
+  layers: '<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/>',
+  edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/>',
+  user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>',
+  chevup: '<path d="M6 15l6-6 6 6"/>',
+  pin: '<path d="M12 21s7-6.2 7-11.5A7 7 0 005 9.5C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',
+  shuffle: '<path d="M4 7h3.5c4 0 5 10 9 10H20M17 14l3 3-3 3"/><path d="M4 17h3.5c1.4 0 2.4-1.2 3.2-2.8M14.3 9.8C15 8.3 15.9 7 17.5 7H20M17 4l3 3-3 3"/>',
+  share: '<path d="M12 15V3.5M8 7l4-4 4 4"/><path d="M6 11H5v10h14V11h-1"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  flag: '<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>'
+};
+function ic(n, cls = '') { return `<svg class="ic ${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[n] || ''}</svg>`; }
+const DOM_ICON = { alg: 'Algebra', adv: 'Advanced Math', psda: 'Data', geo: 'Geometry' };
 
 // ====================== small helpers ======================
 const $ = (s, el = document) => el.querySelector(s);
@@ -356,7 +464,7 @@ function tex(s) { return '\\(' + s + '\\)'; }
 async function api(path, body) {
   const r = await fetch(path, body === undefined ? { credentials: 'same-origin' } : { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   let j = null; try { j = await r.json(); } catch (e) {}
-  if (r.status === 401 && path !== '/api/me') { ME = null; showSignIn(); throw new Error('signed out'); }
+  if (r.status === 401 && path !== '/api/me' && !path.startsWith('/api/auth/')) { ME = null; showSignIn(); throw new Error('signed out'); }
   if (!r.ok) throw new Error((j && j.error) || 'Something went wrong');
   return j;
 }
@@ -372,32 +480,35 @@ function toggleTheme() {
   $$('.themebtn').forEach((b) => (b.innerHTML = themeIcon()));
   if (window.CALC) try { CALC.updateSettings({ invertedColors: t === 'dark' }); } catch (e) {}
 }
-const themeIcon = () => (theme() === 'dark' ? '☀️' : '🌙');
+const themeIcon = () => ic(theme() === 'dark' ? 'sun' : 'moon');
 
 // ====================== shell ======================
-const TABS = [['home', 'Home', '🏠'], ['practice', 'Practice', '🎯'], ['mistakes', 'Mistakes', '📕'], ['notes', 'Notes', '📐'], ['progress', 'Progress', '📈']];
+const TABS = [['home', 'Home', 'home'], ['practice', 'Practice', 'target'], ['mistakes', 'Mistakes', 'book'], ['notes', 'Notes', 'notes'], ['progress', 'Progress', 'chart']];
 function shell() {
   document.body.classList.remove('exam');
   document.body.classList.add('withnav');
-  const av = ME && ME.picture ? `<img class="avatar" src="${esc(ME.picture)}" alt="" referrerpolicy="no-referrer">` : `<div class="avatar">${esc((ME && ME.name || '?').slice(0, 1).toUpperCase())}</div>`;
+  const av = `<div class="avatar">${esc((ME && ME.name || '?').slice(0, 1).toUpperCase())}</div>`;
   $('#top').innerHTML = `<header class="topbar"><div class="wrap">
-    <a class="logo" onclick="go('home')"><span class="mark">π</span>SAT math mock</a>
+    <a class="logo" onclick="go('home')"><span class="mark"><span>SAT</span></span>SAT math mock</a>
     <nav class="nav">${TABS.map(([k, n]) => `<button data-tab="${k}" onclick="go('${k}')">${n}</button>`).join('')}</nav>
     <div class="spacer"></div>
     <button class="iconbtn themebtn" title="Dark mode" aria-label="Switch dark mode" onclick="toggleTheme()">${themeIcon()}</button>
-    <button class="iconbtn" style="padding:0;overflow:hidden;border-radius:50%" onclick="toggleMenu()" aria-label="Account">${av}</button>
+    <button class="iconbtn" style="padding:0;border:0;border-radius:50%;background:none" onclick="toggleMenu()" aria-label="Account">${av}</button>
   </div></header>`;
-  $('#mobnav').innerHTML = `<nav class="mobnav">${TABS.map(([k, n, i]) => `<button data-tab="${k}" onclick="go('${k}')"><span>${i}</span>${n}</button>`).join('')}</nav>`;
+  $('#mobnav').innerHTML = `<nav class="mobnav">${TABS.map(([k, n, i]) => `<button data-tab="${k}" onclick="go('${k}')">${ic(i, 'lg')}${n}</button>`).join('')}</nav>`;
   markTab();
 }
 function markTab() { $$('[data-tab]').forEach((b) => b.classList.toggle('on', b.dataset.tab === VIEW)); }
 function toggleMenu() {
   const old = $('#menu'); if (old) return old.remove();
   const m = document.createElement('div'); m.id = 'menu'; m.className = 'menu';
-  m.innerHTML = `<div class="who"><b>${esc(ME.name)}</b><br>${esc(ME.email || '')}</div>
-    <button onclick="toggleTheme()">${theme() === 'dark' ? '☀️ Light mode' : '🌙 Dark mode'}</button>
-    <button onclick="go('progress')">📈 My progress</button>
-    <button onclick="signOut()">↩ Sign out</button>`;
+  m.innerHTML = `<div class="who"><b>${esc(ME.name)}</b><br>@${esc(ME.username || '')}</div>
+    <button onclick="toggleTheme()">${theme() === 'dark' ? ic('sun') + ' Light mode' : ic('moon') + ' Dark mode'}</button>
+    <button onclick="openGoal()">${ic('target')} Target score and test date</button>
+    <button onclick="go('progress')">${ic('chart')} My progress</button>
+    ${isStandalone() ? '' : `<button onclick="installApp()">${ic('download')} Install the app</button>`}
+    <button onclick="changePassword()">${ic('key')} Change password</button>
+    <button onclick="signOut()">${ic('logout')} Sign out</button>`;
   document.body.appendChild(m);
   setTimeout(() => document.addEventListener('click', function h(e) { if (!m.contains(e.target)) { m.remove(); document.removeEventListener('click', h); } }), 0);
 }
@@ -406,121 +517,334 @@ function go(v, arg) {
   const menu = $('#menu'); if (menu) menu.remove();
   VIEW = v; markTab(); window.scrollTo(0, 0);
   const h = '#' + v + (arg ? '/' + arg : ''); if (location.hash !== h) history.pushState(null, '', h);
+  try { localStorage.setItem('satm-view', v + (arg && v === 'result' ? '/' + arg : '')); } catch (e) {}
   ({ home: viewHome, practice: viewPractice, mistakes: viewMistakes, notes: viewNotes, progress: viewProgress, result: viewResult })[v](arg);
 }
 window.addEventListener('popstate', () => { if (!ME || EXAM) return; const [v, a] = location.hash.slice(1).split('/'); if (v && v !== VIEW) go(v, a); else if (!v) go('home'); });
 
 // ====================== sign in ======================
 function showSignIn() {
+  AUTH_MODE = 'in';
   document.body.classList.remove('exam', 'withnav');
   $('#mobnav').innerHTML = '';
-  $('#top').innerHTML = `<header class="topbar"><div class="wrap"><a class="logo"><span class="mark">π</span>SAT math mock</a><div class="spacer"></div>
+  $('#top').innerHTML = `<header class="topbar"><div class="wrap"><a class="logo"><span class="mark"><span>SAT</span></span>SAT math mock</a><div class="spacer"></div>
     <button class="iconbtn themebtn" aria-label="Switch dark mode" onclick="toggleTheme()">${themeIcon()}</button></div></header>`;
+  const feat = [['layers', 'Adaptive, like the real test', 'Two 35-minute modules of 22 questions. Module 1 decides how hard module 2 is.'],
+    ['calc', 'Desmos calculator and reference sheet', 'The same tools you get in Bluebook on test day.'],
+    ['target', 'Your target score and test date', 'See the days left, how close you are to your goal, and what to study today.'],
+    ['book', 'Explanations and a mistake notebook', 'Every question is labeled Easy, Medium or Hard and explained step by step.'],
+    ['shuffle', 'New questions every time', 'Original questions written in the style of real SAT questions.']];
   $('#app').innerHTML = `<div class="wrap"><section class="hero">
     <div>
-      <span class="pill">Digital SAT · Math section</span>
-      <h1>Full SAT Math mock exams, scored out of 800</h1>
-      <p class="sub">Practice in the same format as the real digital test, then see exactly what to fix.</p>
-      <ul class="feat">
-        <li><span class="ic">🧭</span><span><b>Adaptive, like the real test.</b> Two 35-minute modules of 22 questions. How you do in module 1 decides how hard module 2 is.</span></li>
-        <li><span class="ic">🧮</span><span><b>Built-in Desmos calculator</b> and the reference formula sheet.</span></li>
-        <li><span class="ic">📶</span><span><b>Every question labeled Easy, Medium or Hard</b>, with a step-by-step explanation after you finish.</span></li>
-        <li><span class="ic">🎯</span><span><b>Study tools:</b> practice your weak topics, a mistake notebook, formula notes and progress charts.</span></li>
-        <li><span class="ic">✨</span><span><b>New questions every time</b>, written in the style of real SAT questions.</span></li>
-      </ul>
+      <div class="eyebrow">Digital SAT · Math section</div>
+      <h1>SAT Math mock exams, scored out of 800</h1>
+      <p class="sub" style="margin-bottom:0">Practice in the same format as the real digital test, then see exactly what to fix before exam day.</p>
+      <ul class="feat">${feat.map(([i, t, d]) => `<li><span class="ic-box">${ic(i)}</span><span><b>${t}</b>${d}</span></li>`).join('')}</ul>
     </div>
-    <div class="card signbox">
-      <h2>Start practicing for free</h2>
-      <p class="muted small">Sign in to save your scores, mistakes and progress.</p>
-      <div id="gbtn" class="gbtn"></div>
-      <div id="testsign" class="hidden">
-        <p class="note small">Google sign-in is not set up yet, so a test sign-in is shown. Type any name.</p>
-        <div class="row" style="justify-content:center"><input type="text" id="tname" placeholder="Your name" maxlength="40"><button class="btn primary" onclick="testSignIn()">Enter</button></div>
-      </div>
-      <p class="muted small" style="margin-top:14px">We only use your name, email and photo from Google.</p>
+    <div class="card signbox" id="signbox">
+      <div class="seg"><button id="tabin" class="on" onclick="authTab('in')">Sign in</button><button id="tabup" onclick="authTab('up')">Create account</button></div>
+      <form id="authform" onsubmit="event.preventDefault();doAuth()" style="display:grid;gap:12px">
+        <label id="namerow" class="hidden"><span class="lbl">Your name</span><input type="text" id="aname" maxlength="40" autocomplete="name" style="width:100%"></label>
+        <label><span class="lbl">Username</span><input type="text" id="auser" maxlength="24" autocomplete="username" autocapitalize="none" spellcheck="false" style="width:100%"></label>
+        <label><span class="lbl">Password</span><input type="password" id="apass" maxlength="100" autocomplete="current-password" style="width:100%"></label>
+        <button class="btn primary big" type="submit" id="authgo">Sign in</button>
+      </form>
+      <p class="muted small" id="authhint" style="margin:12px 0 0">New here? Choose <b>Create account</b>. It takes a few seconds and saves your scores and mistakes. You stay signed in on this device.</p>
+      ${isStandalone() ? '' : `<button class="btn ghost small" style="margin-top:10px" onclick="installApp()">${ic('download', 'sm')} Install the app on your phone</button>`}
     </div>
   </section></div>`;
-  if (CFG.testMode) { $('#testsign').classList.remove('hidden'); $('#gbtn').classList.add('hidden'); return; }
-  loadScript('https://accounts.google.com/gsi/client').then(() => {
-    google.accounts.id.initialize({ client_id: CFG.googleClientId, callback: onGoogle, ux_mode: 'popup', auto_select: false });
-    google.accounts.id.renderButton($('#gbtn'), { theme: theme() === 'dark' ? 'filled_black' : 'outline', size: 'large', shape: 'pill', text: 'continue_with', width: 280 });
-  }).catch(() => { $('#gbtn').innerHTML = '<p class="note">Could not load Google sign-in. Check your connection and refresh.</p>'; });
 }
-async function onGoogle(resp) {
-  try { await api('/api/auth/google', { credential: resp.credential }); await boot(); } catch (e) { toast(e.message); }
+let AUTH_MODE = 'in';
+function authTab(m) {
+  AUTH_MODE = m;
+  $('#tabin').classList.toggle('on', m === 'in'); $('#tabup').classList.toggle('on', m === 'up');
+  $('#namerow').classList.toggle('hidden', m !== 'up');
+  $('#authgo').textContent = m === 'up' ? 'Create account' : 'Sign in';
+  $('#apass').setAttribute('autocomplete', m === 'up' ? 'new-password' : 'current-password');
+  $('#authhint').innerHTML = m === 'up' ? 'Usernames use letters, numbers, dots or underscores. Use at least 6 characters for the password, and remember it, because it can\'t be recovered.' : 'New here? Choose <b>Create account</b>. It takes a few seconds and saves your scores and mistakes. You stay signed in on this device.';
+  (m === 'up' ? $('#aname') : $('#auser')).focus();
 }
-async function testSignIn() {
-  const name = $('#tname').value.trim(); if (!name) return toast('Type a name first');
-  await api('/api/auth/test', { name }); await boot();
+async function doAuth() {
+  const body = { username: $('#auser').value.trim(), password: $('#apass').value };
+  if (AUTH_MODE === 'up') body.name = $('#aname').value.trim();
+  if (!body.username || !body.password || (AUTH_MODE === 'up' && !body.name)) return toast('Please fill in every box');
+  const btn = $('#authgo'); btn.disabled = true;
+  try { await api(AUTH_MODE === 'up' ? '/api/auth/signup' : '/api/auth/login', body); await boot(); }
+  catch (e) { toast(e.message, 3500); btn.disabled = false; }
+}
+function changePassword() {
+  modal(`<div class="mh"><h2>Change password</h2>${closeBtn()}</div>
+    <form onsubmit="event.preventDefault();savePassword()" style="display:grid;gap:12px">
+      <label><span class="lbl">Current password</span><input type="password" id="pold" autocomplete="current-password" style="width:100%"></label>
+      <label><span class="lbl">New password (at least 6 characters)</span><input type="password" id="pnew" autocomplete="new-password" style="width:100%"></label>
+      <button class="btn primary" type="submit">Save</button></form>`);
+}
+async function savePassword() {
+  try { await api('/api/auth/password', { old: $('#pold').value, password: $('#pnew').value }); closeModal(); toast('Password changed'); } catch (e) { toast(e.message, 3500); }
 }
 function loadScript(src) { return new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.async = true; s.onload = ok; s.onerror = no; document.head.appendChild(s); }); }
+
+// ====================== SAT dates, goal and coach ======================
+// Official SAT weekend dates from College Board (satsuite.collegeboard.org/sat/dates-deadlines, checked December 16, 2026).
+// College Board says these dates apply to all students, U.S. and international, so they are the dates for Uzbekistan too.
+const SAT_DATES = [
+  { d: '2027-03-06', reg: '2027-02-19', late: '2027-02-23' },
+  { d: '2027-05-01', reg: '2027-04-16', late: '2027-04-20' },
+  { d: '2027-06-05', reg: '2027-05-21', late: '2027-05-25' }
+];
+const DAY = 864e5;
+const localDay = (t) => { const d = new Date(t); return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(); };
+const ymd = (iso) => { const [y, m, d] = iso.split('-').map(Number); return new Date(y, m - 1, d).getTime(); };
+const daysUntil = (iso) => Math.round((ymd(iso) - localDay(Date.now())) / DAY);
+const longDate = (iso) => new Date(ymd(iso)).toLocaleDateString('en-US', { weekday: 'short', month: 'long', day: 'numeric', year: 'numeric' });
+const shortDate = (iso) => new Date(ymd(iso)).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+const upcomingDates = () => SAT_DATES.filter((x) => daysUntil(x.d) >= 0);
+function streakDays(act) {
+  const days = new Set((act || []).map(localDay));
+  let d = localDay(Date.now()); if (!days.has(d)) d -= DAY; // today not done yet still keeps yesterday's streak
+  let n = 0; while (days.has(d)) { n++; d -= DAY; }
+  return n;
+}
+const daysActiveThisWeek = (act) => new Set((act || []).filter((t) => t > Date.now() - 7 * DAY).map(localDay)).size;
+const pickOne = (arr) => arr[Math.floor(Math.random() * arr.length)];
+
+// a fresh, honest message each time the student opens the app, built from their own numbers
+function coachMessage() {
+  const g = ME.goal, best = ME.best || 0, last = ME.last, streak = streakDays(ME.act);
+  const lastAct = (ME.act || []).length ? ME.act[ME.act.length - 1] : 0;
+  const away = lastAct ? Math.floor((Date.now() - lastAct) / DAY) : null;
+  const days = g ? daysUntil(g.examDate) : null;
+  const gap = g && best ? g.target - best : null;
+  const out = [];
+  if (g && days === 0) return 'Today is the day. Sleep, breakfast, a charged device, and trust the work you have done. Read every question to the last line.';
+  if (g && days < 0) return 'Your test date has passed. When your score comes in, set your next date and target, and we will plan the next round.';
+  if (!ME.mocks) out.push('Your first full mock gives you a starting score. From there, every session has a clear target.', 'Start with one full mock today. It shows exactly which topics are worth your time.');
+  if (away != null && away >= 4) out.push(`It has been ${away} days. One focused session today is enough to get the rhythm back.`, 'Welcome back. Pick up with ten practice questions and the habit returns quickly.');
+  if (streak >= 3) out.push(`${streak} days in a row. Steady practice like this is what moves scores.`, `You have studied ${streak} days running. Keep the chain going today.`);
+  if (g && best && gap <= 0) out.push(`Your best score of ${best} already meets your target of ${g.target}. Keep it steady, or raise the target.`, `You have reached ${g.target}. Now the aim is to hit it every time, not just once.`);
+  if (g && best && gap > 0 && days > 0) {
+    const weeks = Math.max(1, days / 7), per = Math.ceil(gap / weeks);
+    out.push(`${gap} points to your target and ${days} days left. That is about ${per} points a week, which is very doable with regular practice.`);
+    if (gap <= 40) out.push(`You are only ${gap} points from ${g.target}. A few more right answers in module 1 can be enough.`);
+  }
+  if (last && ME.recent && ME.recent.length > 1 && ME.recent[0].score > ME.recent[1].score) out.push(`Your last mock went up ${ME.recent[0].score - ME.recent[1].score} points. Find out what worked and do more of it.`);
+  if (g && days > 0 && days <= 7) out.push('The last week is for review, not cramming. Redo your mistake notebook and take one timed mock.');
+  if (g && days > 7 && days <= 30) out.push('Less than a month to go. A full timed mock each week shows you if the pace is right.');
+  if (!g) out.push('Set a target score and your test date, and you will see the days left and exactly how far you have to go.');
+  const general = ['Every mistake you fix now is one you will not make on test day.', 'Small daily sessions beat one long weekend session. Fifteen minutes counts.',
+    'Hard questions get easier once you have seen the pattern. Your mistake notebook holds the patterns.', 'Read the last line of the question first, then solve for exactly that.',
+    'Your score is built one topic at a time. Pick the weakest one and make it a strength.'];
+  const pool = out.length && Math.random() < 0.8 ? out : out.concat(general);
+  const prev = sessionStorage.getItem('satm-msg') || localStorage.getItem('satm-msg-last');
+  let msg = pickOne(pool.filter((m) => m !== prev).length ? pool.filter((m) => m !== prev) : pool);
+  try { localStorage.setItem('satm-msg-last', msg); } catch (e) {}
+  sessionStorage.setItem('satm-msg', msg);
+  return msg;
+}
+// a short plan for today: up to three steps
+function todayPlan(weak) {
+  const items = [];
+  if (ME.activeInfo) items.push(['play', 'Finish your mock in progress', `Module ${ME.activeInfo.stage}, ${ME.activeInfo.answered} of ${ME.activeInfo.total} answered`, 'resumeMock()', 'Continue']);
+  const lastMockAge = ME.last ? (Date.now() - ME.last.at) / DAY : 99;
+  if (!ME.activeInfo && (!ME.mocks || lastMockAge >= 7)) items.push(['layers', ME.mocks ? 'Take a full timed mock' : 'Take your first full mock', ME.mocks ? 'Your last one was ' + Math.floor(lastMockAge) + ' days ago' : '70 minutes, scored out of 800', 'startMock()', 'Start']);
+  if (weak) items.push(['target', 'Practice ' + weak.topic, Math.round((weak.c / weak.n) * 100) + '% right so far, your lowest topic', `practiceTopic('${weak.domain}','${esc(weak.topic)}')`, 'Practice']);
+  else items.push(['target', 'Practice 10 questions', 'Mixed topics, with explanations', "go('practice')", 'Practice']);
+  if (ME.mistakes) items.push(['book', 'Redo ' + Math.min(ME.mistakes, 5) + ' questions from your notebook', ME.mistakes + ' saved so far', "go('mistakes')", 'Open']);
+  return items.slice(0, 3);
+}
 
 // ====================== home ======================
 async function refreshMe() { ME = await api('/api/me'); return ME; }
 async function viewHome() {
   await refreshMe();
   const topics = ME.topics.filter((t) => t.n >= 2).map((t) => ({ ...t, p: t.c / t.n })).sort((a, b) => a.p - b.p).slice(0, 4);
-  const last = ME.last;
+  const last = ME.last, g = ME.goal, best = ME.best || 0;
+  const hour = new Date().getHours();
+  const hello = hour < 5 ? 'Good evening' : hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
+  const days = g ? daysUntil(g.examDate) : null;
+  const streak = streakDays(ME.act);
+  // the goal bar runs from 200 to 800, with your best score filled in and your target marked
+  const pct = (v) => Math.max(0, Math.min(100, ((v - 200) / 600) * 100));
+  const coach = `<section class="coach">
+    <div class="count">${g && days >= 0 ? `<div class="num">${days}</div><div class="lbl">${days === 1 ? 'day' : 'days'} to your SAT<br>${longDate(g.examDate)}</div>`
+      : `<div class="num">${best || '—'}</div><div class="lbl">${best ? 'your best score' : 'no score yet'}</div>`}</div>
+    <div style="position:relative">
+      <div class="eyebrow">${hello}, ${esc(ME.name.split(' ')[0])}</div>
+      <div class="msg">${esc(coachMessage())}</div>
+      ${g ? `<div class="goalbar"><div class="track"><div class="fill" style="width:${pct(best || 200)}%"></div>
+          <div style="position:absolute;top:-5px;bottom:-5px;width:2px;background:#fff;left:calc(${pct(g.target)}% - 1px)" title="Target"></div></div>
+        <div class="legend2"><span>Best ${best || '—'}${ME.first && best > ME.first ? ` · up ${best - ME.first} since your first mock` : ''}</span><span>Target ${g.target}</span></div></div>`
+      : ''}
+      <div class="row">${g ? `<button class="btn outline-light small" onclick="openGoal()">${ic('edit', 'sm')} Change target or date</button>`
+        : `<button class="btn light" onclick="openGoal()">${ic('target', 'sm')} Set my target and test date</button>`}
+        ${streak ? `<span class="meta">${ic('bolt', 'sm')} ${streak}-day streak · ${daysActiveThisWeek(ME.act)} of the last 7 days</span>` : ''}</div>
+    </div></section>`;
+  const a = ME.activeInfo;
+  const resume = a ? `<div class="card resume"><div class="t"><div class="eyebrow">Mock in progress</div><h2 style="margin:2px 0">Module ${a.stage}, question ${a.cur + 1} of ${a.total}</h2>
+      <div class="muted small">${a.answered} answered · ${Math.floor(a.secondsLeft / 60)}:${String(a.secondsLeft % 60).padStart(2, '0')} left on the clock. The clock was paused while you were away.</div></div>
+      <div class="row"><button class="btn ghost" onclick="abandonMock()">Discard</button><button class="btn primary big" onclick="resumeMock()">${ic('play', 'sm')} Continue where I stopped</button></div></div>` : '';
+  const plan = todayPlan(topics[0]);
+  const up = upcomingDates();
   $('#app').innerHTML = `<div class="wrap">
-    <h1>Hi, ${esc(ME.name.split(' ')[0])} 👋</h1>
-    <p class="sub">${ME.mocks ? 'Ready for another round?' : 'Take your first full mock to get a starting score.'}</p>
-    <div class="card" style="display:flex;gap:18px;align-items:center;flex-wrap:wrap;justify-content:space-between;margin-bottom:14px">
-      <div><h2 style="margin:0">${ME.active ? 'You have a mock in progress' : 'Full SAT Math mock'}</h2>
-      <div class="muted">${ME.active ? 'Pick up where you left off. The timer kept running.' : '2 modules · 22 questions each · 35 minutes each · score out of 800'}</div></div>
-      <div class="row">${ME.active ? '<button class="btn ghost" onclick="abandonMock()">Discard it</button>' : ''}<button class="btn primary big" onclick="startMock()">${ME.active ? 'Continue mock' : 'Start a mock'}</button></div>
-    </div>
+    ${installBanner()}
+    ${coach}
+    ${resume}
     <div class="grid g4" style="margin-bottom:14px">
-      <div class="card stat"><div class="k">Best score</div><div class="v">${ME.best || '—'}</div></div>
-      <div class="card stat"><div class="k">Last score</div><div class="v">${last ? last.score : '—'}</div></div>
-      <div class="card stat"><div class="k">Mocks taken</div><div class="v">${ME.mocks}</div></div>
-      <div class="card stat"><div class="k">Practice questions</div><div class="v">${ME.practiced}</div></div>
+      <div class="card stat"><div class="k">Best score</div><div class="v">${best || '—'}</div><div class="d">${g ? (best >= g.target ? 'Target reached' : best ? (g.target - best) + ' to your target' : 'Target ' + g.target) : 'out of 800'}</div></div>
+      <div class="card stat"><div class="k">Last score</div><div class="v">${last ? last.score : '—'}</div><div class="d">${last ? fmtDate(last.at) : 'No mock yet'}</div></div>
+      <div class="card stat"><div class="k">Mocks taken</div><div class="v">${ME.mocks}</div><div class="d">${ME.practiced} practice questions</div></div>
+      <div class="card stat"><div class="k">Study streak</div><div class="v">${streak}</div><div class="d">${streak === 1 ? 'day' : 'days'} in a row</div></div>
+    </div>
+    <div class="grid g2" style="margin-bottom:14px">
+      <div class="card"><div class="card-h"><h2>Today's plan</h2><span class="muted small">${new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' })}</span></div>
+        <ul class="plan">${plan.map(([i, t, d, fn, b], k) => `<li><span class="n">${k + 1}</span><span class="t"><b>${esc(t)}</b><span>${esc(d)}</span></span><button class="btn small" onclick="${fn}">${b}</button></li>`).join('')}</ul>
+        ${a ? '' : `<button class="btn primary big" style="margin-top:12px;width:100%" onclick="startMock()">${ic('play', 'sm')} Start a full mock</button>`}
+      </div>
+      <div class="card"><div class="card-h"><h2>Focus areas</h2><button class="btn small ghost" onclick="go('practice','weak')">Practice weak areas ${ic('arrow', 'sm')}</button></div>
+        ${topics.length ? topics.map((t) => `<div class="domrow"><div><div class="lbl">${esc(t.topic)} <span class="muted small">· ${esc(t.domainName)}</span></div><div class="bar"><i style="width:${Math.round(t.p * 100)}%"></i></div></div>
+          <button class="btn small" onclick="practiceTopic('${t.domain}','${esc(t.topic)}')">${Math.round(t.p * 100)}%</button></div>`).join('')
+          : '<p class="muted">Your weakest topics show up here after a mock or some practice.</p>'}
+      </div>
     </div>
     <div class="grid g2">
-      <div class="card"><h2>Focus areas</h2>
-        ${topics.length ? topics.map((t) => `<div class="domrow"><div><div class="lbl">${esc(t.topic)} <span class="muted small">· ${esc(t.domainName)}</span></div><div class="bar"><i style="width:${Math.round(t.p * 100)}%"></i></div></div>
-          <button class="btn small" onclick="practiceTopic('${t.domain}','${esc(t.topic)}')">${Math.round(t.p * 100)}% · Practice</button></div>`).join('')
-          : '<p class="muted">Your weakest topics show up here after a mock or some practice.</p>'}
-        <button class="btn" style="margin-top:8px" onclick="go('practice','weak')">🎯 Practice my weak areas</button>
+      <div class="card"><div class="card-h"><h2>SAT dates in Uzbekistan</h2>${ic('calendar')}</div>
+        ${up.length ? `<table class="dates"><thead><tr><th>Test date</th><th>Register by</th><th></th></tr></thead><tbody>
+          ${up.map((x) => { const r = daysUntil(x.reg), l = daysUntil(x.late), mine = g && g.examDate === x.d;
+            return `<tr class="${mine ? 'mine' : ''}"><td><b>${longDate(x.d)}</b>${mine ? '<span class="tag blue">Your date</span>' : ''}<div class="muted small">${daysUntil(x.d)} days from today</div></td>
+            <td>${shortDate(x.reg)}${r >= 0 ? `<div class="muted small">${r} days left</div>` : l >= 0 ? `<div><span class="tag warn">Late, until ${shortDate(x.late)}</span></div>` : '<div><span class="tag">Closed</span></div>'}</td>
+            <td style="text-align:right">${mine ? '' : `<button class="btn small" onclick="setExamDate('${x.d}')">Pick</button>`}</td></tr>`; }).join('')}</tbody></table>
+          <p class="muted small" style="margin:10px 0 0">From College Board. These dates are the same worldwide, including Uzbekistan. Deadlines end at 11:59 PM US Eastern time, which is 9:59 AM the next day in Tashkent. Late registration costs extra. <a href="https://satsuite.collegeboard.org/sat/registration" target="_blank" rel="noopener">Register on College Board</a>.</p>`
+          : '<p class="muted">College Board has not posted the next SAT dates yet. Check the College Board site for new dates.</p>'}
       </div>
-      <div class="card"><h2>Study tools</h2>
-        <div class="grid" style="gap:10px">
-          <button class="btn" style="justify-content:flex-start" onclick="go('practice')">🎯 Practice by topic and level</button>
-          <button class="btn" style="justify-content:flex-start" onclick="go('mistakes')">📕 Mistake notebook <span class="chip">${ME.mistakes}</span></button>
-          <button class="btn" style="justify-content:flex-start" onclick="go('notes')">📐 Formulas and strategies</button>
-          <button class="btn" style="justify-content:flex-start" onclick="go('progress')">📈 Score history</button>
+      <div class="card"><div class="card-h"><h2>Study tools</h2></div>
+        <div class="grid" style="gap:8px">
+          <button class="btn block" onclick="go('practice')">${ic('target')}<span class="grow">Practice by topic and level</span>${ic('arrow', 'sm')}</button>
+          <button class="btn block" onclick="go('mistakes')">${ic('book')}<span class="grow">Mistake notebook</span><span class="chip">${ME.mistakes}</span></button>
+          <button class="btn block" onclick="go('notes')">${ic('notes')}<span class="grow">Formulas and strategies</span>${ic('arrow', 'sm')}</button>
+          <button class="btn block" onclick="go('progress')">${ic('chart')}<span class="grow">Score history</span>${ic('arrow', 'sm')}</button>
         </div>
+        <div class="note" style="margin-top:12px">${ic('info', 'sm')}<span>Each question is labeled <b>Easy</b>, <b>Medium</b> or <b>Hard</b>, the same three levels the SAT uses.</span></div>
       </div>
     </div>
-    <div class="note" style="margin-top:14px">ℹ️ Each question is labeled <b>Easy</b>, <b>Medium</b> or <b>Hard</b>, the same three levels the SAT uses. The score range on each label shows which students usually get that kind of question right.</div>
   </div>`;
+  if (!g && !sessionStorage.getItem('satm-goal-asked')) { sessionStorage.setItem('satm-goal-asked', '1'); setTimeout(openGoal, 400); }
 }
 function practiceTopic(d, t) { PR.f = { domain: d, topic: t, level: '' }; go('practice'); }
-async function abandonMock() { if (!confirm('Discard the mock in progress? Its answers will be lost.')) return; await api('/api/mock/abandon', {}); go('home'); }
+async function abandonMock() { if (!confirm('Discard the mock in progress? Its answers will be lost.')) return; await api('/api/mock/abandon', {}); localStorage.removeItem('satm-inexam'); go('home'); }
+
+// ====================== target score and test date ======================
+function openGoal() {
+  const g = (ME && ME.goal) || {}, up = upcomingDates();
+  const official = up.some((x) => x.d === g.examDate);
+  const sel = g.examDate || (up[0] && up[0].d) || '';
+  const targets = []; for (let t = 800; t >= 400; t -= 10) targets.push(t);
+  modal(`<div class="mh"><h2>Your target and test date</h2>${closeBtn()}</div>
+    <p class="muted" style="margin-top:0">You will see the days left, how close you are to your target, and a plan for each day.</p>
+    <form onsubmit="event.preventDefault();saveGoal()" style="display:grid;gap:16px">
+      <label><span class="lbl">Target SAT Math score</span>
+        <select id="gtarget" style="width:100%">${targets.map((t) => `<option ${t === (g.target || 700) ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
+      <div><span class="lbl" style="display:block;font-size:13px;font-weight:600;color:var(--ink2);margin-bottom:6px">Test date</span>
+        <div class="opts">${up.map((x) => `<label class="opt-r"><input type="radio" name="gdate" value="${x.d}" ${sel === x.d ? 'checked' : ''}><span class="t"><b>${longDate(x.d)}</b><span>Official SAT date · register by ${shortDate(x.reg)}</span></span><span class="muted small">${daysUntil(x.d)} days</span></label>`).join('')}
+          <label class="opt-r"><input type="radio" name="gdate" value="other" ${g.examDate && !official ? 'checked' : up.length ? '' : 'checked'}><span class="t"><b>Another date</b><span>For example a school day SAT</span></span>
+            <input type="date" id="gother" value="${g.examDate && !official ? g.examDate : ''}" min="${new Date().toISOString().slice(0, 10)}" onfocus="this.closest('label').querySelector('input[type=radio]').checked=true"></label></div></div>
+      <div class="row" style="justify-content:space-between">${g.examDate ? '<button type="button" class="btn ghost" onclick="clearGoal()">Remove</button>' : '<span></span>'}<button class="btn primary big" type="submit">Save</button></div>
+    </form>`);
+}
+async function saveGoal() {
+  const r = $('input[name=gdate]:checked');
+  let d = r ? r.value : '';
+  if (d === 'other') d = $('#gother').value;
+  if (!d) return toast('Please choose your test date');
+  try { const j = await api('/api/goal', { target: Number($('#gtarget').value), examDate: d }); ME.goal = j.goal; closeModal(); toast('Saved. ' + daysUntil(d) + ' days to go.'); if (VIEW === 'home') viewHome(); }
+  catch (e) { toast(e.message, 3500); }
+}
+async function setExamDate(d) {
+  if (!ME.goal) { openGoal(); setTimeout(() => { const r = $(`input[name=gdate][value="${d}"]`); if (r) r.checked = true; }, 0); return; }
+  try { const j = await api('/api/goal', { target: ME.goal.target, examDate: d }); ME.goal = j.goal; toast('Test date set to ' + shortDate(d)); viewHome(); } catch (e) { toast(e.message); }
+}
+async function clearGoal() { await api('/api/goal', { clear: true }); ME.goal = null; closeModal(); viewHome(); }
+
+// ====================== install on a phone ======================
+let INSTALL_EVT = null;
+const isStandalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); INSTALL_EVT = e; });
+window.addEventListener('appinstalled', () => { INSTALL_EVT = null; localStorage.setItem('satm-installed', '1'); const b = $('#installbar'); if (b) b.remove(); toast('Installed. Open SAT Math from your home screen.'); });
+function installBanner() {
+  if (isStandalone() || localStorage.getItem('satm-installed') || localStorage.getItem('satm-install-hide')) return '';
+  if (!/android|iphone|ipad|ipod/i.test(navigator.userAgent) && !(navigator.maxTouchPoints > 1)) return '';
+  return `<div class="card install" id="installbar"><img src="/icon-192.png" alt=""><div class="t"><b>Get the SAT Math app</b><div class="muted small">Add it to your home screen. It opens full screen, like any other app.</div></div>
+    <div class="row"><button class="btn ghost small" onclick="localStorage.setItem('satm-install-hide','1');$('#installbar').remove()">Not now</button><button class="btn primary" onclick="installApp()">${ic('download', 'sm')} Install</button></div></div>`;
+}
+async function installApp() {
+  const m = $('#menu'); if (m) m.remove();
+  if (INSTALL_EVT) { INSTALL_EVT.prompt(); try { await INSTALL_EVT.userChoice; } catch (e) {} INSTALL_EVT = null; return; }
+  const ios = isIOS();
+  modal(`<div class="mh"><h2>Install SAT Math on your phone</h2>${closeBtn()}</div>
+    ${ios ? `<p class="muted" style="margin-top:0">On iPhone or iPad, use <b>Safari</b>:</p>
+      <ol class="steps"><li>Tap the <b>Share</b> button ${ic('share', 'sm')} at the bottom of Safari.</li><li>Scroll down and tap <b>Add to Home Screen</b>.</li><li>Tap <b>Add</b>. The SAT Math icon appears on your home screen.</li></ol>`
+    : `<p class="muted" style="margin-top:0">On Android, use <b>Chrome</b>:</p>
+      <ol class="steps"><li>Tap the menu button ${ic('more', 'sm')} at the top right of Chrome.</li><li>Tap <b>Install app</b> or <b>Add to Home screen</b>.</li><li>Tap <b>Install</b>. The SAT Math icon appears with your other apps.</li></ol>`}
+    <div class="note" style="margin-top:12px">${ic('info', 'sm')}<span>The app opens full screen and keeps you signed in. Your scores stay in your account, so you can also use it on a computer.</span></div>`);
+}
+if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
 
 // ====================== the mock exam ======================
 async function startMock() {
   $('#app').innerHTML = '<div class="spinner"></div>';
   try { const m = await api('/api/mock/start', {}); enterModule(m); } catch (e) { toast(e.message); go('home'); }
 }
+function resumeMock() { return startMock(); } // the server hands back the mock in progress, with its saved answers and time
 const saveKey = () => 'satm-ex-' + EXAM.id + '-' + EXAM.stage;
 function enterModule(m) {
-  const saved = JSON.parse(localStorage.getItem('satm-ex-' + m.id + '-' + m.stage) || 'null');
+  // use whichever copy is newer: this device's or the one saved in the account (another device may have been used)
+  const local = JSON.parse(localStorage.getItem('satm-ex-' + m.id + '-' + m.stage) || 'null');
+  const server = m.progress || null;
+  const saved = local && (!server || (local.at || 0) >= (server.at || 0)) ? local : server;
   const n = m.questions.length;
+  let left = m.secondsLeft;
+  if (saved === local && local && typeof local.left === 'number') left = Math.min(left, local.left);
   EXAM = { id: m.id, stage: m.stage, route: m.route, qs: m.questions, cur: saved ? saved.cur || 0 : 0,
     ans: saved ? saved.ans : Array(n).fill(null), mark: saved ? saved.mark : Array(n).fill(false), elim: saved ? saved.elim : m.questions.map(() => [false, false, false, false]),
-    elimMode: false, deadline: Date.now() + m.secondsLeft * 1000, hideTimer: false, calc: false, page: 'q', submitting: false };
+    elimMode: false, left, deadline: null, hideTimer: false, calc: false, page: saved && saved.review ? 'review' : 'q', submitting: false, dirty: false };
   if (m.stage === 2 && !saved) { moduleIntro(); return; }
   drawExam();
+  if (saved && (saved.cur || saved.ans.some((x) => x != null))) toast(`Welcome back. You are on question ${EXAM.cur + 1}, with ${fmtClock(EXAM.left)} left.`, 3500);
 }
+const fmtClock = (sec) => Math.floor(sec / 60) + ':' + String(Math.max(0, sec) % 60).padStart(2, '0');
+// the clock only runs while the exam is on screen
+function clockStart() { if (EXAM && !EXAM.deadline) EXAM.deadline = Date.now() + EXAM.left * 1000; }
+function clockStop() { if (EXAM && EXAM.deadline) { EXAM.left = Math.max(0, Math.round((EXAM.deadline - Date.now()) / 1000)); EXAM.deadline = null; } }
+function secLeft() { return EXAM.deadline ? Math.max(0, Math.round((EXAM.deadline - Date.now()) / 1000)) : EXAM.left; }
+let SAVE_T = null, LAST_SYNC = 0;
+function syncBody() { return { stage: EXAM.stage, left: secLeft(), ans: EXAM.ans, mark: EXAM.mark, elim: EXAM.elim, cur: EXAM.cur, review: EXAM.page === 'review' }; }
+async function syncExam(beacon) {
+  if (!EXAM || EXAM.submitting) return;
+  clearTimeout(SAVE_T); SAVE_T = null; LAST_SYNC = Date.now(); EXAM.dirty = false;
+  const url = '/api/mock/' + EXAM.id + '/save', body = JSON.stringify(syncBody());
+  try {
+    if (beacon && navigator.sendBeacon) navigator.sendBeacon(url, new Blob([body], { type: 'application/json' }));
+    else await fetch(url, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body, keepalive: true });
+  } catch (e) { EXAM && (EXAM.dirty = true); }
+}
+document.addEventListener('visibilitychange', () => {
+  if (!EXAM || !$('#tm')) return;
+  if (document.visibilityState === 'hidden') { clockStop(); persist(); syncExam(true); }
+  else { clockStart(); tick(); }
+});
+window.addEventListener('pagehide', () => { if (EXAM && $('#tm')) { clockStop(); persist(); syncExam(true); } });
 function moduleIntro() {
   document.body.classList.add('exam');
   $('#top').innerHTML = ''; $('#mobnav').innerHTML = '';
   $('#app').innerHTML = `<div class="wrap" style="max-width:640px;padding-top:40px"><div class="card" style="text-align:center;padding:30px">
-    <div style="font-size:42px">✅</div><h1>Module 1 is done</h1>
-    <p class="sub">Module 2 has 22 more questions and its own 35 minutes. The timer has started.</p>
-    <button class="btn primary big" onclick="drawExam()">Go to Module 2</button></div></div>`;
+    <div style="color:var(--good)">${ic('check', 'lg')}</div><h1>Module 1 is done</h1>
+    <p class="sub">Module 2 has 22 more questions and its own 35 minutes. The timer starts when you begin.</p>
+    <button class="btn primary big" onclick="drawExam()">Start Module 2</button></div></div>`;
 }
-function persist() { localStorage.setItem(saveKey(), JSON.stringify({ ans: EXAM.ans, mark: EXAM.mark, elim: EXAM.elim, cur: EXAM.cur })); }
+function persist() {
+  try { localStorage.setItem(saveKey(), JSON.stringify({ ans: EXAM.ans, mark: EXAM.mark, elim: EXAM.elim, cur: EXAM.cur, review: EXAM.page === 'review', left: secLeft(), at: Date.now() })); } catch (e) {}
+  EXAM.dirty = true; if (!SAVE_T) SAVE_T = setTimeout(() => syncExam(false), 4000); // also kept in the account, for other devices
+}
 let TICK = null;
 function drawExam() {
   document.body.classList.add('exam'); document.body.classList.remove('withnav');
@@ -530,14 +854,14 @@ function drawExam() {
     <div class="exam-title">Math: Module ${EXAM.stage}<small>Section 2 · Directions in each question</small></div>
     <div class="timer"><div class="t" id="tm"></div><button onclick="EXAM.hideTimer=!EXAM.hideTimer;tick()" id="tmbtn">Hide</button></div>
     <div class="tools">
-      <button class="tool" id="calcbtn" onclick="toggleCalc()"><span>🧮</span><em>Calculator</em></button>
-      <button class="tool" onclick="showReference()"><span>📐</span><em>Reference</em></button>
-      <button class="tool themebtn-t" onclick="toggleTheme();$('.themebtn-t span').textContent=themeIcon()"><span>${themeIcon()}</span><em>Theme</em></button>
-      <button class="tool" onclick="examMore()"><span>⋮</span><em>More</em></button>
+      <button class="tool" id="calcbtn" onclick="toggleCalc()">${ic('calc')}<em>Calculator</em></button>
+      <button class="tool" onclick="showReference()">${ic('sheet')}<em>Reference</em></button>
+      <button class="tool themebtn-t" onclick="toggleTheme();$('.themebtn-t').innerHTML=themeIcon()+'<em>Theme</em>'">${themeIcon()}<em>Theme</em></button>
+      <button class="tool" onclick="examMore()">${ic('more')}<em>More</em></button>
     </div>
   </div></div>
   <div class="exam-body">
-    <div class="calc-pane hidden" id="calcpane"><div class="head">Desmos calculator<button class="btn small ghost" onclick="toggleCalc()">Close ✕</button></div><div id="desmos"></div></div>
+    <div class="calc-pane hidden" id="calcpane"><div class="head">Desmos calculator<button class="btn small ghost" onclick="toggleCalc()">Close ${ic('x', 'sm')}</button></div><div id="desmos"></div></div>
     <div class="qpane" id="qpane"></div>
   </div>
   <div class="exam-bot"><div class="in">
@@ -545,14 +869,16 @@ function drawExam() {
     <button class="qnav-btn" id="navbtn" onclick="toggleNav()"></button>
     <div class="right"><button class="btn" id="backbtn" onclick="move(-1)">Back</button><button class="btn primary" id="nextbtn" onclick="move(1)">Next</button></div>
   </div></div>`;
-  clearInterval(TICK); TICK = setInterval(tick, 500); tick();
+  localStorage.setItem('satm-inexam', EXAM.id);
+  clockStart(); clearInterval(TICK); TICK = setInterval(tick, 500); tick();
   if (EXAM.calc) { EXAM.calc = false; toggleCalc(); }
   drawQ();
 }
 function tick() {
   if (!EXAM) return clearInterval(TICK);
-  const left = Math.max(0, Math.round((EXAM.deadline - Date.now()) / 1000));
+  const left = secLeft();
   const el = $('#tm'); if (!el) return;
+  if (Date.now() - LAST_SYNC > 30000 && EXAM.deadline) syncExam(false); // keeps the time left saved
   const low = left <= 300;
   el.textContent = (EXAM.hideTimer && !low) ? '' : Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0');
   el.classList.toggle('low', low);
@@ -576,14 +902,14 @@ function drawQ() {
   }
   pane.innerHTML = `<div class="qcard">
     <div class="qhead"><div class="qnum">${i + 1}</div>
-      <button class="markbtn ${EXAM.mark[i] ? 'on' : ''}" onclick="toggleMark()"><span class="flag">🚩</span>${EXAM.mark[i] ? 'Marked for review' : 'Mark for review'}</button>
+      <button class="markbtn ${EXAM.mark[i] ? 'on' : ''}" onclick="toggleMark()">${ic('bookmark')}${EXAM.mark[i] ? 'Marked for review' : 'Mark for review'}</button>
       ${q.type === 'mc' ? `<button class="elimbtn ${EXAM.elimMode ? 'on' : ''}" onclick="EXAM.elimMode=!EXAM.elimMode;drawQ()" title="Cross out answer choices">ABC</button>` : ''}
     </div>
     <div class="qtext">${q.type === 'spr' ? '<p class="muted small" style="font-family:var(--font)">Type your answer in the box.</p>' : ''}<div>${qhtml(q.stem)}</div>
     ${q.fig ? `<div class="figwrap">${q.fig}</div>` : ''}${q.table ? tableHtml(q.table) : ''}${body}</div></div>`;
   mathIn(pane);
   if (q.type === 'spr') previewSpr(EXAM.ans[i] || '');
-  $('#navbtn').innerHTML = `Question ${i + 1} of ${EXAM.qs.length} ▴`;
+  $('#navbtn').innerHTML = `Question ${i + 1} of ${EXAM.qs.length} ${ic('chevup', 'sm')}`;
   $('#backbtn').disabled = i === 0;
   $('#nextbtn').textContent = 'Next';
 }
@@ -602,21 +928,21 @@ function previewSpr(v, id = 'sprprev') {
   el.innerHTML = 'Answer preview: ' + tex(t); mathIn(el);
 }
 function move(d) {
-  if (EXAM.page === 'review') { if (d < 0) { EXAM.page = 'q'; drawQ(); } else submitModule(false); return; }
+  if (EXAM.page === 'review') { if (d < 0) { EXAM.page = 'q'; persist(); drawQ(); } else submitModule(false); return; }
   const n = EXAM.cur + d;
-  if (n >= EXAM.qs.length) { EXAM.page = 'review'; drawQ(); return; }
+  if (n >= EXAM.qs.length) { EXAM.page = 'review'; persist(); drawQ(); return; }
   if (n < 0) return;
   EXAM.cur = n; EXAM.elimMode = EXAM.elimMode; persist(); drawQ(); window.scrollTo(0, 0);
 }
 function navGrid(onPick) {
-  return `<div class="legend"><span>📍 Current</span><span><i class="lg-un"></i> Unanswered</span><span><i class="lg-an"></i> Answered</span><span>🚩 For review</span></div>
-  <div class="navgrid">${EXAM.qs.map((_, k) => `<button class="nq ${EXAM.ans[k] != null && EXAM.ans[k] !== '' ? 'ans' : ''} ${k === EXAM.cur && EXAM.page === 'q' ? 'cur' : ''}" onclick="${onPick}(${k})">${k + 1}${EXAM.mark[k] ? '<span class="fl">🚩</span>' : ''}</button>`).join('')}</div>`;
+  return `<div class="legend"><span><i class="lg-cur"></i> Current</span><span><i class="lg-un"></i> Unanswered</span><span><i class="lg-an"></i> Answered</span><span><i class="lg-fl"></i> For review</span></div>
+  <div class="navgrid">${EXAM.qs.map((_, k) => `<button class="nq ${EXAM.ans[k] != null && EXAM.ans[k] !== '' ? 'ans' : ''} ${k === EXAM.cur && EXAM.page === 'q' ? 'cur' : ''}" onclick="${onPick}(${k})">${k + 1}${EXAM.mark[k] ? '<span class="fl"></span>' : ''}</button>`).join('')}</div>`;
 }
 function toggleNav() {
   const old = $('#navpop'); if (old) return old.remove();
   const p = document.createElement('div'); p.id = 'navpop'; p.className = 'popover';
-  p.innerHTML = `<div class="row" style="justify-content:space-between;margin-bottom:10px"><b>Math: Module ${EXAM.stage} questions</b><button class="btn small ghost" onclick="$('#navpop').remove()">✕</button></div>
-    ${navGrid('navTo')}<div style="text-align:center;margin-top:14px"><button class="btn" onclick="$('#navpop').remove();EXAM.page='review';drawQ()">Go to review page</button></div>`;
+  p.innerHTML = `<div class="row" style="justify-content:space-between;margin-bottom:10px"><b>Math: Module ${EXAM.stage} questions</b><button class="btn small ghost" onclick="$('#navpop').remove()" aria-label="Close">${ic('x', 'sm')}</button></div>
+    ${navGrid('navTo')}<div style="text-align:center;margin-top:14px"><button class="btn" onclick="$('#navpop').remove();EXAM.page='review';persist();drawQ()">Go to review page</button></div>`;
   document.body.appendChild(p);
 }
 function navTo(k) { const p = $('#navpop'); if (p) p.remove(); EXAM.page = 'q'; EXAM.cur = k; persist(); drawQ(); window.scrollTo(0, 0); }
@@ -629,7 +955,7 @@ function drawReviewPage() {
     <div class="card" style="text-align:left">${navGrid('navTo')}</div>
     ${unanswered ? `<p class="note" style="margin-top:14px">You have ${unanswered} unanswered question${unanswered > 1 ? 's' : ''}. There's no penalty for guessing.</p>` : ''}
   </div>`;
-  $('#navbtn').innerHTML = 'Review page ▴';
+  $('#navbtn').innerHTML = 'Review page ' + ic('chevup', 'sm');
   $('#backbtn').disabled = false;
   $('#nextbtn').textContent = EXAM.stage === 1 ? 'Submit module 1' : 'Finish the mock';
 }
@@ -641,33 +967,35 @@ async function submitModule(auto) {
   const old = saveKey();
   try {
     const r = await api('/api/mock/' + EXAM.id + '/submit', body);
-    localStorage.removeItem(old);
+    localStorage.removeItem(old); clearTimeout(SAVE_T); SAVE_T = null;
     clearInterval(TICK); const p = $('#navpop'); if (p) p.remove();
+    if (r.finished) localStorage.removeItem('satm-inexam');
     if (r.finished) { const id = EXAM.id; EXAM = null; window.CALC = null; RESULT = r.result; shell(); go('result', id); }
     else enterModule(r);
-  } catch (e) { EXAM.submitting = false; toast(e.message + ' — trying again in 5 seconds'); if (auto) setTimeout(() => submitModule(true), 5000); }
+  } catch (e) { EXAM.submitting = false; toast(e.message + '. Trying again in 5 seconds.'); if (auto) setTimeout(() => submitModule(true), 5000); }
 }
 function examMore() {
-  modal(`<div class="mh"><h2>More</h2><button class="btn small ghost" onclick="closeModal()">✕</button></div>
-    <p class="muted">Your answers are saved on this device as you go.</p>
+  modal(`<div class="mh"><h2>More</h2>${closeBtn()}</div>
+    <p class="muted">Your answers and the time left are saved in your account as you go. If you close the app, the clock stops and you continue from the same question next time, on any device.</p>
     <div class="grid" style="gap:10px">
-      <button class="btn" onclick="closeModal();showDirections()">📄 Directions</button>
-      <button class="btn" onclick="closeModal();leaveExam()">🏠 Save and leave (the timer keeps running)</button>
+      <button class="btn block" onclick="closeModal();showDirections()">${ic('sheet')}<span class="grow">Directions</span></button>
+      <button class="btn block" onclick="closeModal();leaveExam()">${ic('home')}<span class="grow">Save and leave (the clock stops)</span></button>
     </div>`);
 }
-function leaveExam() { clearInterval(TICK); EXAM = null; window.CALC = null; shell(); go('home'); }
+async function leaveExam() { clockStop(); persist(); await syncExam(false); clearInterval(TICK); localStorage.removeItem('satm-inexam'); EXAM = null; window.CALC = null; shell(); go('home'); }
 function showDirections() {
-  modal(`<div class="mh"><h2>Directions</h2><button class="btn small ghost" onclick="closeModal()">✕</button></div>
+  modal(`<div class="mh"><h2>Directions</h2>${closeBtn()}</div>
     <p>The questions in this section address a number of important math skills. Use of a calculator is permitted for all questions. A reference sheet, calculator, and these directions can be opened throughout the test.</p>
     <p><b>Unless otherwise indicated:</b> all variables and expressions represent real numbers, figures provided are drawn to scale, all figures lie in a plane, and the domain of a given function is the set of all real numbers x for which f(x) is a real number.</p>
     <p><b>For multiple-choice questions</b>, solve each problem and choose the correct answer from the choices provided. Each multiple-choice question has a single correct answer.</p>
     <div class="sprdir"><b>For student-produced response questions</b>, type your answer in the box:<ul>${SPR_RULES.map((r) => `<li>${esc(r)}</li>`).join('')}</ul></div>`);
 }
 function showReference() {
-  modal(`<div class="mh"><h2>Reference sheet</h2><button class="btn small ghost" onclick="closeModal()">✕</button></div>
+  modal(`<div class="mh"><h2>Reference sheet</h2>${closeBtn()}</div>
     <div class="refgrid">${REFERENCE.map(([n, f]) => `<div><b>${n}</b>${tex(f)}</div>`).join('')}</div>
     <p class="muted small" style="margin-top:12px">The number of degrees of arc in a circle is 360. The number of radians of arc in a circle is 2π. The sum of the measures in degrees of the angles of a triangle is 180.</p>`);
 }
+function closeBtn() { return `<button class="btn small ghost" onclick="closeModal()" aria-label="Close">${ic('x', 'sm')}</button>`; }
 function modal(html) { closeModal(); const bg = document.createElement('div'); bg.className = 'modal-bg'; bg.id = 'modal'; bg.innerHTML = `<div class="modal">${html}</div>`; bg.addEventListener('click', (e) => { if (e.target === bg) closeModal(); }); document.body.appendChild(bg); mathIn(bg); }
 function closeModal() { const m = $('#modal'); if (m) m.remove(); }
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeModal(); const p = $('#navpop'); if (p) p.remove(); } });
@@ -710,7 +1038,7 @@ async function viewResult(id) {
       <div class="card"><h3>By difficulty</h3>${['E', 'M', 'H'].map((l) => `<div class="domrow"><div><div class="lbl">${levelChip(l, true)}</div><div class="bar" style="margin-top:6px"><i style="width:${pct(r.levels[l].c, r.levels[l].n)}%"></i></div></div><div class="small muted" style="text-align:right">${r.levels[l].c} / ${r.levels[l].n}</div></div>`).join('')}
         <p class="small muted" style="margin:8px 0 0">${r.correct} of ${r.total} correct. Module 2 was the ${r.route === 'm2hard' ? '<b>harder</b> version, so the top scores were open to you.' : '<b>easier</b> version, which caps the score near 640. Get more of module 1 right to reach the harder module.'}</p></div>
     </div>
-    <div class="note">ℹ️ <b>Easy, Medium and Hard</b> are the three levels the SAT itself uses. The range next to each level is the score range of students who usually answer that kind of question correctly. This score is an estimate from a practice test, not an official College Board score.</div>
+    <div class="note">${ic('info', 'sm')}<span><b>Easy, Medium and Hard</b> are the three levels the SAT itself uses. The range next to each level is the score range of students who usually answer that kind of question correctly. This score is an estimate from a practice test, not an official College Board score.</span></div>
     <h2 style="margin-top:22px">Answers and explanations</h2>
     <div class="tabs" id="rtabs">${[['all', 'All ' + all.length], ['wrong', 'Wrong or blank ' + all.filter((q) => !q.correct).length], ['E', 'Easy'], ['M', 'Medium'], ['H', 'Hard'], ['m1', 'Module 1'], ['m2', 'Module 2']].map(([k, n], i) => `<button class="${i ? '' : 'on'}" data-f="${k}">${n}</button>`).join('')}</div>
     <div id="rlist"></div>
@@ -735,12 +1063,12 @@ function reviewBody(q, opts = {}) {
   else choices = `<p class="qtext" style="font-family:var(--font);font-size:15px;margin-top:12px">Your answer: <b>${answerText(q, q.resp)}</b> · Correct answer: <b>${esc(q.keyLabel)}</b></p>`;
   return `<div class="qtext" style="margin-top:12px"><div>${qhtml(q.stem)}</div>${q.fig ? `<div class="figwrap">${q.fig}</div>` : ''}${q.table ? tableHtml(q.table) : ''}${choices}</div>
     <div class="explain"><b>Explanation</b><ol>${q.explain.map((s) => `<li class="qtext" style="font-size:16px">${qhtml(s)}</li>`).join('')}</ol></div>
-    ${q.trap ? `<div class="trap">⚠️ <b>Common trap:</b> ${qhtml(q.trap)}</div>` : ''}
-    ${q.tip ? `<div class="tip">💡 <b>Tip:</b> ${qhtml(q.tip)}</div>` : ''}
+    ${q.trap ? `<div class="trap">${ic('alert', 'sm')} <b>Common trap:</b> ${qhtml(q.trap)}</div>` : ''}
+    ${q.tip ? `<div class="tip">${ic('bulb', 'sm')} <b>Tip:</b> ${qhtml(q.tip)}</div>` : ''}
     ${opts.actions === false ? '' : `<div class="row" style="margin-top:12px"><button class="btn small" onclick="practiceSimilar('${q.ref.t}')">Practice a similar question</button></div>`}`;
 }
 function reviewCard(q, label) {
-  const st = q.resp == null || q.resp === '' ? ['s', '— Blank'] : q.correct ? ['y', '✓ Correct'] : ['n', '✗ Wrong'];
+  const st = q.resp == null || q.resp === '' ? ['s', 'Blank'] : q.correct ? ['y', ic('check', 'sm') + 'Correct'] : ['n', ic('x', 'sm') + 'Wrong'];
   return `<details class="rq"><summary><span class="no">${label}</span><span class="ok ${st[0]}">${st[1]}</span>${levelChip(q.level, true)}<span class="tp">${esc(q.topic)} · ${esc(q.domainName)}</span>
     <span class="small muted">You: ${answerText(q, q.resp)} · Key: ${esc(q.keyLabel)}</span></summary><div class="body">${reviewBody(q)}</div></details>`;
 }
@@ -760,7 +1088,7 @@ async function viewPractice(arg) {
       <select id="fdom" aria-label="Content area"><option value="">All content areas</option>${domOpts}</select>
       <select id="ftop" aria-label="Topic"><option value="">All topics</option>${topicsFor(f.domain).map((t) => `<option ${f.topic === t.topic ? 'selected' : ''}>${esc(t.topic)}</option>`).join('')}</select>
       <select id="flev" aria-label="Difficulty"><option value="">Any difficulty</option>${['E', 'M', 'H'].map((l) => `<option value="${l}" ${f.level === l ? 'selected' : ''}>${LEVEL_NAME[l]}</option>`).join('')}</select>
-      <button class="btn ${f.weak ? 'primary' : ''}" id="fweak">🎯 Weak areas</button>
+      <button class="btn ${f.weak ? 'primary' : ''}" id="fweak">${ic('target', 'sm')} Weak areas</button>
       <span class="spacer"></span><span class="muted small" id="pscore"></span>
     </div>${f.tid ? '<p class="small muted" style="margin:8px 0 0">Showing questions like the one you picked. Change a filter to see others.</p>' : ''}${f.weak ? '<p class="small muted" style="margin:8px 0 0">Questions come from the topics where your accuracy is lowest so far.</p>' : ''}</div>
     <div class="card" id="pq"><div class="spinner"></div></div>
@@ -786,10 +1114,10 @@ function drawPractice() {
   else ans = `<div class="spr"><input id="pin" maxlength="6" autocomplete="off" value="${esc(PR.resp || '')}" aria-label="Your answer" oninput="pTyped(this)" onkeydown="if(event.key==='Enter')checkPractice()"><div class="preview" id="pprev"></div>
     <details class="sprdir"><summary>How to enter your answer</summary><ul>${SPR_RULES.map((r) => `<li>${esc(r)}</li>`).join('')}</ul></details></div>`;
   box.innerHTML = `<div class="row" style="margin-bottom:10px">${levelChip(q.level, true)}<span class="chip">${esc(q.topic)}</span><span class="muted small">${esc(q.domainName)}</span>
-      <span class="spacer"></span><button class="btn small ghost" onclick="showReference()">📐 Reference</button><button class="btn small ghost" onclick="practiceCalc()">🧮 Calculator</button></div>
-    ${chk ? `<div class="verdict ${chk.correct ? 'y' : 'n'}">${chk.correct ? '✓ Correct!' + (PR.streak > 2 ? ' ' + PR.streak + ' in a row 🔥' : '') : '✗ Not quite. The correct answer is ' + esc(chk.keyLabel) + '.'}</div>` : ''}
+      <span class="spacer"></span><button class="btn small ghost" onclick="showReference()">${ic('sheet', 'sm')} Reference</button><button class="btn small ghost" onclick="practiceCalc()">${ic('calc', 'sm')} Calculator</button></div>
+    ${chk ? `<div class="verdict ${chk.correct ? 'y' : 'n'}">${chk.correct ? ic('check') + ' Correct.' + (PR.streak > 2 ? ' ' + PR.streak + ' in a row.' : '') : ic('x') + ' Not quite. The correct answer is ' + esc(chk.keyLabel) + '.'}</div>` : ''}
     ${chk ? ans : `<div class="qtext"><div>${qhtml(q.stem)}</div>${q.fig ? `<div class="figwrap">${q.fig}</div>` : ''}${q.table ? tableHtml(q.table) : ''}${ans}</div>`}
-    <div class="row" style="margin-top:16px">${chk ? '<button class="btn primary" onclick="nextPractice()">Next question →</button>' : `<button class="btn primary" onclick="checkPractice()" ${PR.resp == null || PR.resp === '' ? 'disabled' : ''}>Check answer</button><button class="btn ghost" onclick="nextPractice()">Skip</button>`}</div>`;
+    <div class="row" style="margin-top:16px">${chk ? `<button class="btn primary" onclick="nextPractice()">Next question ${ic('arrow', 'sm')}</button>` : `<button class="btn primary" onclick="checkPractice()" ${PR.resp == null || PR.resp === '' ? 'disabled' : ''}>Check answer</button><button class="btn ghost" onclick="nextPractice()">Skip</button>`}</div>`;
   mathIn(box);
   const inp = $('#pin'); if (inp) { inp.focus(); previewSpr(inp.value, 'pprev'); }
 }
@@ -801,7 +1129,7 @@ async function checkPractice() {
   drawPractice();
 }
 function practiceCalc() {
-  modal(`<div class="mh"><h2>Desmos calculator</h2><button class="btn small ghost" onclick="closeModal()">✕</button></div><div id="pdesmos" style="height:min(70vh,520px)"><div class="spinner"></div></div>`);
+  modal(`<div class="mh"><h2>Desmos calculator</h2>${closeBtn()}</div><div id="pdesmos" style="height:min(70vh,520px)"><div class="spinner"></div></div>`);
   loadDesmos().then(() => { const el = $('#pdesmos'); if (!el) return; el.innerHTML = ''; Desmos.GraphingCalculator(el, { keypad: true, invertedColors: theme() === 'dark', border: false }); })
     .catch(() => { const el = $('#pdesmos'); if (el) el.innerHTML = '<p class="note">The calculator could not load.</p>'; });
 }
@@ -816,7 +1144,7 @@ async function viewMistakes() {
     <h1>Mistake notebook</h1>
     <p class="sub">Every question you missed in a mock or in practice lands here. Retry it, and when you get it right it leaves the notebook.</p>
     ${MIST.length ? `<div class="row" style="margin-bottom:12px">${Object.entries(byTopic).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([t, n]) => `<span class="chip">${esc(t)} · ${n}</span>`).join('')}</div>` : ''}
-    <div id="mlist">${MIST.length ? MIST.map((m, i) => mistakeCard(m, i)).join('') : '<div class="card empty">📕 No mistakes saved yet. Take a mock or practice, and missed questions will show up here.</div>'}</div>
+    <div id="mlist">${MIST.length ? MIST.map((m, i) => mistakeCard(m, i)).join('') : '<div class="card empty">No mistakes saved yet. Take a mock or practice, and missed questions will show up here.</div>'}</div>
   </div>`;
   mathIn($('#mlist'));
 }
@@ -838,7 +1166,7 @@ async function retryMistake(i) {
   const m = MIST[i]; if (m.retry == null || m.retry === '') return toast('Choose or type an answer first');
   const r = await api('/api/practice/check', { token: m.token, answer: m.retry, retry: true, mistakeId: m.mid });
   const el = $('#mb' + i);
-  el.innerHTML = `<div class="verdict ${r.correct ? 'y' : 'n'}">${r.correct ? '✓ Correct! This one is now out of your notebook.' : '✗ Not yet. Read the solution and try a similar one.'}</div>${reviewBody(r)}`;
+  el.innerHTML = `<div class="verdict ${r.correct ? 'y' : 'n'}">${r.correct ? ic('check') + ' Correct. This one is now out of your notebook.' : ic('x') + ' Not yet. Read the solution and try a similar one.'}</div>${reviewBody(r)}`;
   mathIn(el);
 }
 async function showMistakeAnswer(i) {
@@ -854,7 +1182,7 @@ function viewNotes() {
     <h1>Formulas and strategies</h1>
     <p class="sub">The key facts for every SAT Math topic, with a button to practice each one.</p>
     <div class="card" style="margin-bottom:16px"><h2>Test-day strategies</h2><div class="grid g2">${STRATEGY.map(([t, d]) => `<div><b>${esc(t)}</b><div class="muted small">${esc(d)}</div></div>`).join('')}</div></div>
-    ${Object.entries(NOTES).map(([d, topics]) => `<h2 style="margin-top:22px">${DOM_ICON[d]} ${esc(ME.domains[d])}</h2>
+    ${Object.entries(NOTES).map(([d, topics]) => `<h2 style="margin-top:22px">${esc(ME.domains[d])}</h2>
       <div class="grid g2">${Object.entries(topics).map(([t, n]) => `<div class="card ncard"><h3>${esc(t)}<button class="btn small" onclick="practiceTopic('${d}','${esc(t)}')">Practice</button></h3>
         ${n.fx.map((f) => `<div class="fx">${tex(f)}</div>`).join('')}<ul>${n.tips.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></div>`).join('')}</div>`).join('')}
     <div class="card" style="margin-top:22px"><h2>Reference sheet (given on the test)</h2><div class="refgrid">${REFERENCE.map(([n, f]) => `<div><b>${n}</b>${tex(f)}</div>`).join('')}</div></div>
@@ -872,7 +1200,7 @@ async function viewProgress() {
     <h1>Your progress</h1><p class="sub">${history.length ? `${history.length} mock${history.length > 1 ? 's' : ''} so far. Best score: <b>${ME.best}</b>.` : 'Take a mock to start your score history.'}</p>
     ${h.length ? `<div class="card chart" style="margin-bottom:14px"><h3>Mock scores</h3>${scoreChart(h)}</div>` : ''}
     <div class="grid g2">
-      <div class="card"><h3>Accuracy by topic</h3>${topics.map((t) => `<div class="domrow"><div><div class="lbl">${esc(t.topic)} <span class="muted small">${DOM_ICON[t.domain]}</span></div><div class="bar"><i style="width:${t.n ? Math.round((t.c / t.n) * 100) : 0}%"></i></div></div>
+      <div class="card"><h3>Accuracy by topic</h3>${topics.map((t) => `<div class="domrow"><div><div class="lbl">${esc(t.topic)} <span class="muted small">· ${DOM_ICON[t.domain]}</span></div><div class="bar"><i style="width:${t.n ? Math.round((t.c / t.n) * 100) : 0}%"></i></div></div>
         <div class="small muted" style="text-align:right">${t.n ? Math.round((t.c / t.n) * 100) + '%' : '—'}<br>${t.c}/${t.n}</div></div>`).join('')}</div>
       <div class="card"><h3>Past mocks</h3>${history.length ? `<table class="hist"><thead><tr><th>Date</th><th>Score</th><th>Correct</th><th></th></tr></thead><tbody>
         ${history.map((x) => `<tr><td>${fmtDate(x.at)}</td><td><b>${x.score}</b></td><td>${x.correct}/${x.total}</td><td><button class="btn small" onclick="go('result','${x.id}')">Review</button></td></tr>`).join('')}</tbody></table>` : '<p class="muted">No mocks yet.</p>'}</div>
@@ -895,15 +1223,17 @@ async function boot() {
   try { ME = await api('/api/me'); } catch (e) { ME = null; }
   if (!ME) return showSignIn();
   shell();
-  if (ME.active) {
-    // resume an unfinished module straight away if the student was in the middle of one
+  if (ME.active && localStorage.getItem('satm-inexam') === ME.active) {
+    // the student closed the app in the middle of a module: open it again at the same question
     const a = await api('/api/mock/active');
-    if (a.active && localStorage.getItem('satm-ex-' + a.id + '-' + a.stage)) { enterModule(a); return; }
+    if (a.active) { enterModule(a); return; }
   }
-  const [v, arg] = location.hash.slice(1).split('/');
+  // otherwise open the page they were on last time
+  let [v, arg] = location.hash.slice(1).split('/');
+  if (!v) [v, arg] = (localStorage.getItem('satm-view') || 'home').split('/');
   go(['home', 'practice', 'mistakes', 'notes', 'progress', 'result'].includes(v) && (v !== 'result' || arg) ? v : 'home', arg);
 }
-window.addEventListener('beforeunload', (e) => { if (EXAM && !EXAM.submitting) { e.preventDefault(); e.returnValue = ''; } });
+window.addEventListener('beforeunload', () => { if (EXAM && !EXAM.submitting && $('#tm')) { clockStop(); persist(); syncExam(true); } });
 document.addEventListener('DOMContentLoaded', boot);
 </script>
 </body>

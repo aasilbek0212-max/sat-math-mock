@@ -19,6 +19,7 @@ function fileStore(file) {
     async get(k) { return data[k] === undefined ? null : JSON.parse(JSON.stringify(data[k])); },
     async set(k, v, ttlSec) { data[k] = v; if (!timer) timer = setTimeout(flush, 400); },
     async del(k) { delete data[k]; if (!timer) timer = setTimeout(flush, 400); },
+    async add(k, v) { if (data[k] !== undefined) return false; data[k] = v; if (!timer) timer = setTimeout(flush, 400); return true; }, // set only if new
     flush
   };
 }
@@ -35,6 +36,7 @@ function upstashStore(url, token, prefix) {
     async get(k) { const v = await cmd(['GET', prefix + k]); return v == null ? null : JSON.parse(v); },
     async set(k, v, ttlSec) { await cmd(ttlSec ? ['SET', prefix + k, JSON.stringify(v), 'EX', String(ttlSec)] : ['SET', prefix + k, JSON.stringify(v)]); },
     async del(k) { await cmd(['DEL', prefix + k]); },
+    async add(k, v) { return (await cmd(['SET', prefix + k, JSON.stringify(v), 'NX'])) === 'OK'; }, // set only if new
     flush() {}
   };
 }
