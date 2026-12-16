@@ -430,6 +430,68 @@ body.winter .signbox h2.authtitle { font-size: 22px; margin: 2px 0 14px; color: 
 .certseg button.on { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px rgba(16,24,40,.15); }
 .certimg { display: block; margin: 0 auto 14px; border-radius: 10px; border: 1px solid var(--line); width: 100%; }
 .certimg.story { max-width: 230px; } .certimg.post { max-width: 300px; }
+
+/* ===== motion (update 8): every effect is CSS transform/opacity, so it stays smooth; all of it is off for "reduce motion" ===== */
+@keyframes fxUp { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes fxFade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes fxGrow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes fxPop { 0% { transform: scale(.94); } 55% { transform: scale(1.03); } 100% { transform: scale(1); } }
+@keyframes fxShake { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-7px); } 40% { transform: translateX(6px); } 60% { transform: translateX(-4px); } 80% { transform: translateX(2px); } }
+@keyframes fxFlame { 0%, 100% { transform: scale(1) rotate(0deg); } 25% { transform: scale(1.08, .95) rotate(-3deg); } 50% { transform: scale(.96, 1.06) rotate(2deg); } 75% { transform: scale(1.05, .97) rotate(-1deg); } }
+@keyframes fxSheen { from { transform: translateX(-120%) skewX(-18deg); } to { transform: translateX(260%) skewX(-18deg); } }
+@keyframes fxGlow { 0%, 100% { box-shadow: 0 0 0 0 rgba(201,162,39,.55); } 50% { box-shadow: 0 0 0 9px rgba(201,162,39,0); } }
+@keyframes fxPulse { 0%, 100% { opacity: 1; } 50% { opacity: .55; } }
+@keyframes fxRing { from { stroke-dashoffset: var(--len); } }
+@keyframes fxToast { from { opacity: 0; transform: translate(-50%, 16px) scale(.96); } to { opacity: 1; transform: translate(-50%, 0) scale(1); } }
+@keyframes fxModal { from { opacity: 0; transform: translateY(18px) scale(.97); } to { opacity: 1; transform: none; } }
+@keyframes fxDot { 0% { transform: scale(.6); } 60% { transform: scale(1.18); } 100% { transform: scale(1); } }
+@keyframes fxDrift { from { background-position: 0 0, 0 0; } to { background-position: 0 120px, 0 60px; } }
+@media (prefers-reduced-motion: no-preference) {
+  .fx-enter .fx-i { animation: fxUp .55s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(var(--i, 0) * 60ms); }
+  .fx-enter .bar > i, .fx-enter .goalbar .fill { transform-origin: left center; animation: fxGrow 1s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(var(--i, 0) * 60ms + 250ms); }
+  .streakpill svg, .streakbox svg { animation: fxFlame 1.6s ease-in-out infinite; transform-origin: 50% 85%; }
+  .verdict.fx-hit { animation: fxPop .45s cubic-bezier(.2,.8,.2,1); }
+  .verdict.fx-miss, .choice.wrong.fx-miss .opt { animation: fxShake .45s ease; }
+  .choice.right.fx-hit .opt { animation: fxPop .5s cubic-bezier(.2,.8,.2,1); }
+  .choice.fx-pick .letter { animation: fxDot .28s ease-out; }
+  .ddots .dd.fx-hit { animation: fxDot .4s ease-out; }
+  .qcard.fx-qin { animation: fxFade .22s ease-out; }
+  .timer .t.low { animation: fxPulse 1s ease-in-out infinite; }
+  .toast { animation: fxToast .28s cubic-bezier(.2,.8,.2,1); }
+  .modal-bg { animation: fxFade .2s ease-out; }
+  .modal-bg .modal { animation: fxModal .3s cubic-bezier(.2,.8,.2,1); }
+  .btn { transition: transform .12s ease, filter .15s ease, border-color .15s ease, background .15s ease; }
+  .btn:active:not(:disabled) { transform: scale(.97); }
+  .btn.primary.big, .certbtn { position: relative; overflow: hidden; }
+  .btn.primary.big::after, .certbtn::after { content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 40%; background: linear-gradient(90deg, transparent, rgba(255,255,255,.28), transparent); transform: translateX(-120%) skewX(-18deg); pointer-events: none; }
+  .btn.primary.big:hover::after { animation: fxSheen .8s ease; }
+  .certbtn { animation: fxGlow 2.2s ease-in-out infinite; }
+  .certbtn::after { animation: fxSheen 2.6s ease-in-out 1s infinite; }
+  .coach { background-image: radial-gradient(circle at 20% 30%, rgba(255,255,255,.07) 1.2px, transparent 1.6px), radial-gradient(circle at 70% 60%, rgba(255,255,255,.05) 1px, transparent 1.4px); background-size: 90px 120px, 60px 60px; animation: fxDrift 9s linear infinite; }
+  @media (hover: hover) {
+    body:not(.exam) .card.stat, body:not(.exam) .card.daily5, body:not(.exam) .card.resume { transition: transform .2s ease, box-shadow .2s ease; }
+    body:not(.exam) .card.stat:hover, body:not(.exam) .card.daily5:hover, body:not(.exam) .card.resume:hover { transform: translateY(-3px); box-shadow: 0 10px 26px rgba(15,30,70,.13); }
+  }
+}
+.ringwrap { position: relative; width: 180px; height: 180px; margin: 8px auto 2px; }
+.ringwrap .big { position: absolute; inset: 0; display: grid; place-items: center; }
+.scoreRing { display: block; }
+.scoreRing .trk { stroke: var(--surface2); }
+.scoreRing .val { stroke: var(--brand2); stroke-linecap: round; transform: rotate(-90deg); transform-origin: 50% 50%; }
+@media (prefers-reduced-motion: no-preference) { .scoreRing .val { animation: fxRing 1.4s cubic-bezier(.2,.8,.2,1) .2s both; } }
+#fxc { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 80; }
+
+/* highlighter in the mock (update 8) */
+.hlbtn { margin-left: auto; display: flex; align-items: center; gap: 5px; background: none; border: 1px solid var(--line); border-radius: 8px; padding: 3px 9px; font-weight: 700; font-size: 13px; color: var(--ink2); }
+.hlbtn svg { width: 16px; height: 16px; }
+.hlbtn.on { background: #f5d547; border-color: #e0bb17; color: #3a2e00; }
+.hlbtn + .elimbtn { margin-left: 6px; }
+@media (max-width: 520px) { .hlbtn span { display: none; } .hlbtn { padding: 5px 9px; } .hlbtn svg { width: 18px; height: 18px; } }
+.qstem mark.hl { background: #fde68a; -webkit-box-decoration-break: clone; box-decoration-break: clone; color: inherit; border-radius: 2px; padding: 0 1px; box-shadow: 0 0 0 1px #f5d547 inset; }
+[data-theme=dark] .qstem mark.hl { background: rgba(250,204,21,.38); box-shadow: none; }
+body.hlmode .qstem { cursor: text; }
+body.hlmode .qstem mark.hl { cursor: pointer; }
+.hlhint { font-size: 12.5px; color: var(--ink2); background: var(--surface2); border-radius: 8px; padding: 6px 10px; margin: 0 0 10px; font-family: var(--font); }
 </style>
 </head>
 <body>
@@ -509,6 +571,7 @@ const ICONS = {
   sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2.5 12h2M19.5 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
   more: '<path d="M12 5h0M12 12h0M12 19h0" stroke-width="3"/>',
   bookmark: '<path d="M6.5 3.5h11v17l-5.5-4-5.5 4z"/>',
+  marker: '<path d="M15 4.5l4.5 4.5-8.5 8.5H6.5V13z"/><path d="M12.5 7l4.5 4.5"/><path d="M4 20.5h9"/>',
   key: '<circle cx="8" cy="15" r="4"/><path d="M11 12l8.5-8.5M16 7l3 3"/>',
   logout: '<path d="M14 4h5v16h-5"/><path d="M10 8l-4 4 4 4M6 12h10"/>',
   download: '<path d="M12 4v11M7.5 10.5L12 15l4.5-4.5"/><path d="M5 20h14"/>',
@@ -550,11 +613,12 @@ const BAND = { E: '400–550', M: '550–670', H: '670–800' };
 let CFG = null, ME = null, VIEW = 'home';
 let EXAM = null; // the running module
 
-function mathIn(el) {
+function mathIn(el, done) {
   if (!el) return;
   if (window.renderMathInElement) {
     try { renderMathInElement(el, { delimiters: [{ left: '\\(', right: '\\)', display: false }, { left: '\\[', right: '\\]', display: true }], throwOnError: false }); } catch (e) {}
-  } else setTimeout(() => mathIn(el), 150);
+    if (done) done();
+  } else setTimeout(() => mathIn(el, done), 150);
 }
 function tex(s) { return '\\(' + s + '\\)'; }
 async function api(path, body) {
@@ -581,7 +645,7 @@ const themeIcon = () => ic(theme() === 'dark' ? 'sun' : 'moon');
 // ====================== shell ======================
 const TABS = [['home', 'Home', 'home'], ['daily', 'Daily 5', 'flame'], ['practice', 'Practice', 'target'], ['mistakes', 'Mistakes', 'book'], ['leaders', 'Leaders', 'trophy']];
 function shell() {
-  winterOff();
+  winterOff(); document.body.classList.remove('hlmode');
   document.body.classList.remove('exam');
   document.body.classList.add('withnav');
   const av = `<div class="avatar">${esc((ME && ME.name || '?').slice(0, 1).toUpperCase())}</div>`;
@@ -615,12 +679,178 @@ function toggleMenu() {
 async function signOut() { await api('/api/auth/logout', {}); ME = null; location.hash = ''; showSignIn(); }
 function go(v, arg) {
   const menu = $('#menu'); if (menu) menu.remove();
-  VIEW = v; markTab(); window.scrollTo(0, 0);
+  VIEW = v; markTab(); window.scrollTo(0, 0); FX.want = true; const fxc = $('#fxc'); if (fxc) fxc.remove();
   const h = '#' + v + (arg ? '/' + arg : ''); if (location.hash !== h) history.pushState(null, '', h);
   try { localStorage.setItem('satm-view', v + (arg && v === 'result' ? '/' + arg : '')); } catch (e) {}
   ({ home: viewHome, daily: viewDaily, leaders: viewLeaders, practice: viewPractice, mistakes: viewMistakes, notes: viewNotes, progress: viewProgress, result: viewResult }[v] || viewHome)(arg);
 }
 window.addEventListener('popstate', () => { if (!ME || EXAM) return; const [v, a] = location.hash.slice(1).split('/'); if (v && v !== VIEW) go(v, a); else if (!v) go('home'); });
+
+
+// ====================== highlighter (like the real digital SAT) ======================
+// Highlights are kept as positions in the question's text (each formula counts as one piece), saved on this device for each mock.
+function hlKey() { return 'satm-hl-' + (EXAM && EXAM.id); }
+function hlAll() { try { return JSON.parse(localStorage.getItem(hlKey()) || '{}'); } catch (e) { return {}; } }
+function hlGet(i) { return hlAll()[i] || []; }
+function hlSet(i, list) { const a = hlAll(); if (list.length) a[i] = list; else delete a[i]; try { localStorage.setItem(hlKey(), JSON.stringify(a)); } catch (e) {} }
+function hlTextNodes(root) {
+  // the units a highlight can cover: each run of plain text, and each formula as one piece
+  const out = []; if (!root) return out;
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT, { acceptNode: (n) => {
+    if (n.nodeType === 1) return n.classList.contains('katex') && !n.parentElement.closest('.katex') ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP;
+    return (n.parentElement && n.parentElement.closest('.katex, .figwrap, svg')) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT;
+  } });
+  let n; while ((n = w.nextNode())) out.push(n);
+  return out;
+}
+function hlLen(n) { return n.nodeType === 3 ? n.length : 1; }
+function hlMerge(list) {
+  const a = list.filter((r) => r[1] > r[0]).sort((x, y) => x[0] - y[0]), out = [];
+  for (const r of a) { const l = out[out.length - 1]; if (l && r[0] <= l[1]) l[1] = Math.max(l[1], r[1]); else out.push([r[0], r[1]]); }
+  return out;
+}
+function hlApply(root, list) {
+  if (!root || !list.length) return;
+  let base = 0; const jobs = [];
+  for (const n of hlTextNodes(root)) {
+    const len = hlLen(n), segs = [];
+    for (const [a, b] of list) { const s = Math.max(a - base, 0), e = Math.min(b - base, len); if (e > s) segs.push([s, e]); }
+    if (segs.length) jobs.push([n, segs]);
+    base += len;
+  }
+  for (const [n, segs] of jobs) {
+    if (n.nodeType === 1) { const m = document.createElement('mark'); m.className = 'hl'; n.parentNode.insertBefore(m, n); m.appendChild(n); continue; }
+    for (const [s, e] of segs.reverse()) {
+      if (e < n.length) n.splitText(e);
+      const mid = s > 0 ? n.splitText(s) : n;
+      const m = document.createElement('mark'); m.className = 'hl'; mid.parentNode.insertBefore(m, mid); m.appendChild(mid);
+      if (mid === n) break;
+    }
+  }
+}
+function hlFromSelection() {
+  if (!EXAM || !EXAM.hlMode || !window.renderMathInElement) return; // wait until the math is drawn, so positions match
+  const sel = window.getSelection(); if (!sel || sel.isCollapsed || !sel.rangeCount) return;
+  const root = $('#qpane .qstem'); if (!root) return;
+  const r = sel.getRangeAt(0); if (!root.contains(r.commonAncestorContainer) && r.commonAncestorContainer !== root) return;
+  let base = 0; const add = [];
+  for (const n of hlTextNodes(root)) {
+    if (r.intersectsNode(n)) {
+      if (n.nodeType === 1) add.push([base, base + 1]);
+      else { const s = n === r.startContainer ? r.startOffset : 0, e = n === r.endContainer ? r.endOffset : n.length; if (e > s) add.push([base + s, base + e]); }
+    }
+    base += hlLen(n);
+  }
+  sel.removeAllRanges();
+  if (!add.length) return;
+  hlSet(EXAM.cur, hlMerge(hlGet(EXAM.cur).concat(add))); drawQ();
+}
+function hlRemoveAt(mark) {
+  const root = $('#qpane .qstem'); if (!root) return;
+  let base = 0, at = -1;
+  for (const n of hlTextNodes(root)) { if (mark.contains(n)) { at = base; break; } base += hlLen(n); }
+  if (at < 0) return;
+  hlSet(EXAM.cur, hlGet(EXAM.cur).filter(([a, b]) => !(at >= a && at < b))); drawQ();
+}
+function toggleHl() { EXAM.hlMode = !EXAM.hlMode; document.body.classList.toggle('hlmode', EXAM.hlMode); drawQ(); }
+(function () {
+  let t = null;
+  document.addEventListener('mouseup', () => setTimeout(hlFromSelection, 0));
+  document.addEventListener('selectionchange', () => { if (!EXAM || !EXAM.hlMode) return; clearTimeout(t); t = setTimeout(hlFromSelection, 700); });
+  document.addEventListener('click', (e) => { const m = e.target.closest && e.target.closest('#qpane .qstem mark.hl'); if (m && EXAM && EXAM.hlMode && window.getSelection().isCollapsed) hlRemoveAt(m); });
+})();
+
+// ====================== motion (update 8) ======================
+// Light effects: page entrance, numbers that count up, bars that fill, a celebration burst for big moments,
+// and feedback on answers. Nothing heavy runs during a mock, and "reduce motion" turns all of it off.
+const FX = { want: false, lastQ: -1 };
+function fxReduce() { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); }
+function fxEnter(root) {
+  if (!root || document.body.classList.contains('exam')) return;
+  root.classList.remove('fx-enter');
+  const items = root.querySelectorAll('.wrap > *:not(.grid), .wrap > .grid > *');
+  items.forEach((el, k) => { el.classList.add('fx-i'); el.style.setProperty('--i', Math.min(k, 12)); });
+  void root.offsetWidth; root.classList.add('fx-enter');
+  clearTimeout(FX.t); FX.t = setTimeout(() => root.classList.remove('fx-enter'), 2200);
+  if (fxReduce()) return;
+  root.querySelectorAll('.coach .num, .card.stat .v, .scorebox .big, [data-count]').forEach((el, k) => fxCount(el, k));
+}
+function fxCount(el, k) {
+  const txt = el.textContent.trim();
+  if (!/^\d{1,4}$/.test(txt)) return;
+  const end = +txt, start = el.closest('.scorebox') ? 200 : 0;
+  if (end <= start) return;
+  const dur = Math.min(1400, 500 + end * 2), t0 = performance.now() + Math.min(k, 8) * 60;
+  el.textContent = start;
+  const step = (now) => {
+    if (!el.isConnected) return;
+    const p = Math.max(0, Math.min(1, (now - t0) / dur)), e = 1 - Math.pow(1 - p, 3);
+    el.textContent = Math.round(start + (end - start) * e);
+    if (p < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+// one-shot class for feedback (correct pop, wrong shake)
+function fxOnce(el, cls) { if (!el) return; el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
+function fxVerdict(scope) {
+  const root = scope || $('#app'); if (!root) return;
+  const v = root.querySelector('.verdict'); if (!v) return;
+  const hit = v.classList.contains('y');
+  fxOnce(v, hit ? 'fx-hit' : 'fx-miss');
+  root.querySelectorAll(hit ? '.choice.right' : '.choice.wrong').forEach((c) => fxOnce(c, hit ? 'fx-hit' : 'fx-miss'));
+  if (hit && navigator.vibrate) try { navigator.vibrate(12); } catch (e) {}
+}
+// celebration: gold, navy and white confetti with a few snowflakes, drawn on one canvas for about 3 seconds
+function celebrate(opts) {
+  if (fxReduce()) return;
+  const o = Object.assign({ count: 140, from: 'top' }, opts || {});
+  const old = $('#fxc'); if (old) old.remove();
+  const cv = document.createElement('canvas'); cv.id = 'fxc'; document.body.appendChild(cv);
+  const dpr = Math.min(2, window.devicePixelRatio || 1), W = innerWidth, H = innerHeight;
+  cv.width = W * dpr; cv.height = H * dpr; const c = cv.getContext('2d'); if (!c) return cv.remove(); c.scale(dpr, dpr);
+  const cols = ['#c9a227', '#f5c84c', '#14306e', '#2f62d8', '#ffffff', '#e8eefb'];
+  const ps = Array.from({ length: o.count }, (_, i) => {
+    const burst = o.from === 'center';
+    const a = burst ? Math.random() * Math.PI * 2 : Math.PI / 2 + (Math.random() - 0.5) * 0.9;
+    const sp = burst ? 4 + Math.random() * 9 : 2 + Math.random() * 4;
+    return { x: burst ? W / 2 : Math.random() * W, y: burst ? H * 0.42 : -20 - Math.random() * H * 0.4,
+      vx: Math.cos(a) * sp, vy: burst ? Math.sin(a) * sp - 4 : Math.sin(a) * sp, r: 4 + Math.random() * 6, rot: Math.random() * 6, vr: (Math.random() - 0.5) * 0.3,
+      col: cols[i % cols.length], snow: i % 9 === 0, w: Math.random() * 6 };
+  });
+  const t0 = performance.now();
+  const flake = (p) => { c.strokeStyle = 'rgba(255,255,255,.95)'; c.lineWidth = 1.6; for (let k = 0; k < 3; k++) { c.rotate(Math.PI / 3); c.beginPath(); c.moveTo(-p.r, 0); c.lineTo(p.r, 0); c.stroke(); } };
+  const frame = (now) => {
+    const t = (now - t0) / 1000; if (!cv.isConnected) return;
+    c.clearRect(0, 0, W, H);
+    c.globalAlpha = t > 2.4 ? Math.max(0, 1 - (t - 2.4) / 0.8) : 1;
+    for (const p of ps) {
+      p.vy += 0.12; p.vx *= 0.99; p.vy *= 0.99; p.x += p.vx + Math.sin(t * 3 + p.w) * 0.6; p.y += p.vy; p.rot += p.vr;
+      c.save(); c.translate(p.x, p.y); c.rotate(p.rot);
+      if (p.snow) flake(p);
+      else { c.fillStyle = p.col; c.scale(1, Math.cos(t * 6 + p.w)); c.fillRect(-p.r / 2, -p.r / 4, p.r, p.r / 2); }
+      c.restore();
+    }
+    if (t < 3.2) requestAnimationFrame(frame); else cv.remove();
+  };
+  requestAnimationFrame(frame);
+}
+// celebrate a result once per mock: certificate earned, target reached, or a new best
+function fxResult(r) {
+  if (!r || fxReduce()) return;
+  let seen = {}; try { seen = JSON.parse(localStorage.getItem('satm-cel') || '{}'); } catch (e) {}
+  if (seen[r.id]) return;
+  const goal = ME && ME.goal, big = r.cert || (goal && r.score >= goal.target);
+  if (!big && !(ME && r.score >= (ME.best || 0) && (ME.mocks || 0) > 1)) return;
+  seen[r.id] = 1; const keys = Object.keys(seen); if (keys.length > 40) delete seen[keys[0]];
+  try { localStorage.setItem('satm-cel', JSON.stringify(seen)); } catch (e) {}
+  setTimeout(() => celebrate({ count: big ? 170 : 90, from: 'center' }), 900);
+  if (goal && r.score >= goal.target) setTimeout(() => toast('You reached your target of ' + goal.target + '!', 3400), 1300);
+}
+// re-run the entrance whenever a new page is drawn (not on every small redraw)
+(function () {
+  const app = document.getElementById('app'); if (!app || !window.MutationObserver) return;
+  new MutationObserver(() => { if (FX.want && app.querySelector('.wrap > :not(.spinner)')) { FX.want = false; fxEnter(app); } }).observe(app, { childList: true });
+})();
 
 // ====================== sign in ======================
 // ====================== sign-in: winter scene ======================
@@ -1037,7 +1267,8 @@ async function checkDaily() {
   if (DL.resp == null || DL.resp === '') return;
   const before = DL.data.streak.current;
   try { DL.data = await api('/api/daily/answer', { i: DL.i, answer: DL.resp }); } catch (e) { return toast(e.message); }
-  DL.resp = null; drawDaily();
+  const at = DL.i; DL.resp = null; drawDaily(); fxVerdict(); fxOnce($$('.ddots .dd')[at], 'fx-hit');
+  if (DL.data.done && DL.data.right === 5) setTimeout(() => celebrate({ count: 110 }), 350);
   if (DL.data.done && DL.data.streak.current > before) toast(DL.data.streak.current > 1 ? `Daily 5 done. ${DL.data.streak.current}-day streak!` : 'Daily 5 done. Streak started!');
   refreshMe().catch(() => {});
 }
@@ -1361,7 +1592,7 @@ function persist() {
 }
 let TICK = null;
 function drawExam() {
-  winterOff(); document.body.classList.add('exam'); document.body.classList.remove('withnav');
+  winterOff(); document.body.classList.add('exam'); document.body.classList.remove('withnav'); document.body.classList.toggle('hlmode', !!EXAM.hlMode);
   $('#top').innerHTML = ''; $('#mobnav').innerHTML = '';
   $('#app').innerHTML = `
   <div class="exam-top"><div class="in">
@@ -1417,18 +1648,20 @@ function drawQ() {
   pane.innerHTML = `<div class="qcard">
     <div class="qhead"><div class="qnum">${i + 1}</div>
       <button class="markbtn ${EXAM.mark[i] ? 'on' : ''}" onclick="toggleMark()">${ic('bookmark')}${EXAM.mark[i] ? 'Marked for review' : 'Mark for review'}</button>
+      <button class="hlbtn ${EXAM.hlMode ? 'on' : ''}" onclick="toggleHl()" title="Highlight words in the question" aria-label="Highlight" aria-pressed="${!!EXAM.hlMode}">${ic('marker')}<span>Highlight</span></button>
       ${q.type === 'mc' ? `<button class="elimbtn ${EXAM.elimMode ? 'on' : ''}" onclick="EXAM.elimMode=!EXAM.elimMode;drawQ()" title="Cross out answer choices">ABC</button>` : ''}
     </div>
-    <div class="qtext">${q.type === 'spr' ? '<p class="muted small" style="font-family:var(--font)">Type your answer in the box.</p>' : ''}<div>${qhtml(q.stem)}</div>
+    <div class="qtext">${EXAM.hlMode ? '<p class="hlhint">Select words to highlight them. Tap a highlight to remove it.</p>' : ''}${q.type === 'spr' ? '<p class="muted small" style="font-family:var(--font)">Type your answer in the box.</p>' : ''}<div class="qstem">${qhtml(q.stem)}</div>
     ${q.fig ? `<div class="figwrap">${q.fig}</div>` : ''}${q.table ? tableHtml(q.table) : ''}${body}</div></div>`;
-  mathIn(pane);
+  mathIn(pane, () => { if (pane.isConnected && EXAM && EXAM.cur === i) hlApply(pane.querySelector('.qstem'), hlGet(i)); });
+  if (FX.lastQ !== i) { FX.lastQ = i; fxOnce(pane.firstElementChild, 'fx-qin'); }
   if (q.type === 'spr') previewSpr(EXAM.ans[i] || '');
   $('#navbtn').innerHTML = `Question ${i + 1} of ${EXAM.qs.length} ${ic('chevup', 'sm')}`;
   $('#backbtn').disabled = i === 0;
   $('#nextbtn').textContent = 'Next';
 }
 function tableHtml(t) { return `<table class="qtable"><thead><tr>${t.head.map((h) => `<th>${qhtml(h)}</th>`).join('')}</tr></thead><tbody>${t.rows.map((r) => `<tr>${r.map((c) => `<td>${qhtml(c)}</td>`).join('')}</tr>`).join('')}</tbody></table>`; }
-function pick(k) { const i = EXAM.cur; if (EXAM.elim[i][k]) EXAM.elim[i][k] = false; EXAM.ans[i] = EXAM.ans[i] === String(k) ? null : String(k); persist(); drawQ(); }
+function pick(k) { const i = EXAM.cur; if (EXAM.elim[i][k]) EXAM.elim[i][k] = false; EXAM.ans[i] = EXAM.ans[i] === String(k) ? null : String(k); persist(); drawQ(); const ch = $$('#qpane .choice')[k]; if (ch && EXAM.ans[i] === String(k)) fxOnce(ch, 'fx-pick'); }
 function strike(k) { const i = EXAM.cur; EXAM.elim[i][k] = !EXAM.elim[i][k]; if (EXAM.elim[i][k] && EXAM.ans[i] === String(k)) EXAM.ans[i] = null; persist(); drawQ(); }
 function toggleMark() { EXAM.mark[EXAM.cur] = !EXAM.mark[EXAM.cur]; persist(); drawQ(); }
 function cleanTyped(v) { return v.replace(/[^0-9./-]/g, '').replace(/(?!^)-/g, '').slice(0, v.startsWith('-') ? 6 : 5); }
@@ -1539,6 +1772,11 @@ async function toggleCalc() {
 
 // ====================== results ======================
 let RESULT = null;
+function scoreRing(score) {
+  const r = 74, len = +(2 * Math.PI * r).toFixed(1), p = Math.max(0, Math.min(1, (score - 200) / 600));
+  return `<svg class="scoreRing" viewBox="0 0 180 180" width="180" height="180" aria-hidden="true"><circle class="trk" cx="90" cy="90" r="${r}" fill="none" stroke-width="10"/>
+    <circle class="val" cx="90" cy="90" r="${r}" fill="none" stroke-width="10" stroke-dasharray="${len}" stroke-dashoffset="${(len * (1 - p)).toFixed(1)}" style="--len:${len}"/></svg>`;
+}
 async function viewResult(id) {
   if (!RESULT || RESULT.id !== id) { $('#app').innerHTML = '<div class="spinner"></div>'; try { RESULT = await api('/api/mock/' + id + '/result'); } catch (e) { toast(e.message); return go('home'); } }
   const r = RESULT;
@@ -1547,7 +1785,7 @@ async function viewResult(id) {
   $('#app').innerHTML = `<div class="wrap">
     <div class="row" style="justify-content:space-between"><h1>Your mock results</h1><span class="muted">${fmtDate(r.done)}</span></div>
     <div class="grid g3" style="margin:14px 0">
-      <div class="card scorebox"><div class="muted" style="font-weight:700">Estimated SAT Math score</div><div class="big">${r.score}</div><div class="of">out of 800</div>
+      <div class="card scorebox"><div class="muted" style="font-weight:700">Estimated SAT Math score</div><div class="ringwrap">${scoreRing(r.score)}<div class="big">${r.score}</div></div><div class="of">out of 800</div>
         ${r.cert ? `<button class="btn small certbtn" style="margin-top:12px" onclick="shareCertificate()">${ic('award', 'sm')} Get my certificate</button>` : ''}
         <button class="btn small ${r.cert ? '' : 'primary'}" style="margin-top:${r.cert ? 8 : 12}px" onclick="shareScore()">${ic('share', 'sm')} Share my score card</button>
         ${r.cert ? '' : `<div class="small muted" style="margin-top:8px">Score 500 or more on a full mock to earn a practice certificate.</div>`}</div>
@@ -1569,6 +1807,7 @@ async function viewResult(id) {
   };
   $$('#rtabs button').forEach((b) => (b.onclick = () => { $$('#rtabs button').forEach((x) => x.classList.toggle('on', x === b)); drawList(b.dataset.f); }));
   drawList('all');
+  fxResult(r);
 }
 function answerText(q, resp) {
   if (resp == null || resp === '') return '<i>blank</i>';
@@ -1643,7 +1882,8 @@ async function checkPractice() {
   if (PR.resp == null || PR.resp === '') return;
   const r = await api('/api/practice/check', { token: PR.cur.token, answer: PR.resp });
   PR.checked = r; PR.done++; if (r.correct) { PR.right++; PR.streak++; } else PR.streak = 0;
-  drawPractice();
+  drawPractice(); fxVerdict();
+  if (r.correct && PR.streak > 0 && PR.streak % 5 === 0) celebrate({ count: 70 });
 }
 function practiceCalc() {
   modal(`<div class="mh"><h2>Desmos calculator</h2>${closeBtn()}</div><div id="pdesmos" style="height:min(70vh,520px)"><div class="spinner"></div></div>`);
