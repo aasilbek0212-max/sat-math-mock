@@ -3,6 +3,7 @@
      UPSTASH_REDIS_REST_URL / UPSTASH_REDIS_REST_TOKEN   keep students' accounts and scores in Upstash Redis
                         (without them data goes to a file, which Render's free plan wipes on every restart)
      SESSION_SECRET     optional: any long random text; if missing, one is made once and kept in the store
+     ADMIN_TG_IDS       optional: your Telegram ID (send /myid to the bot), so /stats in the bot shows you the owner stats; several IDs = comma-separated
      TELEGRAM_BOT_TOKEN optional: the token BotFather gives you, to turn on the Telegram bot (question of the day, exam reminders)
      ADMIN_KEY          your private key for the owner's stats page at /admin (no key set = the page stays closed)
      DESMOS_KEY         optional: your own Desmos API key (a public demo key is used otherwise)
@@ -29,7 +30,7 @@ const MAX_HISTORY = 100, MAX_MISTAKES = 300;
 const INDEX = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
 // files that let phones install the app (home-screen icon, offline start)
 const STATIC = {};
-for (const [name, type] of [['manifest.webmanifest', 'application/manifest+json'], ['sw.js', 'text/javascript; charset=utf-8'], ['icon-192.png', 'image/png'],
+for (const [name, type] of [['manifest.webmanifest', 'application/manifest+json'], ['admin.webmanifest', 'application/manifest+json'], ['sw.js', 'text/javascript; charset=utf-8'], ['icon-192.png', 'image/png'],
   ['icon-512.png', 'image/png'], ['icon-maskable-512.png', 'image/png'], ['apple-touch-icon.png', 'image/png']]) {
   try { STATIC['/' + name] = { type, body: fs.readFileSync(path.join(__dirname, name)) }; } catch (e) { console.warn('Missing file: ' + name); }
 }
@@ -301,8 +302,9 @@ function sameKey(a, b) {
   return crypto.timingSafeEqual(h(a), h(b));
 }
 let STATS_CACHE = null;
+const adminFails = new Map(); // wrong owner keys per address (right keys are never limited, so the page can refresh itself)
 async function ownerStats(fresh) {
-  if (!fresh && STATS_CACHE && Date.now() - STATS_CACHE.at < 60e3) return STATS_CACHE.data;
+  if (!fresh && STATS_CACHE && Date.now() - STATS_CACHE.at < 15e3) return STATS_CACHE.data;
   const keys = await store.keys('user:');
   const users = (await store.getMany(keys)).filter(Boolean);
   const now = Date.now(), today = dayOf(now);
@@ -368,9 +370,14 @@ async function handle(req, res) {
   // ---- owner's stats page (needs ADMIN_KEY) ----
   if (req.method === 'POST' && p === '/api/admin/stats') {
     if (!env.ADMIN_KEY) return fail(res, 503, 'The stats page is not set up yet. Add ADMIN_KEY on Render first.');
-    if (authLimited(req)) return fail(res, 429, 'Too many tries. Please wait a few minutes.');
+    const ip = (req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
+    const bad = adminFails.get(ip);
+    if (bad && Date.now() - bad.t < 10 * 60e3 && bad.n >= 10) return fail(res, 429, 'Too many wrong keys. Please wait a few minutes.');
     const body = await readBody(req);
-    if (!sameKey(String(body.key || ''), env.ADMIN_KEY)) return fail(res, 403, 'Wrong key.');
+    if (!sameKey(String(body.key || ''), env.ADMIN_KEY)) {
+      const h = bad && Date.now() - bad.t < 10 * 60e3 ? bad : { t: Date.now(), n: 0 }; h.n++; adminFails.set(ip, h); if (adminFails.size > 2000) adminFails.clear();
+      return fail(res, 403, 'Wrong key.');
+    }
     return send(res, 200, await ownerStats(url.searchParams.get('fresh') === '1'));
   }
 
@@ -613,7 +620,8 @@ async function init() {
   SECRET = await store.get('config:secret');
 }
 async function startBot() {
-  BOT = tgLib.makeBot({ token: env.TELEGRAM_BOT_TOKEN, store, bank, publicUrl: PUBLIC_URL, secret: SECRET, getUser, saveUser, dayOf, pickQuestion: botQuestion, countdownText });
+  BOT = tgLib.makeBot({ token: env.TELEGRAM_BOT_TOKEN, store, bank, publicUrl: PUBLIC_URL, secret: SECRET, getUser, saveUser, dayOf, pickQuestion: botQuestion, countdownText,
+    ownerStats, adminIds: String(env.ADMIN_TG_IDS || '').split(/[\s,;]+/).filter((x) => /^\d+$/.test(x)) });
   if (!BOT) return;
   await BOT.init();
   setInterval(() => BOT.tick().catch((e) => console.warn('reminders', e.message)), 10 * 60e3).unref();

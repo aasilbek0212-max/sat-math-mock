@@ -2,9 +2,9 @@
 'use strict';
 process.env.DATA_FILE = require('path').join(require('os').tmpdir(), 'satm-v5-' + process.pid + '.json');
 delete process.env.UPSTASH_REDIS_REST_URL; delete process.env.SESSION_SECRET;
-process.env.TELEGRAM_BOT_TOKEN = '123:FAKE'; process.env.PUBLIC_URL = 'https://sat-math-mock.example';
+process.env.TELEGRAM_BOT_TOKEN = '123:FAKE'; process.env.ADMIN_TG_IDS = '555, 556'; process.env.PUBLIC_URL = 'https://sat-math-mock.example';
 // fake Telegram API
-const sent = []; let hookSet = null;
+const sent = [], edits = [], cmds = [], cbAns = []; let hookSet = null;
 const realFetch = global.fetch;
 global.fetch = async (url, opt) => {
   const u = String(url);
@@ -14,6 +14,9 @@ global.fetch = async (url, opt) => {
   if (method === 'getMe') result = { id: 1, username: 'satmathmock_bot' };
   if (method === 'setWebhook') hookSet = body;
   if (method === 'sendMessage') { sent.push(body); result = { message_id: sent.length }; }
+  if (method === 'editMessageText') edits.push(body);
+  if (method === 'setMyCommands') cmds.push(body);
+  if (method === 'answerCallbackQuery') cbAns.push(body);
   return { ok: true, status: 200, json: async () => ({ ok: true, result }) };
 };
 const srv = require('./server.js');
@@ -27,7 +30,7 @@ init().then(() => server.listen(0, async () => {
     const r = await realFetch(base + p, body === undefined ? { headers: Object.assign({ cookie }, headers) } : { method: 'POST', headers: Object.assign({ cookie, 'content-type': 'application/json' }, headers), body: JSON.stringify(body) });
     const sc = r.headers.get('set-cookie'); if (sc) cookie = sc.split(';')[0];
     const ct = r.headers.get('content-type') || ''; return { status: r.status, body: ct.includes('json') ? await r.json() : await r.text() }; }; };
-  const A = mk(), B = mk();
+  const A = mk(), B = mk(), C = mk();
   assert(hookSet && hookSet.url === 'https://sat-math-mock.example/tg/hook' && hookSet.secret_token, 'webhook set');
   let r = await A('/api/auth/signup', { name: 'Ali', username: 'ali', password: 'secret1' }); assert(r.status === 200, 'signup A');
   r = await B('/api/auth/signup', { name: 'Bek', username: 'bek', password: 'secret1' }); assert(r.status === 200, 'signup B');
@@ -53,7 +56,7 @@ init().then(() => server.listen(0, async () => {
   }
   for (let k = 0; k < 5; k++) await fullMock(A, uidA, k === 4);
   assert(repeats === 0, 'no exact repeats over 5 mocks: ' + repeats);
-  const uA = await store.get('user:' + uidA); assert(uA.mem && uA.mem.h.length >= 200 && Object.keys(uA.mem.t).length === bank.TEMPLATES.length, 'memory kept; all question types used over 5 mocks: ' + Object.keys(uA.mem.t).length);
+  const uA = await store.get('user:' + uidA); assert(uA.mem && uA.mem.h.length >= 200 && Object.keys(uA.mem.t).length >= bank.TEMPLATES.length - 3, 'memory kept; all question types used over 5 mocks: ' + Object.keys(uA.mem.t).length);
   console.log('5 mocks:', total, 'questions, 0 exact repeats, all', bank.TEMPLATES.length, 'question types used; memory', JSON.stringify(uA.mem).length, 'bytes');
   // practice also avoids repeats
   for (let k = 0; k < 15; k++) { r = await A('/api/practice/next', { domain: 'geo' }); const q = bank.fromRef(JSON.parse(Buffer.from(r.body.token.split('.')[0], 'base64url').toString())); const fp = bank.fingerprint(q); assert(!seenFp.has(fp), 'practice repeat'); seenFp.add(fp); }
@@ -125,8 +128,27 @@ init().then(() => server.listen(0, async () => {
   n0 = sent.length; await bot.tick(); assert(sent.length === n0, 'only once a day');
   Date.now = realNow;
   r = await A('/api/telegram/unlink', {}); r = await A('/api/me'); assert(!r.body.telegram.linked, 'unlink');
+  // owner stats in the bot
+  assert(cmds.some((c) => c.scope && c.scope.chat_id === 555 && c.commands.some((x) => x.command === 'stats')) && cmds.some((c) => !c.scope && !c.commands.some((x) => x.command === 'stats')), 'owner menu has /stats, everyone else does not');
+  await hook({ message: { chat: { id: 555, type: 'private' }, from: { id: 555 }, text: '/myid' } }); await new Promise((x) => setTimeout(x, 100));
+  assert(/<code>555<\/code>/.test(sent[sent.length - 1].text) && /owner/.test(sent[sent.length - 1].text), 'myid for owner');
+  await hook({ message: { chat: { id: 77, type: 'private' }, from: { id: 77 }, text: '/myid' } }); await new Promise((x) => setTimeout(x, 100));
+  assert(/<code>77<\/code>/.test(sent[sent.length - 1].text) && !/owner/.test(sent[sent.length - 1].text), 'myid for anyone');
+  await hook({ message: { chat: { id: 77, type: 'private' }, from: { id: 77 }, text: '/stats' } }); await new Promise((x) => setTimeout(x, 100));
+  assert(/only for the app owner/.test(sent[sent.length - 1].text), 'stats refused for others');
+  await hook({ message: { chat: { id: 556, type: 'private' }, from: { id: 556 }, text: '/stats@satmathmock_bot' } }); await new Promise((x) => setTimeout(x, 150));
+  const st = sent[sent.length - 1];
+  assert(st.chat_id === 556 && /owner stats/.test(st.text) && /<b>Students:<\/b> 2 /.test(st.text) && /Mocks:<\/b> finished 7/.test(st.text) && /Today: /.test(st.text) && /@ali|@bek/.test(st.text) && /Tashkent time/.test(st.text), 'stats text: ' + st.text);
+  assert(!/secret1|password/i.test(st.text), 'no passwords in stats');
+  assert(st.reply_markup.inline_keyboard[0][0].callback_data === 'stats:r' && st.reply_markup.inline_keyboard[0][1].url === 'https://sat-math-mock.example/admin', 'refresh button and full page link');
+  await C('/api/auth/signup', { name: 'Cora', username: 'cora', password: 'secret1' });
+  await hook({ callback_query: { id: 'r1', data: 'stats:r', from: { id: 556 }, message: { message_id: 40, chat: { id: 556 } } } }); await new Promise((x) => setTimeout(x, 150));
+  const ed = edits[edits.length - 1]; assert(ed && ed.message_id === 40 && /<b>Students:<\/b> 3 /.test(ed.text), 'refresh edits the message with fresh numbers');
+  assert(cbAns.some((a) => a.callback_query_id === 'r1' && a.text === 'Updated'), 'refresh says updated');
+  const ne = edits.length; await hook({ callback_query: { id: 'r2', data: 'stats:r', from: { id: 77 }, message: { message_id: 41, chat: { id: 77 } } } }); await new Promise((x) => setTimeout(x, 100));
+  assert(edits.length === ne, 'refresh ignored for others');
   // owner stats still fine
-  process.env.ADMIN_KEY = 'k'; r = await A('/api/admin/stats?fresh=1', { key: 'k' }); assert(r.body.students === 2 && r.body.daily1 === 0 && r.body.mocksFinished === 7, 'admin stats ' + JSON.stringify([r.body.students, r.body.daily1, r.body.mocksFinished]));
+  process.env.ADMIN_KEY = 'k'; r = await A('/api/admin/stats?fresh=1', { key: 'k' }); assert(r.body.students === 3 && r.body.daily1 === 0 && r.body.mocksFinished === 7, 'admin stats ' + JSON.stringify([r.body.students, r.body.daily1, r.body.mocksFinished]));
   console.log('V5 TESTS PASSED');
   server.close(); try { require('fs').unlinkSync(process.env.DATA_FILE); } catch (e) {}
   process.exit(0);

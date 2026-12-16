@@ -58,7 +58,9 @@ function textQuestion(q) {
 }
 
 function makeBot(opts) {
-  const { token, store, bank, publicUrl, secret, getUser, saveUser, dayOf, pickQuestion, countdownText } = opts;
+  const { token, store, bank, publicUrl, secret, getUser, saveUser, dayOf, pickQuestion, countdownText, ownerStats } = opts;
+  const adminIds = new Set((opts.adminIds || []).map(String));
+  const isAdmin = (from) => !!(from && adminIds.has(String(from.id)));
   if (!token) return null;
   const api = async (method, body) => {
     const r = await fetch(`https://api.telegram.org/bot${token}/${method}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) });
@@ -81,6 +83,14 @@ function makeBot(opts) {
         { command: 'stop', description: 'Stop daily reminders' },
         { command: 'on', description: 'Turn daily reminders back on' },
         { command: 'help', description: 'What this bot does' }] });
+      // the owner also sees /stats in the bot's menu
+      for (const id of adminIds) {
+        await api('setMyCommands', { scope: { type: 'chat', chat_id: Number(id) }, commands: [
+          { command: 'stats', description: 'Owner stats: students, mocks, scores' },
+          { command: 'question', description: 'A new SAT Math question' },
+          { command: 'countdown', description: 'Days left to your SAT and your progress' },
+          { command: 'myid', description: 'Show my Telegram ID' }] }).catch(() => {});
+      }
       bot.ready = true;
       console.log('Telegram bot @' + bot.username + (publicUrl ? ' (webhook set)' : ' (no public address, webhook not set)'));
     } catch (e) { console.warn('Telegram bot not started:', e.message); }
@@ -99,10 +109,39 @@ function makeBot(opts) {
     return send(chat, lines.join('\n'), { reply_markup: { inline_keyboard: [L.map((l, k) => ({ text: l, callback_data: 'ans:' + k }))] } });
   }
 
+  // ---- owner stats (only for Telegram IDs listed in ADMIN_TG_IDS) ----
+  const statsButtons = () => ({ inline_keyboard: [[{ text: 'Refresh', callback_data: 'stats:r' }, { text: 'Open full stats', url: publicUrl + '/admin' }]] });
+  async function statsText() {
+    const s = await ownerStats(true);
+    const n = (v) => (v == null ? '–' : Number(v).toLocaleString('en-US'));
+    const day = (d) => new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' });
+    const time = new Date(s.at + 5 * 3600e3).toISOString().slice(11, 19);
+    const lines = ['<b>SAT math mock: owner stats</b>', '',
+      `<b>Students:</b> ${n(s.students)} (new today ${n(s.newToday)}, last 7 days ${n(s.new7)})`,
+      `<b>Active:</b> today ${n(s.active1)} · 7 days ${n(s.active7)} · 30 days ${n(s.active30)}`,
+      `<b>Mocks:</b> finished ${n(s.mocksFinished)} · started ${n(s.mocksStarted)} · in progress ${n(s.inProgress)}`,
+      `<b>Scores:</b> average ${s.avgScore == null ? '–' : s.avgScore} · best ${s.bestScore == null ? '–' : s.bestScore}`,
+      `<b>Practice:</b> ${n(s.practiced)} answered · Daily 5 today ${n(s.daily1)}`,
+      `<b>Telegram connected:</b> ${n(s.tgLinked)} · <b>with a target:</b> ${n(s.withGoal)}`,
+      '', '<b>Last 7 days</b> (new / active / mocks finished)',
+      ...s.days.slice().reverse().map((d) => `${d.day === s.today ? 'Today' : day(d.day)}: ${d.signups} / ${d.active} / ${d.finished}`)];
+    const newest = (s.recent || []).slice(0, 5).map((u) => '@' + esc(u.username)).join(', ');
+    if (newest) lines.push('', '<b>Newest:</b> ' + newest);
+    lines.push('', `<i>Updated ${time} Tashkent time</i>`);
+    return lines.join('\n');
+  }
+
   async function onMessage(m) {
     const chat = m.chat && m.chat.id; if (!chat || m.chat.type !== 'private') return;
     const text = String(m.text || '').trim();
-    const [cmd, arg] = text.split(/\s+/);
+    const [cmd0, arg] = text.split(/\s+/);
+    const cmd = (cmd0 || '').replace(/@\w+$/, '').toLowerCase();
+    if (cmd === '/myid') return send(chat, `Your Telegram ID is <code>${esc(String(m.from && m.from.id))}</code>.` + (isAdmin(m.from) ? '\n\nYou are set as the owner: send /stats any time.' : ''));
+    if (cmd === '/stats') {
+      if (!isAdmin(m.from)) return send(chat, 'This command is only for the app owner.');
+      if (!ownerStats) return send(chat, 'Stats are not available.');
+      return send(chat, await statsText(), { reply_markup: statsButtons() });
+    }
     if (cmd === '/start' && arg) {
       const link = await store.get('tglink:' + arg);
       if (!link || link.exp < Date.now()) return send(chat, 'This link has expired. In the app, open the menu and tap <b>Connect Telegram</b> again.');
@@ -127,6 +166,14 @@ function makeBot(opts) {
 
   async function onCallback(cb) {
     const chat = cb.message && cb.message.chat.id; const data = String(cb.data || '');
+    if (data === 'stats:r') {
+      if (!chat || !isAdmin(cb.from) || !ownerStats) return api('answerCallbackQuery', { callback_query_id: cb.id }).catch(() => {});
+      const t = await statsText();
+      await api('answerCallbackQuery', { callback_query_id: cb.id, text: 'Updated' }).catch(() => {});
+      try { await api('editMessageText', { chat_id: chat, message_id: cb.message.message_id, text: t, parse_mode: 'HTML', reply_markup: statsButtons() }); }
+      catch (e) { if (!/not modified/.test(e.message)) await send(chat, t, { reply_markup: statsButtons() }); }
+      return;
+    }
     await api('answerCallbackQuery', { callback_query_id: cb.id }).catch(() => {});
     if (!chat) return;
     const u = await userByChat(chat); if (!u || !u.tg) return;

@@ -367,6 +367,62 @@ table.lb tr.mine td { background: color-mix(in srgb, var(--brand2) 9%, transpare
 .tgcard { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
 .tgcard > svg { width: 26px; height: 26px; color: #229ed9; flex: none; }
 .grow { flex: 1; }
+/* sign-in: winter scene */
+#winter { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; contain: strict; }
+#winter .sky { position: absolute; inset: 0; background:
+  radial-gradient(circle at 82% 14%, rgba(255,255,255,.22) 0, rgba(255,255,255,.07) 7%, rgba(255,255,255,0) 22%),
+  linear-gradient(180deg, #06122c 0%, #0c2152 38%, #173a80 72%, #2f5aa6 100%); }
+#winter .moon { position: absolute; right: 5%; top: 12%; width: 54px; height: 54px; border-radius: 50%; background: radial-gradient(circle at 38% 35%, #ffffff 0, #f3f6fd 45%, #dfe7f7 100%); box-shadow: 0 0 40px 8px rgba(220,232,255,.35); }
+#winter .moon::after { content: ""; position: absolute; width: 10px; height: 10px; border-radius: 50%; left: 30px; top: 18px; background: rgba(180,196,228,.35); box-shadow: -14px 14px 0 -2px rgba(180,196,228,.28); }
+#winter svg.stars { position: absolute; inset: 0; width: 100%; height: 70%; }
+#winter svg.stars circle { fill: #fff; }
+#winter svg.stars .tw { animation: twinkle 3.6s ease-in-out infinite; }
+#winter svg.stars .tw:nth-child(3n) { animation-delay: -1.2s; animation-duration: 4.4s; }
+#winter svg.stars .tw:nth-child(3n+1) { animation-delay: -2.5s; }
+@keyframes twinkle { 0%, 100% { opacity: .9; } 50% { opacity: .25; } }
+#winter canvas { position: absolute; left: 0; top: 0; }
+#winter svg.land { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: min(38vh, 24vw); min-height: 230px; display: block; }
+#winter .arm-wave { transform-box: fill-box; transform-origin: 0% 100%; animation: wave 2.8s ease-in-out infinite; }
+@keyframes wave { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(-14deg); } }
+#winter .scarf-tail { transform-box: fill-box; transform-origin: 50% 0%; animation: flutter 3.2s ease-in-out infinite; }
+@keyframes flutter { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(6deg); } }
+@media (prefers-reduced-motion: reduce) { #winter .arm-wave, #winter .scarf-tail, #winter svg.stars .tw { animation: none; } }
+body.winter { background: #0c2152; }
+body.winter #top, body.winter #app, body.winter #foot { position: relative; z-index: 1; }
+body.winter .topbar { background: transparent; border-bottom-color: transparent; position: relative; }
+body.winter .topbar .logo { color: #fff; }
+body.winter .topbar .logo .mark { background: #fff; color: #14306e; }
+body.winter .topbar .iconbtn { background: rgba(255,255,255,.1); border-color: rgba(255,255,255,.28); color: #fff; }
+body.winter #foot { color: #4a5b7a; }
+body.winter .hero { min-height: calc(100vh - 140px); min-height: calc(100svh - 140px); align-items: start; padding: 40px 0 calc(min(38vh, 24vw) - 40px); }
+body.winter .hero .eyebrow { color: #f5c842; }
+body.winter .hero h1 { color: #fff; text-shadow: 0 2px 18px rgba(3,10,30,.35); }
+body.winter .hero .sub { color: #c9d6f2; }
+body.winter .feat { background: rgba(7,20,52,.8); border: 1px solid rgba(255,255,255,.12); border-radius: 14px; padding: 16px 18px; }
+body.winter .feat li { color: #b7c6e6; }
+body.winter .feat li b { color: #fff; }
+body.winter .feat .ic-box { background: rgba(255,255,255,.08); border-color: rgba(255,255,255,.18); color: #f5c842; }
+body.winter .signbox { border: 0; border-radius: 16px; padding: 24px; box-shadow: 0 24px 70px rgba(2,8,28,.5), 0 2px 6px rgba(2,8,28,.2); position: relative; }
+body.winter .signbox::before { content: ""; position: absolute; left: 10px; right: 10px; top: -11px; height: 22px; pointer-events: none; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 22' preserveAspectRatio='none'%3E%3Cpath d='M0 22 C8 12 18 10 30 13 C44 4 62 4 74 12 C90 8 104 9 114 14 C130 2 156 1 172 11 C186 6 200 7 212 13 C230 5 250 5 264 12 C280 3 302 3 318 12 C332 7 346 8 358 13 C372 7 388 9 400 22 Z' fill='white'/%3E%3C/svg%3E") center bottom / 100% 100% no-repeat; filter: drop-shadow(0 -1px 1.5px rgba(20,48,110,.22)); }
+body.winter .signbox h2.authtitle { font-size: 22px; margin: 2px 0 14px; color: var(--ink); }
+@media (max-width: 760px) {
+  body.winter { position: relative; min-height: 100vh; min-height: 100svh; }
+  #winter { position: absolute; top: 0; left: 0; right: 0; bottom: 0; contain: none; }
+  #winter canvas, #winter .moon { position: fixed; }
+  #winter svg.stars { position: fixed; height: 100%; }
+  #winter svg.land { height: 250px; min-height: 0; }
+  body.winter #foot { color: #9fb2d6; padding: 6px 22px 262px; }
+  body.winter .hero { padding-top: 8px; padding-bottom: 18px; min-height: 0; }
+  body.winter .hero h1 { font-size: 27px; }
+  body.winter .feat { padding: 12px 14px; }
+  body.winter .signbox { padding: 18px; }
+  #winter .moon { right: 9%; top: 9%; width: 40px; height: 40px; }
+}
+@media (max-width: 760px) {
+  body.winter .hero > div:first-child { display: contents; }
+  body.winter .hero .eyebrow { order: 1; } body.winter .hero h1 { order: 2; margin: 0; } body.winter .hero .sub { order: 3; }
+  body.winter .hero .signbox { order: 4; margin-top: 6px; } body.winter .hero .feat { order: 5; margin-top: 12px; }
+}
 </style>
 </head>
 <body>
@@ -517,6 +573,7 @@ const themeIcon = () => ic(theme() === 'dark' ? 'sun' : 'moon');
 // ====================== shell ======================
 const TABS = [['home', 'Home', 'home'], ['daily', 'Daily 5', 'flame'], ['practice', 'Practice', 'target'], ['mistakes', 'Mistakes', 'book'], ['leaders', 'Leaders', 'trophy']];
 function shell() {
+  winterOff();
   document.body.classList.remove('exam');
   document.body.classList.add('withnav');
   const av = `<div class="avatar">${esc((ME && ME.name || '?').slice(0, 1).toUpperCase())}</div>`;
@@ -558,9 +615,153 @@ function go(v, arg) {
 window.addEventListener('popstate', () => { if (!ME || EXAM) return; const [v, a] = location.hash.slice(1).split('/'); if (v && v !== VIEW) go(v, a); else if (!v) go('home'); });
 
 // ====================== sign in ======================
+// ====================== sign-in: winter scene ======================
+// Everything is drawn as vectors (SVG) or on a canvas sized to the screen's pixel density, so it stays sharp on any display.
+function pineSvg(x, y, h, c) {
+  const w = h * 0.62, tiers = 3; let s = `<rect x="${x - h * 0.045}" y="${y - h * 0.12}" width="${h * 0.09}" height="${h * 0.14}" fill="${c.trunk}"/>`;
+  for (let i = 0; i < tiers; i++) {
+    const tb = y - h * 0.1 - i * h * 0.26, th = h * (0.46 - i * 0.04), tw = w * (1 - i * 0.24);
+    const L = x - tw / 2, R = x + tw / 2, T = tb - th;
+    s += `<path d="M${L} ${tb} L${x} ${T} L${R} ${tb} Q${x} ${tb + h * 0.05} ${L} ${tb}Z" fill="${c.leaf}"/>`;
+    // snow resting on the tier
+    const sy = T + th * 0.52, sl = x - tw * 0.27, sr = x + tw * 0.27, d = h * 0.03;
+    s += `<path d="M${x} ${T} L${sr} ${sy} Q${x + tw * 0.18} ${sy + d * 1.4} ${x + tw * 0.1} ${sy - d * 0.2} Q${x + tw * 0.02} ${sy + d * 1.6} ${x - tw * 0.08} ${sy} Q${x - tw * 0.17} ${sy + d * 1.5} ${sl} ${sy}Z" fill="${c.snow}"/>`;
+    s += `<path d="M${R - tw * 0.08} ${tb - th * 0.06} Q${R - tw * 0.02} ${tb} ${R} ${tb} L${R - tw * 0.2} ${tb + h * 0.012} Z" fill="${c.snow}" opacity=".85"/>`;
+  }
+  return s;
+}
+function winterSceneHtml() {
+  const stars = Array.from({ length: 70 }, (_, i) => {
+    const x = (i * 37.7 + 13) % 100, y = (i * 53.3 + 7) % 92, r = (i % 7 === 0) ? 1.4 : (i % 3 === 0 ? 1 : 0.7);
+    return `<circle class="${i % 4 === 0 ? 'tw' : ''}" cx="${x.toFixed(2)}%" cy="${y.toFixed(2)}%" r="${r}" opacity="${(0.35 + (i % 5) * 0.12).toFixed(2)}"/>`;
+  }).join('');
+  const far = { leaf: '#2a4d8c', trunk: '#223f73', snow: '#c9d8f0' }, mid = { leaf: '#163a74', trunk: '#3b2f2a', snow: '#eef4fd' }, near = { leaf: '#0e2a5e', trunk: '#4a3528', snow: '#ffffff' };
+  let farTrees = '', midTrees = '', nearTrees = '';
+  for (const [x, h] of [[-700, 60], [-560, 48], [40, 58], [90, 44], [520, 54], [610, 46], [1040, 50], [1500, 56], [1560, 44], [2050, 58], [2180, 46]]) farTrees += pineSvg(x, 372 + (x % 7), h, far);
+  for (const [x, h] of [[-420, 96], [-330, 78], [150, 110], [235, 86], [300, 70], [905, 84], [1000, 104], [1700, 92], [1790, 74]]) midTrees += pineSvg(x, 418, h, mid);
+  for (const [x, h] of [[-90, 150], [30, 118], [1160, 128], [1250, 152], [1950, 140]]) nearTrees += pineSvg(x, 476, h, near);
+  const snowman = `<g transform="translate(1420 0)">
+    <ellipse cx="0" cy="478" rx="78" ry="12" fill="#c7d6ee" opacity=".7"/>
+    <circle cx="0" cy="430" r="54" fill="url(#ball)"/><circle cx="0" cy="356" r="40" fill="url(#ball)"/><circle cx="0" cy="298" r="30" fill="url(#ball)"/>
+    <g class="arm-wave"><path d="M34 344 L86 296 M66 314 L74 296 M74 306 L92 302" stroke="#5a4030" stroke-width="5" stroke-linecap="round" fill="none"/></g>
+    <path d="M-34 350 L-80 318" stroke="#5a4030" stroke-width="5" stroke-linecap="round"/>
+    <path d="M-80 318 L-80 236" stroke="#6b4c37" stroke-width="3.5" stroke-linecap="round"/>
+    <rect x="-80" y="236" width="58" height="36" rx="4" fill="#14306e"/><rect x="-80" y="268" width="58" height="4" fill="#f5b400"/>
+    <text x="-51" y="261" text-anchor="middle" font-family="-apple-system, Segoe UI, Roboto, Arial, sans-serif" font-weight="800" font-size="19" fill="#fff">800</text>
+    <path d="M-26 284 Q0 260 26 284 Q30 262 18 252 Q0 238 -18 252 Q-30 262 -26 284Z" fill="#14306e"/>
+    <rect x="-28" y="276" width="56" height="9" rx="4.5" fill="#f5b400"/>
+    <circle cx="0" cy="244" r="8.5" fill="#ffffff"/><circle cx="-2" cy="242" r="3" fill="#eef3fb"/>
+    <circle cx="-10" cy="295" r="3.4" fill="#16213a"/><circle cx="10" cy="295" r="3.4" fill="#16213a"/><circle cx="-9" cy="294" r="1" fill="#fff"/><circle cx="11" cy="294" r="1" fill="#fff"/>
+    <path d="M0 302 L22 307 L0 309Z" fill="#f08a24"/>
+    <path d="M-11 314 Q0 321 11 314" stroke="#16213a" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+    <circle cx="-17" cy="307" r="4.5" fill="#f6b8c4" opacity=".55"/><circle cx="17" cy="307" r="4.5" fill="#f6b8c4" opacity=".55"/>
+    <path d="M-30 324 Q0 338 30 324 L31 335 Q0 349 -31 335Z" fill="#14306e"/>
+    <path d="M-25 330 L-24 341 M-12 334 L-11 345 M1 335 L1 346 M14 334 L13 345" stroke="#f5b400" stroke-width="3"/>
+    <g class="scarf-tail"><path d="M14 338 L30 392 L13 396 L2 342Z" fill="#14306e"/><path d="M17 352 L28 350 M21 366 L31 364 M25 380 L33 378" stroke="#f5b400" stroke-width="3"/></g>
+    <circle cx="0" cy="362" r="4" fill="#14306e"/><circle cx="0" cy="380" r="4" fill="#14306e"/><circle cx="0" cy="420" r="4.5" fill="#14306e"/>
+  </g>`;
+  return `<div id="winter" aria-hidden="true"><div class="sky"></div><svg class="stars">${stars}</svg><div class="moon"></div>
+    <canvas id="snowback"></canvas>
+    <svg class="land" viewBox="0 160 1600 360" preserveAspectRatio="xMidYMax slice" overflow="visible">
+      <defs>
+        <linearGradient id="hillA" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b8cbea"/><stop offset="1" stop-color="#9fb6de"/></linearGradient>
+        <linearGradient id="hillB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e4ecf9"/><stop offset="1" stop-color="#ccdaf0"/></linearGradient>
+        <linearGradient id="hillC" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#e3ebf7"/></linearGradient>
+        <radialGradient id="ball" cx=".38" cy=".32" r=".75"><stop offset="0" stop-color="#ffffff"/><stop offset=".65" stop-color="#f1f5fc"/><stop offset="1" stop-color="#cfdcf1"/></radialGradient>
+      </defs>
+      <path d="M-1400 340 L-1220 262 L-1080 318 L-900 250 L-760 312 L-600 258 L-420 320 L-260 262 L-110 316 L40 270 L170 310 L330 246 L470 306 L600 262 L730 316 L860 254 L1010 312 L1130 246 L1270 300 L1400 258 L1540 316 L1680 262 L1820 312 L1980 250 L2140 316 L2300 262 L2460 320 L2640 260 L3000 330 L3000 560 L-1400 560Z" fill="#34599c" opacity=".85"/>
+      <path d="M314 257 L330 246 L347 258 L340 256 L335 261 L329 255 L322 261Z M844 265 L860 254 L877 266 L870 264 L865 269 L859 263 L852 269Z M1115 256 L1130 246 L1146 257 L1139 255 L1134 260 L1129 254 L1122 260Z M1964 261 L1980 250 L1997 262 L1990 260 L1985 265 L1979 259 L1972 265Z M-916 261 L-900 250 L-883 262 L-890 260 L-895 265 L-901 259 L-908 265Z" fill="#e3ebf8" opacity=".9"/>
+      <path d="M-1400 376 C-1100 340 -800 360 -500 372 S0 338 300 356 S800 344 1100 360 S1500 340 1800 352 S2400 340 3000 360 L3000 560 L-1400 560Z" fill="url(#hillA)"/>
+      <g>${farTrees}</g>
+      <path d="M-1400 420 C-1000 392 -700 398 -400 412 S100 386 420 402 S900 398 1150 410 S1600 386 1900 400 S2500 392 3000 404 L3000 560 L-1400 560Z" fill="url(#hillB)"/>
+      <g>${midTrees}</g>
+      <path d="M-1400 470 C-1000 446 -600 454 -200 466 S400 440 800 456 S1300 444 1600 452 S2300 440 3000 458 L3000 560 L-1400 560Z" fill="url(#hillC)"/>
+      <g>${nearTrees}</g>
+      ${snowman}
+    </svg>
+    <canvas id="snowfront"></canvas></div>`;
+}
+const SNOW = { id: 0 };
+function snowSprite(r, dpr, soft, crystal) {
+  const S = Math.ceil((r * 2 + 4) * dpr), c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d'), m = S / 2;
+  if (crystal) {
+    g.strokeStyle = 'rgba(255,255,255,.95)'; g.lineCap = 'round'; g.lineWidth = Math.max(1, r * 0.16 * dpr); g.translate(m, m);
+    for (let k = 0; k < 6; k++) { g.rotate(Math.PI / 3); const L = r * dpr; g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -L); g.moveTo(0, -L * 0.55); g.lineTo(-L * 0.25, -L * 0.75); g.moveTo(0, -L * 0.55); g.lineTo(L * 0.25, -L * 0.75); g.stroke(); }
+    return c;
+  }
+  const grd = g.createRadialGradient(m, m, 0, m, m, r * dpr);
+  grd.addColorStop(0, 'rgba(255,255,255,1)'); grd.addColorStop(soft, 'rgba(255,255,255,.92)'); grd.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = grd; g.beginPath(); g.arc(m, m, r * dpr, 0, Math.PI * 2); g.fill(); return c;
+}
+function startSnow() {
+  const back = document.getElementById('snowback'), front = document.getElementById('snowfront'), land = document.querySelector('#winter svg.land');
+  if (!back || !front) return;
+  const run = ++SNOW.id;
+  const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let W = 0, H = 0, dpr = 1, flakes = [], sprites = [], last = 0;
+  const LAYERS = [ // far, middle, near: size, fall speed (px/s), sway, opacity
+    { r: [0.7, 1.5], v: [16, 30], sway: 6, a: [0.45, 0.75], soft: 0.35 },
+    { r: [1.5, 2.6], v: [30, 52], sway: 12, a: [0.7, 0.95], soft: 0.45 },
+    { r: [2.8, 4.6], v: [55, 90], sway: 20, a: [0.85, 1], soft: 0.3 }];
+  const rnd = (a) => a[0] + Math.random() * (a[1] - a[0]);
+  function makeFlake(f, top) {
+    const z = Math.random(), L = z < 0.58 ? 0 : z < 0.9 ? 1 : 2, P = LAYERS[L];
+    f.L = L; f.r = rnd(P.r); f.v = rnd(P.v); f.sw = P.sway * (0.5 + Math.random()); f.ph = Math.random() * 6.28; f.fr = 0.4 + Math.random() * 0.9;
+    f.a = rnd(P.a); f.x = Math.random() * (W + 80) - 40; f.y = top ? -10 - Math.random() * 40 : Math.random() * H;
+    f.cr = L === 2 && Math.random() < 0.28; f.rot = Math.random() * 6.28; f.rv = (Math.random() - 0.5) * 1.2;
+    return f;
+  }
+  function fitLand() {
+    if (!land) return; const lh = land.getBoundingClientRect().height || 1, asp = W / lh;
+    land.setAttribute('preserveAspectRatio', asp > 1600 / 360 ? 'xMidYMax meet' : W < 760 ? 'xMaxYMax slice' : 'xMidYMax slice');
+  }
+  function resize() {
+    dpr = Math.min(window.devicePixelRatio || 1, 3); W = window.innerWidth; H = window.innerHeight;
+    for (const c of [back, front]) { c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); c.style.width = W + 'px'; c.style.height = H + 'px'; c.getContext('2d').setTransform(1, 0, 0, 1, 0, 0); }
+    sprites = LAYERS.map((P, i) => [snowSprite(P.r[1], dpr, P.soft), i === 2 ? snowSprite(P.r[1] * 1.1, dpr, 0, true) : null]);
+    const n = Math.round(Math.min(320, Math.max(90, (W * H) / 5200)) * (reduce ? 0.5 : 1));
+    while (flakes.length < n) flakes.push(makeFlake({}, false)); flakes.length = n;
+    fitLand(); draw(0);
+  }
+  function draw(dt) {
+    const t = performance.now() / 1000, wind = Math.sin(t * 0.13) * 14 + Math.sin(t * 0.041) * 8;
+    const gb = back.getContext('2d'), gf = front.getContext('2d');
+    gb.clearRect(0, 0, back.width, back.height); gf.clearRect(0, 0, front.width, front.height);
+    for (const f of flakes) {
+      if (dt) {
+        f.y += f.v * dt; f.x += (wind * (0.4 + f.L * 0.35) + Math.cos(t * f.fr + f.ph) * f.sw) * dt; f.rot += f.rv * dt;
+        if (f.y > H + 12) makeFlake(f, true); if (f.x > W + 40) f.x = -40; else if (f.x < -40) f.x = W + 40;
+      }
+      const g = f.L === 2 ? gf : gb, sp = sprites[f.L][f.cr ? 1 : 0], P = LAYERS[f.L];
+      const scale = f.r / (f.cr ? P.r[1] * 1.1 : P.r[1]), s = sp.width * scale, x = f.x * dpr, y = f.y * dpr;
+      g.globalAlpha = f.a;
+      if (f.cr) { g.save(); g.translate(x, y); g.rotate(f.rot); g.drawImage(sp, -s / 2, -s / 2, s, s); g.restore(); }
+      else g.drawImage(sp, x - s / 2, y - s / 2, s, s);
+    }
+    gb.globalAlpha = gf.globalAlpha = 1;
+  }
+  function frame(now) {
+    if (run !== SNOW.id) return;
+    if (!document.getElementById('winter')) { stop(); return; }
+    const dt = last ? Math.min(0.05, (now - last) / 1000) : 0; last = now;
+    draw(dt); requestAnimationFrame(frame);
+  }
+  function onResize() { if (run !== SNOW.id || !document.getElementById('winter')) return stop(); resize(); }
+  function stop() { window.removeEventListener('resize', onResize); }
+  window.addEventListener('resize', onResize);
+  resize();
+  if (!reduce) requestAnimationFrame(frame);
+}
+function winterOn() {
+  if (!document.getElementById('winter')) document.body.insertAdjacentHTML('afterbegin', winterSceneHtml());
+  document.body.classList.add('winter');
+  try { startSnow(); } catch (e) { /* the scene still shows without falling snow */ }
+}
+function winterOff() { const w = document.getElementById('winter'); if (w) w.remove(); document.body.classList.remove('winter'); SNOW.id++; }
 function showSignIn() {
   AUTH_MODE = 'in';
   document.body.classList.remove('exam', 'withnav');
+  winterOn();
   $('#mobnav').innerHTML = '';
   $('#top').innerHTML = `<header class="topbar"><div class="wrap"><a class="logo"><span class="mark"><span>SAT</span></span>SAT math mock</a><div class="spacer"></div>
     <button class="iconbtn themebtn" aria-label="Switch dark mode" onclick="toggleTheme()">${themeIcon()}</button></div></header>`;
@@ -577,6 +778,7 @@ function showSignIn() {
       <ul class="feat">${feat.map(([i, t, d]) => `<li><span class="ic-box">${ic(i)}</span><span><b>${t}</b>${d}</span></li>`).join('')}</ul>
     </div>
     <div class="card signbox" id="signbox">
+      <h2 class="authtitle" id="authtitle">Welcome back</h2>
       <div class="seg"><button id="tabin" class="on" onclick="authTab('in')">Sign in</button><button id="tabup" onclick="authTab('up')">Create account</button></div>
       <form id="authform" onsubmit="event.preventDefault();doAuth()" style="display:grid;gap:12px">
         <label id="namerow" class="hidden"><span class="lbl">Your name</span><input type="text" id="aname" maxlength="40" autocomplete="name" style="width:100%"></label>
@@ -595,6 +797,7 @@ function authTab(m) {
   $('#tabin').classList.toggle('on', m === 'in'); $('#tabup').classList.toggle('on', m === 'up');
   $('#namerow').classList.toggle('hidden', m !== 'up');
   $('#authgo').textContent = m === 'up' ? 'Create account' : 'Sign in';
+  $('#authtitle').textContent = m === 'up' ? 'Create your free account' : 'Welcome back';
   $('#apass').setAttribute('autocomplete', m === 'up' ? 'new-password' : 'current-password');
   $('#authhint').innerHTML = m === 'up' ? 'Usernames use letters, numbers, dots or underscores. Use at least 6 characters for the password, and remember it, because it can\'t be recovered.' : 'New here? Choose <b>Create account</b>. It takes a few seconds and saves your scores and mistakes. You stay signed in on this device.';
   (m === 'up' ? $('#aname') : $('#auser')).focus();
@@ -1041,7 +1244,7 @@ document.addEventListener('visibilitychange', () => {
 });
 window.addEventListener('pagehide', () => { if (EXAM && $('#tm')) { clockStop(); persist(); syncExam(true); } });
 function moduleIntro() {
-  document.body.classList.add('exam');
+  winterOff(); document.body.classList.add('exam');
   $('#top').innerHTML = ''; $('#mobnav').innerHTML = '';
   $('#app').innerHTML = `<div class="wrap" style="max-width:640px;padding-top:40px"><div class="card" style="text-align:center;padding:30px">
     <div style="color:var(--good)">${ic('check', 'lg')}</div><h1>Module 1 is done</h1>
@@ -1054,7 +1257,7 @@ function persist() {
 }
 let TICK = null;
 function drawExam() {
-  document.body.classList.add('exam'); document.body.classList.remove('withnav');
+  winterOff(); document.body.classList.add('exam'); document.body.classList.remove('withnav');
   $('#top').innerHTML = ''; $('#mobnav').innerHTML = '';
   $('#app').innerHTML = `
   <div class="exam-top"><div class="in">

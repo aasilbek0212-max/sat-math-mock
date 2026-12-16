@@ -8,6 +8,7 @@ Free digital SAT Math mock exams for students.
 - Built-in Desmos calculator, reference sheet, mark for review, answer crossing-out, question navigator.
 - Study tools: practice by topic, level or weak area; mistake notebook; formulas and strategies; score history.
 - Students create an account with a username and password (hashed with scrypt). Light and dark mode.
+- Animated winter sign-in screen: falling snow in three depth layers, night sky, snowy hills and a snowman, all drawn as vectors so it stays sharp on any screen. It is light on the battery, stops on every other page and stays still for anyone who turns on reduced motion.
 - Stays signed in for 180 days, and an unfinished mock continues at the same question. The timer pauses while the student is away.
 - Each student sets a target score and SAT date: the home page shows days left, progress toward the target, a plan for today and a new encouraging note on every visit.
 - Upcoming official SAT dates (the same worldwide, Uzbekistan included) with registration deadlines.
@@ -24,6 +25,8 @@ Telegram bot: make a bot with @BotFather and set `TELEGRAM_BOT_TOKEN` on Render.
 
 Desmos: set `DESMOS_KEY` to your own Desmos API key (from desmos.com/my-api). Without it the app uses Desmos's public demo key, which Desmos is retiring.
 
-Owner stats: set `ADMIN_KEY` on Render, then open `/admin` and type that key. It shows sign-ups, active students, mocks and the newest students (never passwords).
+Owner stats: set `ADMIN_KEY` on Render, then open `/admin` and type that key. It shows sign-ups, active students, mocks and the newest students (never passwords). It stays signed in on that device until you press Lock, refreshes itself every 30 seconds (with a pause switch) and can be added to a phone's home screen as "SAT stats".
+
+Owner stats in Telegram: send /myid to the bot, put that number in `ADMIN_TG_IDS` on Render (several IDs = comma-separated), and /stats in the bot shows the same numbers with a Refresh button. Everyone else gets "only for the app owner".
 
 Not affiliated with College Board. SAT is a trademark of College Board.
