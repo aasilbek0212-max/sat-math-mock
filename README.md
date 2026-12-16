@@ -17,6 +17,7 @@ Free digital SAT Math mock exams for students.
 - Daily 5: five quick questions a day (one per content area plus one from the weakest topic), with a day streak.
 - Weekly leaderboard: each student's best full mock of the week, by username only. Anyone can hide themselves.
 - Score card: after a mock, a picture with the score and target to share on Telegram or anywhere.
+- Practice certificate: a full mock scored 500 or more earns a certificate picture (Achievement 500+, Distinction 600+, High Distinction 700+) in Instagram story and post sizes, with one-tap sharing on phones. Each has a code that anyone can check at `/verify`. It says plainly that it is a practice certificate, not an official College Board score.
 - Telegram bot (optional): students connect their account, then get a question and their exam countdown each evening after 6 PM Tashkent time, and can ask for a question any time.
 
 Run it: `node server.js` (Node 20 or newer, no packages to install). Set `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` to keep accounts and scores; without them data goes to a local file.

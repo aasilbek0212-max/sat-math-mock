@@ -147,6 +147,17 @@ init().then(() => server.listen(0, async () => {
   assert(cbAns.some((a) => a.callback_query_id === 'r1' && a.text === 'Updated'), 'refresh says updated');
   const ne = edits.length; await hook({ callback_query: { id: 'r2', data: 'stats:r', from: { id: 77 }, message: { message_id: 41, chat: { id: 77 } } } }); await new Promise((x) => setTimeout(x, 100));
   assert(edits.length === ne, 'refresh ignored for others');
+  // --- practice certificate (500 or more) ---
+  { const hA = (await A('/api/history')).body.history, top = hA.find((h) => h.score >= 500), low = (await B('/api/history')).body.history[0];
+    const ra = (await A('/api/mock/' + top.id + '/result')).body; assert(ra.cert && /^[A-Z2-9]{4}-[A-Z2-9]{4}$/.test(ra.cert.code) && ra.cert.name === 'Ali', 'certificate for 500+ ' + JSON.stringify(ra.cert));
+    const ra2 = (await A('/api/mock/' + top.id + '/result')).body; assert(ra2.cert.code === ra.cert.code, 'same code every time');
+    const rb = (await B('/api/mock/' + low.id + '/result')).body; assert(rb.score < 500 && !rb.cert, 'no certificate under 500');
+    let v = await realFetch(base + '/verify/' + ra.cert.code); let t = await v.text(); assert(v.status === 200 && t.includes('Valid certificate') && t.includes('Ali') && t.includes('>' + ra.score + '<') && t.includes('not an official College Board'), 'verify page shows it');
+    v = await realFetch(base + '/verify?code=' + ra.cert.code.replace('-', '').toLowerCase()); t = await v.text(); assert(t.includes('Valid certificate'), 'verify by form, any case');
+    v = await realFetch(base + '/verify/ABCD-EFGH'); t = await v.text(); assert(t.includes('Not found') && !t.includes('Valid certificate'), 'unknown code');
+    v = await realFetch(base + '/verify/%3Cscript%3E'); t = await v.text(); assert(!t.includes('<script>'), 'no html injection on verify');
+    v = await realFetch(base + '/verify'); t = await v.text(); assert(t.includes('Check a certificate'), 'empty verify page');
+    console.log('certificate', ra.cert.code, 'for', ra.score); }
   // owner stats still fine
   process.env.ADMIN_KEY = 'k'; r = await A('/api/admin/stats?fresh=1', { key: 'k' }); assert(r.body.students === 3 && r.body.daily1 === 0 && r.body.mocksFinished === 7, 'admin stats ' + JSON.stringify([r.body.students, r.body.daily1, r.body.mocksFinished]));
   console.log('V5 TESTS PASSED');

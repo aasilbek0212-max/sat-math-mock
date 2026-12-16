@@ -423,6 +423,13 @@ body.winter .signbox h2.authtitle { font-size: 22px; margin: 2px 0 14px; color: 
   body.winter .hero .eyebrow { order: 1; } body.winter .hero h1 { order: 2; margin: 0; } body.winter .hero .sub { order: 3; }
   body.winter .hero .signbox { order: 4; margin-top: 6px; } body.winter .hero .feat { order: 5; margin-top: 12px; }
 }
+.certbtn { background: #c9a227; color: #14213d; border-color: #c9a227; font-weight: 700; }
+.certbtn:hover { background: #b89220; border-color: #b89220; }
+.certseg { display: flex; background: var(--surface2); border-radius: 10px; padding: 4px; margin-bottom: 12px; }
+.certseg button { flex: 1; border: 0; background: none; padding: 8px; border-radius: 8px; font-weight: 600; color: var(--ink2); }
+.certseg button.on { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px rgba(16,24,40,.15); }
+.certimg { display: block; margin: 0 auto 14px; border-radius: 10px; border: 1px solid var(--line); width: 100%; }
+.certimg.story { max-width: 230px; } .certimg.post { max-width: 300px; }
 </style>
 </head>
 <body>
@@ -505,6 +512,7 @@ const ICONS = {
   key: '<circle cx="8" cy="15" r="4"/><path d="M11 12l8.5-8.5M16 7l3 3"/>',
   logout: '<path d="M14 4h5v16h-5"/><path d="M10 8l-4 4 4 4M6 12h10"/>',
   download: '<path d="M12 4v11M7.5 10.5L12 15l4.5-4.5"/><path d="M5 20h14"/>',
+  award: '<circle cx="12" cy="9" r="6"/><path d="M8.5 14l-1.5 7 5-3 5 3-1.5-7"/>',
   calendar: '<rect x="4" y="5" width="16" height="16" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>',
   clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
   check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
@@ -1123,6 +1131,102 @@ async function shareScore() {
   }, 'image/png');
 }
 
+// ====================== practice certificate (a full mock scored 500 or more) ======================
+function certBand(s) { return s >= 700 ? 'High Distinction' : s >= 600 ? 'Distinction' : 'Achievement'; }
+function spaced(c, text, x, y, gap) { // centered text with letter spacing
+  const chars = [...text]; const ws = chars.map((ch) => c.measureText(ch).width);
+  const total = ws.reduce((a, b) => a + b, 0) + gap * (chars.length - 1);
+  let cx = x - total / 2; const al = c.textAlign; c.textAlign = 'left';
+  chars.forEach((ch, i) => { c.fillText(ch, cx, y); cx += ws[i] + gap; }); c.textAlign = al;
+}
+function fitFont(c, text, weight, size, family, maxW) { let s = size; do { c.font = `${weight} ${s}px ${family}`; if (c.measureText(text).width <= maxW) break; s -= 1; } while (s > 14); return s; }
+function drawCertificate(r, fmt, siteHost) {
+  const story = fmt !== 'post', W = 1080, H = story ? 1920 : 1350, k = story ? 1 : 0.8;
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d');
+  const SANS = '-apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif', SERIF = 'Georgia, "Times New Roman", "Noto Serif", serif';
+  const NAVY = '#14306e', GOLD = '#c9a227', GOLD2 = '#e0b93a', INK = '#1c2a4a', MUTED = '#5b6b88';
+  const cert = r.cert, band = certBand(r.score), host = siteHost || location.host;
+  const date = new Date(r.done).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+  // night sky with snow
+  const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#081634'); g.addColorStop(0.55, '#0f2860'); g.addColorStop(1, '#1d4590'); c.fillStyle = g; c.fillRect(0, 0, W, H);
+  let seed = 0; for (const ch of cert.code) seed = (seed * 31 + ch.charCodeAt(0)) >>> 0;
+  const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
+  for (let i = 0; i < (story ? 170 : 120); i++) { const x = rnd() * W, y = rnd() * H, rr = 1 + rnd() * 3.2; c.globalAlpha = 0.25 + rnd() * 0.55; c.beginPath(); c.arc(x, y, rr, 0, Math.PI * 2); c.fillStyle = '#fff'; c.fill(); }
+  c.globalAlpha = 1;
+  // snowy ground at the bottom
+  c.fillStyle = 'rgba(255,255,255,0.10)'; c.beginPath(); c.moveTo(0, H - 120 * k); c.quadraticCurveTo(W * 0.3, H - 210 * k, W * 0.62, H - 140 * k); c.quadraticCurveTo(W * 0.85, H - 95 * k, W, H - 150 * k); c.lineTo(W, H); c.lineTo(0, H); c.fill();
+  // brand row
+  const top = story ? 110 : 54;
+  roundRect(c, W / 2 - 230, top, 64, 64, 12); c.fillStyle = '#fff'; c.fill();
+  c.fillStyle = NAVY; c.font = `800 24px ${SANS}`; c.textAlign = 'center'; c.fillText('SAT', W / 2 - 198, top + 40); c.fillStyle = GOLD2; c.fillRect(W / 2 - 216, top + 48, 36, 4);
+  c.textAlign = 'left'; c.fillStyle = '#fff'; c.font = `700 38px ${SANS}`; c.fillText('SAT math mock', W / 2 - 148, top + 46);
+  // the certificate sheet
+  const px = 64, py = story ? 250 : 150, pw = W - 128, ph = story ? 1330 : 1020;
+  c.save(); c.shadowColor = 'rgba(0,0,0,0.45)'; c.shadowBlur = 50; c.shadowOffsetY = 18; roundRect(c, px, py, pw, ph, 22); c.fillStyle = '#fffdf6'; c.fill(); c.restore();
+  const pg = c.createLinearGradient(0, py, 0, py + ph); pg.addColorStop(0, 'rgba(201,162,39,0.07)'); pg.addColorStop(0.5, 'rgba(201,162,39,0)'); pg.addColorStop(1, 'rgba(20,48,110,0.06)'); roundRect(c, px, py, pw, ph, 22); c.fillStyle = pg; c.fill();
+  c.strokeStyle = GOLD; c.lineWidth = 5; roundRect(c, px + 22, py + 22, pw - 44, ph - 44, 12); c.stroke();
+  c.lineWidth = 1.5; roundRect(c, px + 34, py + 34, pw - 68, ph - 68, 8); c.stroke();
+  // corner flourishes
+  c.fillStyle = GOLD; for (const [cx, cy] of [[px + 34, py + 34], [px + pw - 34, py + 34], [px + 34, py + ph - 34], [px + pw - 34, py + ph - 34]]) { c.save(); c.translate(cx, cy); c.rotate(Math.PI / 4); c.fillRect(-9, -9, 18, 18); c.restore(); }
+  // text, laid out top to bottom
+  const cx = W / 2; let y = py + (story ? 150 : 112);
+  c.textAlign = 'center'; c.fillStyle = NAVY; c.font = `700 ${Math.round(88 * k)}px ${SERIF}`; spaced(c, 'CERTIFICATE', cx, y, 10 * k);
+  y += 62 * k; c.fillStyle = GOLD; c.font = `700 ${Math.round(30 * k)}px ${SANS}`; spaced(c, ('OF ' + band).toUpperCase(), cx, y, 7 * k);
+  y += 46 * k; c.strokeStyle = GOLD; c.lineWidth = 2; c.beginPath(); c.moveTo(cx - 170, y); c.lineTo(cx - 20, y); c.moveTo(cx + 20, y); c.lineTo(cx + 170, y); c.stroke();
+  c.save(); c.translate(cx, y); c.rotate(Math.PI / 4); c.fillStyle = GOLD; c.fillRect(-7, -7, 14, 14); c.restore();
+  y += (story ? 96 : 70); c.fillStyle = MUTED; c.font = `italic 400 ${Math.round(36 * k)}px ${SERIF}`; c.fillText('This certifies that', cx, y);
+  y += (story ? 108 : 84); c.fillStyle = INK; const ns = fitFont(c, cert.name, 700, Math.round(84 * k), SERIF, pw - 180); c.fillText(cert.name, cx, y);
+  y += 28 * k; c.strokeStyle = 'rgba(201,162,39,0.8)'; c.lineWidth = 2; c.beginPath(); c.moveTo(cx - 300, y); c.lineTo(cx + 300, y); c.stroke();
+  y += (story ? 72 : 56); c.fillStyle = MUTED; c.font = `400 ${Math.round(32 * k)}px ${SANS}`; c.fillText('scored', cx, y);
+  y += (story ? 190 : 150); c.fillStyle = NAVY; c.font = `800 ${Math.round(200 * k)}px ${SANS}`; const sw = c.measureText(String(r.score)).width;
+  c.font = `600 ${Math.round(54 * k)}px ${SANS}`; const ow = c.measureText(' / 800').width;
+  c.textAlign = 'left'; c.font = `800 ${Math.round(200 * k)}px ${SANS}`; c.fillText(String(r.score), cx - (sw + ow) / 2, y);
+  c.fillStyle = MUTED; c.font = `600 ${Math.round(54 * k)}px ${SANS}`; c.fillText(' / 800', cx - (sw + ow) / 2 + sw, y); c.textAlign = 'center';
+  y += (story ? 80 : 62); c.fillStyle = INK; c.font = `500 ${Math.round(34 * k)}px ${SANS}`; c.fillText('on a full-length digital SAT Math mock exam', cx, y);
+  y += 46 * k; c.fillStyle = MUTED; c.font = `400 ${Math.round(28 * k)}px ${SANS}`; c.fillText(`${r.correct} of ${r.total} questions correct · two adaptive modules`, cx, y);
+  // seal
+  const sy = py + ph - (story ? 250 : 196), sr = story ? 92 : 74, sx = cx;
+  c.fillStyle = GOLD; c.beginPath(); for (let i = 0; i < 48; i++) { const a = (i / 48) * Math.PI * 2, rr = i % 2 ? sr : sr + 9; c.lineTo(sx + Math.cos(a) * rr, sy + Math.sin(a) * rr); } c.closePath(); c.fill();
+  const sg = c.createRadialGradient(sx - 20, sy - 25, 5, sx, sy, sr); sg.addColorStop(0, '#f3d670'); sg.addColorStop(1, '#c9a227'); c.beginPath(); c.arc(sx, sy, sr - 6, 0, Math.PI * 2); c.fillStyle = sg; c.fill();
+  c.strokeStyle = 'rgba(255,255,255,0.75)'; c.lineWidth = 2; c.beginPath(); c.arc(sx, sy, sr - 16, 0, Math.PI * 2); c.stroke();
+  c.fillStyle = NAVY; c.font = `800 ${Math.round(26 * k)}px ${SANS}`; c.fillText(r.score >= 700 ? '700+' : r.score >= 600 ? '600+' : '500+', sx, sy - 2);
+  c.font = `700 ${Math.round(15 * k)}px ${SANS}`; spaced(c, 'SAT MATH', sx, sy + 24 * k, 3);
+  // date and code either side of the seal
+  const fy = sy - 6; c.fillStyle = MUTED; c.font = `600 ${Math.round(22 * k)}px ${SANS}`;
+  spaced(c, 'DATE', px + 210, fy - 30 * k, 3); spaced(c, 'CERTIFICATE NO.', px + pw - 210, fy - 30 * k, 3);
+  c.fillStyle = INK; c.font = `700 ${Math.round(32 * k)}px ${SANS}`; c.fillText(date, px + 210, fy + 12 * k); c.fillText(cert.code, px + pw - 210, fy + 12 * k);
+  c.strokeStyle = 'rgba(28,42,74,0.25)'; c.lineWidth = 1.5; for (const lx of [px + 210, px + pw - 210]) { c.beginPath(); c.moveTo(lx - 120, fy + 34 * k); c.lineTo(lx + 120, fy + 34 * k); c.stroke(); }
+  { const dis = 'Practice certificate from SAT math mock. Not an official College Board or SAT score.'; c.fillStyle = MUTED; fitFont(c, dis, 400, Math.round(23 * k), SANS, pw - 130); c.fillText(dis, cx, py + ph - (story ? 82 : 66)); }
+  // below the sheet
+  const by = py + ph + (story ? 110 : 70);
+  c.fillStyle = '#fff'; c.font = `700 ${Math.round(40 * k)}px ${SANS}`; c.fillText('Practice free at ' + host, cx, by);
+  c.fillStyle = 'rgba(255,255,255,0.72)'; c.font = `500 ${Math.round(28 * k)}px ${SANS}`; c.fillText('Check this certificate at ' + host + '/verify', cx, by + 50 * k);
+  return cv;
+}
+let CERT_FMT = 'story';
+function shareCertificate(fmt) {
+  const r = RESULT; if (!r || !r.cert) return; if (fmt) CERT_FMT = fmt;
+  const cv = drawCertificate(r, CERT_FMT), url = cv.toDataURL('image/png'), fname = `sat-math-certificate-${r.score}-${CERT_FMT}.png`;
+  const verify = `${location.origin}/verify/${r.cert.code}`;
+  const text = `I scored ${r.score} on a full SAT Math mock and earned a practice certificate. Check it: ${verify}`;
+  const tab = (f, label) => `<button class="${CERT_FMT === f ? 'on' : ''}" onclick="shareCertificate('${f}')">${label}</button>`;
+  modal(`<div class="mh"><h2>Your certificate</h2>${closeBtn()}</div>
+    <div class="seg certseg">${tab('story', 'Story 9:16')}${tab('post', 'Post 4:5')}</div>
+    <img src="${url}" alt="Certificate: ${esc(r.cert.name)}, ${r.score} out of 800" class="certimg ${CERT_FMT}">
+    <div class="grid" style="gap:8px">
+      <button class="btn primary block" id="certnative">${ic('share')}<span class="grow">Share to Instagram, Telegram or other apps</span></button>
+      <a class="btn block" href="${url}" download="${fname}">${ic('download')}<span class="grow">Save the picture</span></a>
+    </div>
+    <p class="muted small" style="margin:10px 0 0">Anyone can check it at <b>${esc(location.host)}/verify</b> with code <b>${esc(r.cert.code)}</b>. For an Instagram story, save the Story picture, then add it from your gallery. It's a practice certificate, not an official College Board score.</p>`);
+  const btn = $('#certnative');
+  cv.toBlob((blob) => {
+    const file = new File([blob], fname, { type: 'image/png' });
+    const can = navigator.canShare && navigator.canShare({ files: [file] });
+    if (!can) { btn.style.display = 'none'; return; }
+    btn.onclick = () => navigator.share({ files: [file], text }).catch(() => {});
+  }, 'image/png');
+}
+
 // ====================== Telegram ======================
 async function connectTelegram() {
   const t = ME.telegram || {};
@@ -1444,7 +1548,9 @@ async function viewResult(id) {
     <div class="row" style="justify-content:space-between"><h1>Your mock results</h1><span class="muted">${fmtDate(r.done)}</span></div>
     <div class="grid g3" style="margin:14px 0">
       <div class="card scorebox"><div class="muted" style="font-weight:700">Estimated SAT Math score</div><div class="big">${r.score}</div><div class="of">out of 800</div>
-        <button class="btn small primary" style="margin-top:12px" onclick="shareScore()">${ic('share', 'sm')} Share my score card</button></div>
+        ${r.cert ? `<button class="btn small certbtn" style="margin-top:12px" onclick="shareCertificate()">${ic('award', 'sm')} Get my certificate</button>` : ''}
+        <button class="btn small ${r.cert ? '' : 'primary'}" style="margin-top:${r.cert ? 8 : 12}px" onclick="shareScore()">${ic('share', 'sm')} Share my score card</button>
+        ${r.cert ? '' : `<div class="small muted" style="margin-top:8px">Score 500 or more on a full mock to earn a practice certificate.</div>`}</div>
       <div class="card"><h3>By content area</h3>${Object.values(r.domains).map((d) => `<div class="domrow"><div><div class="lbl">${esc(d.name)}</div><div class="bar"><i style="width:${pct(d.c, d.n)}%"></i></div></div><div class="small muted" style="text-align:right">${d.c} / ${d.n}</div></div>`).join('')}</div>
       <div class="card"><h3>By difficulty</h3>${['E', 'M', 'H'].map((l) => `<div class="domrow"><div><div class="lbl">${levelChip(l, true)}</div><div class="bar" style="margin-top:6px"><i style="width:${pct(r.levels[l].c, r.levels[l].n)}%"></i></div></div><div class="small muted" style="text-align:right">${r.levels[l].c} / ${r.levels[l].n}</div></div>`).join('')}
         <p class="small muted" style="margin:8px 0 0">${r.correct} of ${r.total} correct. Module 2 was the ${r.route === 'm2hard' ? '<b>harder</b> version, so the top scores were open to you.' : '<b>easier</b> version, which caps the score near 640. Get more of module 1 right to reach the harder module.'}</p></div>

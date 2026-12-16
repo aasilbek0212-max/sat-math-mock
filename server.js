@@ -67,11 +67,11 @@ const readTok = (t) => { const [b, m] = String(t || '').split('.'); if (!b || !m
 
 // simple per-IP limit so nobody floods the server
 const hits = new Map();
-function limited(req, max = 240) {
+function limited(req, max = 240, map = hits) {
   const ip = (req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
-  const now = Date.now(); let h = hits.get(ip);
-  if (!h || now - h.t > 60e3) { h = { t: now, n: 0 }; hits.set(ip, h); }
-  h.n++; if (hits.size > 5000) hits.clear();
+  const now = Date.now(); let h = map.get(ip);
+  if (!h || now - h.t > 60e3) { h = { t: now, n: 0 }; map.set(ip, h); }
+  h.n++; if (map.size > 5000) map.clear();
   return h.n > max;
 }
 
@@ -170,6 +170,48 @@ function resultView(mock) {
   for (const q of all) { dom[q.domain].n++; lev[q.level].n++; if (q.correct) { dom[q.domain].c++; lev[q.level].c++; } }
   return { id: mock.id, created: mock.created, done: mock.done, route: mock.route, score: mock.score,
     correct: all.filter((q) => q.correct).length, total: all.length, domains: dom, levels: lev, modules: [q1, q2] };
+}
+
+// ---------- practice certificates (a full mock scored 500 or more) ----------
+const CERT_MIN = 500;
+const verifyHits = new Map(); // certificate checks per IP, counted apart from the app's own requests
+const B32 = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no 0/O or 1/I, easy to read aloud
+function certCode(mockId) {
+  const h = crypto.createHmac('sha256', SECRET).update('cert:' + mockId).digest();
+  let out = ''; for (let i = 0; i < 8; i++) out += B32[h[i] % 32];
+  return out.slice(0, 4) + '-' + out.slice(4);
+}
+const certKey = (code) => 'cert:' + code;
+async function withCert(u, mock, rv) {
+  if (!mock.done || !(mock.score >= CERT_MIN)) return rv;
+  const code = certCode(mock.id);
+  try {
+    if (!(await store.get(certKey(code)))) await store.set(certKey(code), { n: u.name || u.username || 'Student', u: u.username || '', s: mock.score, d: mock.done });
+  } catch (e) { console.warn('certificate', e.message); }
+  rv.cert = { code, name: u.name || u.username || 'Student', min: CERT_MIN };
+  return rv;
+}
+const escHtml = (t) => String(t).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+function verifyPage(code, cert) {
+  const date = cert ? new Date(cert.d).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'Asia/Tashkent' }) : '';
+  const body = cert
+    ? `<div class="ok">Valid certificate</div><h1>${escHtml(cert.n)}</h1><p class="sc"><b>${cert.s}</b> / 800</p>
+       <p>scored on a full-length digital SAT Math mock exam on <b>${escHtml(date)}</b>${cert.u ? ` (username ${escHtml(cert.u)})` : ''}.</p>
+       <p class="code">Certificate ${escHtml(code)}</p>`
+    : (code ? `<div class="bad">Not found</div><h1>We couldn't find certificate ${escHtml(code)}</h1><p>Check the code on the certificate and try again.</p>`
+      : `<h1>Check a certificate</h1><p>Type the code printed at the bottom of the certificate.</p>`);
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>Certificate check · SAT math mock</title><link rel="icon" href="/icon-192.png">
+<style>body{margin:0;font:16px/1.5 -apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:#0c2152;color:#14213d;min-height:100vh;display:grid;place-items:center;padding:20px;box-sizing:border-box}
+.c{background:#fff;border-radius:16px;max-width:460px;width:100%;padding:28px;box-shadow:0 20px 60px rgba(0,0,0,.35);text-align:center}
+h1{font-size:24px;margin:10px 0 6px}.sc{font-size:22px;margin:4px 0}.sc b{font-size:40px;color:#14306e}.code{color:#5b6b88;font-size:14px;letter-spacing:.06em}
+.ok,.bad{display:inline-block;font-weight:700;font-size:13px;padding:4px 12px;border-radius:99px}.ok{background:#e3f5ea;color:#17703f}.bad{background:#fde8e8;color:#a52a2a}
+form{display:flex;gap:8px;margin-top:16px}input{flex:1;font:inherit;padding:10px 12px;border:1px solid #cfd8e8;border-radius:8px;text-transform:uppercase}
+button,a.b{font:inherit;font-weight:600;background:#14306e;color:#fff;border:0;border-radius:8px;padding:10px 14px;text-decoration:none;cursor:pointer}
+.n{color:#5b6b88;font-size:13px;margin-top:18px}</style></head><body><div class="c">${body}
+<form action="/verify" method="get"><input name="code" placeholder="ABCD-EFGH" maxlength="9" aria-label="Certificate code" value="${cert ? '' : escHtml(code || '')}"><button>Check</button></form>
+<p class="n">A practice certificate from SAT math mock. It is not an official College Board or SAT score.</p>
+<p style="margin:14px 0 0"><a class="b" href="/">Try a free SAT Math mock</a></p></div></body></html>`;
 }
 
 // ---------- what each student has already seen (so questions don't repeat) ----------
@@ -364,6 +406,14 @@ async function handle(req, res) {
     return BOT.handle(upd);
   }
   if (req.method === 'GET' && (p === '/admin' || p === '/admin/')) return send(res, 200, ADMIN_HTML, { 'X-Robots-Tag': 'noindex, nofollow' });
+  if (req.method === 'GET' && (p === '/verify' || p.startsWith('/verify/'))) {
+    const raw = (p.startsWith('/verify/') ? decodeURIComponent(p.slice(8)) : (url.searchParams.get('code') || '')).toUpperCase().replace(/[^A-Z0-9]/g, '');
+    const code = raw.length === 8 ? raw.slice(0, 4) + '-' + raw.slice(4) : '';
+    if (raw && !code) return send(res, 200, verifyPage(raw.slice(0, 12), null), { 'X-Robots-Tag': 'noindex' });
+    if (code && limited(req, 60, verifyHits)) return send(res, 429, '<h1>Too many checks. Please wait a minute.</h1>');
+    const cert = code ? await store.get(certKey(code)) : null;
+    return send(res, 200, verifyPage(code, cert), { 'X-Robots-Tag': 'noindex' });
+  }
   if (!p.startsWith('/api/')) return send(res, 404, '<h1>Not found</h1>');
   if (limited(req)) return fail(res, 429, 'Too many requests. Please wait a minute.');
 
@@ -471,7 +521,7 @@ async function handle(req, res) {
   if (req.method === 'POST' && (m = /^\/api\/mock\/([\w-]+)\/submit$/.exec(p))) {
     const mock = await store.get(mockKey(m[1]));
     if (!mock || mock.uid !== u.uid) return fail(res, 404, 'Mock not found');
-    if (mock.done) return send(res, 200, { finished: true, result: resultView(mock) });
+    if (mock.done) return send(res, 200, { finished: true, result: await withCert(u, mock, resultView(mock)) });
     const body = await readBody(req);
     if (Number(body.stage) !== mock.stage) return fail(res, 409, 'This module was already submitted');
     if (mock.stage === 1) {
@@ -504,7 +554,7 @@ async function handle(req, res) {
     if (u.history.length > MAX_HISTORY) u.history.length = MAX_HISTORY;
     u.active = null; addActivity(u); await saveUser(u);
     try { await lbAdd(u, mock.score, mock.done); } catch (e) { console.warn('leaderboard', e.message); }
-    return send(res, 200, { finished: true, result: rv });
+    return send(res, 200, { finished: true, result: await withCert(u, mock, rv) });
   }
   if (req.method === 'POST' && (m = /^\/api\/mock\/([\w-]+)\/save$/.exec(p))) {
     // saves answers, marks, crossed-out choices, the current question and the time left, so the student can continue on any device
@@ -526,7 +576,7 @@ async function handle(req, res) {
   if (req.method === 'GET' && (m = /^\/api\/mock\/([\w-]+)\/result$/.exec(p))) {
     const mock = await store.get(mockKey(m[1]));
     if (!mock || mock.uid !== u.uid || !mock.done) return fail(res, 404, 'Result not found');
-    return send(res, 200, resultView(mock));
+    return send(res, 200, await withCert(u, mock, resultView(mock)));
   }
   if (p === '/api/history') return send(res, 200, { history: u.history });
 
