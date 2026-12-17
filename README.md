@@ -33,3 +33,23 @@ Owner stats: set `ADMIN_KEY` on Render, then open `/admin` and type that key. It
 Owner stats in Telegram: send /myid to the bot, put that number in `ADMIN_TG_IDS` on Render (several IDs = comma-separated), and /stats in the bot shows the same numbers with a Refresh button. Everyone else gets "only for the app owner".
 
 Not affiliated with College Board. SAT is a trademark of College Board.
+
+## Mock reminders (update 9)
+- When a student leaves a mock unfinished and doesn't come back for an hour, they get one reminder: a phone or browser notification with a badge on the app icon, and a Telegram message if they linked the bot.
+- One reminder per break, at most three per mock. Students turn it on when they leave a mock, or any time from the menu (Mock reminders).
+- iPhone and iPad: works only in the app opened from the home screen, on iOS 16.4 or newer.
+- No setting needed. The app makes its own notification keys and keeps them in Upstash. Optional: REMIND_AFTER_MIN (default 60), VAPID_PUBLIC_KEY / VAPID_PRIVATE_KEY / VAPID_SUBJECT.
+- The server checks every 5 minutes. On Render's free plan the server sleeps after 15 minutes with no visitors, so a reminder can come late, when the app next wakes up.
+
+## Calmer home page and Progress tab (update 10)
+- Home shows only the countdown and target, one Start mock button and a short Today card (Daily 5 and one weak topic).
+- Stats, the plan to test day, focus areas, SAT dates, past mocks and study tools are on the Progress tab.
+- One study streak, counted in Tashkent days on the server, so it matches the Daily 5 streak.
+
+## SAT math mock Pro (update 10)
+- Free: Daily 5, practice, score card and certificates, one full mock a week, and the first step of each solution.
+- Pro: unlimited mocks, every step with the trap and tip, a week-by-week plan to the test date, and the 3 topics worth the most points after each mock.
+- Limits are OFF until you set `PRO_LIMITS=on` on Render. Until then every student gets every Pro feature.
+- Optional: `PRO_PRICE` (text shown on the Pro page, like `49,000 so'm a month`) and `PRO_HOW` (how to pay and get a code).
+- Turn Pro on for a student at /admin: give Pro by username, or make one-time Pro codes that students type on the Pro page.
+- No payment provider is connected yet.

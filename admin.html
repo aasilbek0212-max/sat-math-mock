@@ -52,6 +52,14 @@
   @media (prefers-color-scheme: dark) { .warn { background: #3a1d1a; color: #f2b8b0; } }
   .stat .v.up { animation: pop .6s ease; }
   @keyframes pop { 0% { color: var(--gold); } 100% { color: var(--brand); } }
+  .procard input, .procard select { width: auto; flex: 1; min-width: 120px; }
+  .procard input.sm { flex: 0 0 90px; min-width: 0; }
+  .procard .msg { margin-top: 10px; font-size: 14px; color: var(--good); min-height: 1.2em; }
+  .procard .msg.bad { color: #c0392b; }
+  .pill { display: inline-block; font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 99px; background: var(--bg); border: 1px solid var(--line); }
+  .pill.on { background: #fff4d6; color: #7a5600; border-color: #f0d27a; }
+  button.sec { background: transparent; color: var(--brand); }
+  code.c { font-size: 14px; font-weight: 700; letter-spacing: .5px; }
   @media (max-width: 560px) {
     main { padding: 12px; }
     .card { padding: 12px; }
@@ -79,7 +87,7 @@ const dayName = (d) => new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { 
 let LAST = null, LAST_AT = 0, TIMER = null, TICK = null, BUSY = false, OFFLINE = false;
 const paused = () => localStorage.getItem(PAUSE_STORE) === '1';
 function getKey() { return localStorage.getItem(KEY_STORE) || sessionStorage.getItem(KEY_STORE) || ''; }
-function forget() { sessionStorage.removeItem(KEY_STORE); localStorage.removeItem(KEY_STORE); stopTimers(); LAST = null; showLogin(); }
+function forget() { PRO_NODE = PRO_DATA = null; sessionStorage.removeItem(KEY_STORE); localStorage.removeItem(KEY_STORE); stopTimers(); LAST = null; showLogin(); }
 function stopTimers() { clearInterval(TIMER); clearInterval(TICK); TIMER = TICK = null; }
 function showLogin(msg) {
   stopTimers();
@@ -122,6 +130,63 @@ function liveLine() {
   box.querySelector('.dot').className = 'dot' + (OFFLINE ? ' off' : paused() ? ' paused' : '');
   box.querySelector('.txt').textContent = OFFLINE ? `Can't reach the server right now. Showing numbers from ${agoText}; trying again.` : `Updated ${agoText} (${new Date(LAST_AT).toLocaleTimeString()}). ${next}`;
 }
+// ---------- Pro: built once and kept between refreshes, so what you type is not wiped ----------
+let PRO_NODE = null, PRO_DATA = null;
+async function proCall(body, msgBox) {
+  const key = getKey(); if (!key) return showLogin();
+  try {
+    const r = await fetch('/api/admin/pro', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ key, ...body }), cache: 'no-store' });
+    const d = await r.json();
+    if (r.status === 403) { forget(); return; }
+    if (!r.ok && !d.pro) throw new Error(d.error || 'Something went wrong.');
+    PRO_DATA = d; fillPro();
+    if (msgBox) { msgBox.className = 'msg' + (d.error ? ' bad' : ''); msgBox.textContent = d.error || d.msg || ''; }
+    return d;
+  } catch (e) { if (msgBox) { msgBox.className = 'msg bad'; msgBox.textContent = e.message; } }
+}
+function proCard() {
+  if (PRO_NODE) return PRO_NODE;
+  const uname = el('input', { placeholder: 'Student username', autocomplete: 'off' });
+  const gdays = el('input', { class: 'sm', type: 'number', min: '1', value: '30', title: 'Days of Pro' });
+  const gmsg = el('div', { class: 'msg' });
+  const ccount = el('input', { class: 'sm', type: 'number', min: '1', max: '20', value: '5', title: 'How many codes' });
+  const cdays = el('input', { class: 'sm', type: 'number', min: '1', value: '30', title: 'Days of Pro per code' });
+  const cmsg = el('div', { class: 'msg' });
+  const made = el('div', {});
+  const act = (action) => proCall({ action, username: uname.value.trim().replace(/^@/, ''), days: gdays.value }, gmsg);
+  PRO_NODE = el('div', { class: 'card procard' },
+    el('h2', {}, 'SAT math mock Pro'),
+    el('div', { id: 'prohead', class: 'mute' }, 'Loading…'),
+    el('h3', { style: 'margin:16px 0 4px;font-size:15px' }, 'Give or remove Pro'),
+    el('div', { class: 'row' }, uname, gdays, el('span', { class: 'mute' }, 'days')),
+    el('div', { class: 'row' }, el('button', { onclick: () => act('grant') }, 'Give Pro'), el('button', { class: 'sec', onclick: () => { if (confirm('Remove Pro from @' + uname.value.trim().replace(/^@/, '') + '?')) act('revoke'); } }, 'Remove Pro')),
+    gmsg,
+    el('h3', { style: 'margin:16px 0 4px;font-size:15px' }, 'Make Pro codes'),
+    el('p', { class: 'mute', style: 'margin:0' }, 'Give a code to a student who paid you. They type it on the Pro page in the app, and Pro starts that moment. Each code works once.'),
+    el('div', { class: 'row' }, ccount, el('span', { class: 'mute' }, 'codes, each for'), cdays, el('span', { class: 'mute' }, 'days'),
+      el('button', { onclick: async () => { const d = await proCall({ action: 'codes', count: ccount.value, days: cdays.value }, cmsg); if (d && d.made) made.replaceChildren(el('p', { class: 'mute' }, 'New codes (copy them now):'), el('div', {}, ...d.made.map((c) => el('div', {}, el('code', { class: 'c' }, c))))); } }, 'Make codes')),
+    cmsg, made,
+    el('div', { id: 'prolists' }));
+  proCall({ action: 'list' });
+  return PRO_NODE;
+}
+function fillPro() {
+  const d = PRO_DATA; if (!d || !PRO_NODE) return;
+  const head = PRO_NODE.querySelector('#prohead');
+  head.replaceChildren(el('span', { class: 'pill' + (d.limits ? ' on' : '') }, d.limits ? 'Free limits are ON' : 'Free limits are OFF'), ' ',
+    d.limits ? 'Free students get 1 mock a week; Pro students get everything.' : 'Every student gets every Pro feature for now. Set PRO_LIMITS to on in Render when Pro is on sale.',
+    d.price ? el('div', { style: 'margin-top:6px' }, 'Price shown to students: ' + d.price) : '');
+  const fmt = (t) => new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  const lists = PRO_NODE.querySelector('#prolists');
+  lists.replaceChildren(
+    el('h3', { style: 'margin:16px 0 4px;font-size:15px' }, `Students with Pro (${d.pro.length})`),
+    el('div', { class: 'scroll' }, el('table', {}, el('thead', {}, el('tr', {}, el('th', {}, 'Username'), el('th', {}, 'Name'), el('th', {}, 'Pro until'), el('th', {}, 'From'))),
+      el('tbody', {}, ...(d.pro.length ? d.pro.map((u) => el('tr', {}, el('td', {}, u.username), el('td', {}, u.name), el('td', {}, fmt(u.until)), el('td', {}, u.src === 'code' ? 'Code' : 'You')))
+        : [el('tr', {}, el('td', { colspan: '4', class: 'mute' }, 'No Pro students yet.'))])))),
+    el('h3', { style: 'margin:16px 0 4px;font-size:15px' }, `Unused codes (${d.codesUnused}) · used codes (${d.codesUsed})`),
+    d.unused && d.unused.length ? el('div', { class: 'scroll' }, el('table', {}, el('tbody', {}, ...d.unused.map((c) => el('tr', {}, el('td', {}, el('code', { class: 'c' }, c.code)), el('td', {}, c.days + ' days'), el('td', { class: 'mute' }, 'made ' + fmt(c.made)))))))
+      : el('p', { class: 'mute' }, 'No unused codes.'));
+}
 function stat(v, l, hi, prevV) { return el('div', { class: 'stat' + (hi ? ' hi' : '') }, el('div', { class: 'v' + (prevV != null && String(prevV) !== String(v) ? ' up' : '') }, v), el('div', { class: 'l' }, l)); }
 function draw(s, p) {
   p = p || {};
@@ -144,7 +209,8 @@ function draw(s, p) {
     stat(num(s.practiced), 'Practice questions answered', false, pv('practiced')),
     stat(num(s.withGoal), 'Students with a target set', false, pv('withGoal')),
     stat(num(s.daily1), 'Did the Daily 5 today', false, pv('daily1')),
-    stat(num(s.tgLinked), 'Connected to Telegram', false, pv('tgLinked')));
+    stat(num(s.tgLinked), 'Connected to Telegram', false, pv('tgLinked')),
+    stat(num(s.proCount), 'Students with Pro', false, pv('proCount')));
   const max = Math.max(1, ...s.days.map((d) => d.active));
   const week = el('table', {}, el('thead', {}, el('tr', {}, el('th', {}, 'Day'), el('th', { class: 'n' }, 'New'), el('th', { class: 'n' }, 'Active'), el('th', {}, ''), el('th', { class: 'n' }, 'Started'), el('th', { class: 'n' }, 'Finished'))),
     el('tbody', {}, ...s.days.slice().reverse().map((d) => el('tr', {}, el('td', {}, d.day === s.today ? 'Today' : dayName(d.day)), el('td', { class: 'n' }, num(d.signups)), el('td', { class: 'n' }, num(d.active)),
@@ -161,6 +227,7 @@ function draw(s, p) {
       el('p', { class: 'mute' }, 'Mocks started is counted from the day this page was added. Finished mocks include earlier ones.')),
     el('div', { class: 'card' }, el('h2', {}, 'Last 7 days (Tashkent time)'), el('div', { class: 'scroll' }, week)),
     el('div', { class: 'card' }, el('h2', {}, 'Newest students'), el('div', { class: 'scroll' }, recent)),
+    proCard(),
     el('p', { class: 'mute' }, 'Tip: on your phone, add this page to the home screen to open it like an app.'));
   liveLine();
 }

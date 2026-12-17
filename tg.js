@@ -97,6 +97,7 @@ function makeBot(opts) {
   };
 
   const send = (chat, text, extra) => api('sendMessage', Object.assign({ chat_id: chat, text, parse_mode: 'HTML', disable_web_page_preview: true }, extra || {}));
+  bot.sendText = send; bot.appButton = appButton;
 
   async function userByChat(chat) { const uid = await store.get('tgchat:' + chat); return uid ? await getUser(uid) : null; }
 

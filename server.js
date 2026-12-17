@@ -7,6 +7,7 @@
      TELEGRAM_BOT_TOKEN optional: the token BotFather gives you, to turn on the Telegram bot (question of the day, exam reminders)
      ADMIN_KEY          your private key for the owner's stats page at /admin (no key set = the page stays closed)
      DESMOS_KEY         optional: your own Desmos API key (a public demo key is used otherwise)
+     (phone reminders need no setting: the app makes its own push key once and keeps it in the store)
      PORT               set by Render automatically */
 'use strict';
 const http = require('http');
@@ -17,12 +18,15 @@ const bank = require('./bank.js');
 const { makeStore } = require('./store.js');
 const { hashPassword, checkPassword, signSession, readSession } = require('./auth.js');
 const tgLib = require('./tg.js');
+const { makePush } = require('./push.js');
 
 const env = process.env;
 const PORT = Number(env.PORT) || 3000;
 let SECRET = env.SESSION_SECRET || null; // set in init()
 const DESMOS_KEY = env.DESMOS_KEY || env.DESMOS_API_KEY || 'dcb31709b452b1cf9dc26972add0fda6'; // Desmos public demo key
 const store = makeStore(env);
+const PUSH = makePush({ store, env });
+const REMIND_AFTER = Math.max(1, Number(env.REMIND_AFTER_MIN) || 60) * 60e3; // remind a student this long after they leave a mock unfinished
 const MODULE_SECONDS = 35 * 60;
 const COOKIE = 'satm';
 const MAX_HISTORY = 100, MAX_MISTAKES = 300;
@@ -116,6 +120,84 @@ function addMistake(u, q, resp, from) {
   if (u.mistakes.length > MAX_MISTAKES) u.mistakes.length = MAX_MISTAKES;
 }
 
+// ---------- SAT math mock Pro ----------
+// PRO_LIMITS=on turns on the free limits. Until then every student gets every feature, so nobody is locked out before Pro is on sale.
+const PRO_LIMITS = String(env.PRO_LIMITS || '').toLowerCase() === 'on';
+const FREE_MOCKS_PER_WEEK = 1;
+const WEEK = 7 * 864e5;
+const isPro = (u) => !!(u && u.pro && u.pro.until > Date.now());
+const hasPro = (u) => !PRO_LIMITS || isPro(u); // may this student use Pro features right now?
+function freeMocks(u) {
+  const recent = (u.starts || []).filter((t) => t > Date.now() - WEEK).sort((a, b) => a - b);
+  const left = Math.max(0, FREE_MOCKS_PER_WEEK - recent.length);
+  return { left, next: left ? null : recent[recent.length - FREE_MOCKS_PER_WEEK] + WEEK };
+}
+function proView(u) {
+  return { active: isPro(u), until: isPro(u) ? u.pro.until : null, limits: PRO_LIMITS, open: hasPro(u),
+    freeMocks: hasPro(u) ? null : freeMocks(u), price: String(env.PRO_PRICE || '').slice(0, 80) || null, how: String(env.PRO_HOW || '').slice(0, 400) || null };
+}
+function grantPro(u, days, src) {
+  const from = isPro(u) ? u.pro.until : Date.now();
+  u.pro = { until: from + Math.round(days) * 864e5, src, at: Date.now() };
+}
+// free students see the first step of an explanation for a question they got wrong; Pro shows every step, the trap and the tip
+function lockReview(q, open) {
+  if (open || q.correct || !Array.isArray(q.explain)) return q;
+  return Object.assign(q, { lockedSteps: Math.max(0, q.explain.length - 1) + (q.trap ? 1 : 0) + (q.tip ? 1 : 0), explain: q.explain.slice(0, 1), trap: null, tip: null });
+}
+// which topics would have added the most points to this mock: each topic's missed questions are counted as right and the score worked out again
+function predictGain(mock) {
+  const q1 = mock.m1.map((r) => bank.fromRef(r)), q2 = (mock.m2 || []).map((r) => bank.fromRef(r));
+  const items = q1.map((q, i) => ({ q, a: mock.a1[i], m: 1 })).concat(q2.map((q, i) => ({ q, a: mock.a2[i], m: 2 })));
+  items.forEach((x) => { x.ok = bank.isCorrect(x.q, x.a); });
+  const byTopic = {};
+  for (const x of items) if (!x.ok) (byTopic[x.q.domain + '|' + x.q.topic] = byTopic[x.q.domain + '|' + x.q.topic] || []).push(x);
+  const out = [];
+  for (const [k, miss] of Object.entries(byTopic)) {
+    const flip = new Set(miss);
+    const m1 = items.filter((x) => x.m === 1).map((x) => ({ level: x.q.level, correct: x.ok || flip.has(x) }));
+    const route = mock.route === 'm2easy' ? bank.routeFromModule1(m1) : mock.route; // fixing module 1 can open the harder module 2
+    const sc = bank.scaledScore(items.map((x) => ({ level: x.q.level, correct: x.ok || flip.has(x) })), route);
+    const [domain, topic] = k.split('|');
+    out.push({ domain, domainName: bank.DOMAINS[domain], topic, missed: miss.length, gain: Math.max(0, sc - mock.score) });
+  }
+  out.sort((a, b) => b.gain - a.gain || b.missed - a.missed);
+  return out.filter((x) => x.gain > 0).slice(0, 3);
+}
+// a week-by-week plan to the test date, built again from the student's latest results each time it is opened
+function studyPlan(u) {
+  const g = u.goal; if (!g || !g.examDate) return { needGoal: true };
+  const today = Date.parse(dayOf(Date.now()) + 'T00:00:00Z'), exam = Date.parse(g.examDate + 'T00:00:00Z');
+  const days = Math.round((exam - today) / 864e5);
+  if (days < 0) return { passed: true };
+  const best = (u.history || []).reduce((m, h) => Math.max(m, h.score), 0);
+  const last = (u.history || [])[0];
+  // topics to work on: the ones the latest mock says are worth the most points, then the lowest accuracy, then topics not tried yet
+  const pri = [];
+  const add = (d, t, why) => { if (!pri.some((x) => x.domain === d && x.topic === t)) pri.push({ domain: d, domainName: bank.DOMAINS[d], topic: t, why }); };
+  for (const x of u.lastGain || []) add(x.domain, x.topic, `worth about ${x.gain} points on your last mock`);
+  const tried = [];
+  for (const [d, ts] of Object.entries(bank.TOPICS)) for (const t of ts) { const st = u.stats[d + '|' + t]; if (st && st.n >= 2) tried.push({ d, t, p: st.c / st.n, st }); }
+  tried.sort((a, b) => a.p - b.p);
+  for (const x of tried) if (x.p < 0.85) add(x.d, x.t, `${x.st.c} of ${x.st.n} right so far`);
+  for (const [d, ts] of Object.entries(bank.TOPICS)) for (const t of ts) if (!u.stats[d + '|' + t]) add(d, t, 'not practiced yet');
+  const weeks = Math.max(1, Math.ceil(days / 7));
+  const start = best || (last ? last.score : 0);
+  const gap = g.target - start;
+  const plan = [];
+  const shown = Math.min(weeks, 6);
+  for (let w = 0; w < shown; w++) {
+    const isLast = w === weeks - 1;
+    const from = today + w * WEEK, to = Math.min(exam, from + 6 * 864e5);
+    const focus = isLast ? [] : pri.slice((w * 2) % Math.max(1, pri.length), (w * 2) % Math.max(1, pri.length) + 2);
+    const mocks = isLast ? 1 : weeks - w <= 4 ? 2 : 1;
+    const aim = start && gap > 0 ? Math.min(g.target, Math.round((start + (gap * (w + 1)) / weeks) / 10) * 10) : null;
+    plan.push({ week: w + 1, from: dayOf(from), to: dayOf(to), test: isLast, mocks, focus, aim,
+      note: isLast ? 'Test week: one timed mock early in the week, then your mistake notebook. Rest the day before.' : null });
+  }
+  return { days, weeks, target: g.target, examDate: g.examDate, best: best || null, plan, more: weeks > shown ? weeks - shown : 0, basedOn: last ? last.at : null };
+}
+
 // ---------- question shapes for the browser ----------
 function reviewQ(q, resp) {
   const ok = bank.isCorrect(q, resp);
@@ -138,7 +220,9 @@ async function startMock(u) {
   remember(u, m1);
   const mock = { id: newId(), uid: u.uid, seed, created: Date.now(), stage: 1, route: null,
     m1: m1.map((q) => q.ref), a1: [], m2: null, a2: [], start1: Date.now(), start2: null, used1: 0, used2: 0, prog1: null, prog2: null, done: null };
+  mock.rq = 1;
   await store.set(mockKey(mock.id), mock);
+  await store.set('rq:' + u.uid, mock.id);
   u.active = mock.id; await saveUser(u);
   return mock;
 }
@@ -161,15 +245,22 @@ function activeSummary(mock) {
   return { id: mock.id, stage: mock.stage, cur: p ? p.cur : 0, answered: p ? p.ans.filter((a) => a != null).length : 0, total: n, secondsLeft: secondsLeft(mock) };
 }
 function cleanAnswers(arr, n) { const out = []; for (let i = 0; i < n; i++) { const v = Array.isArray(arr) ? arr[i] : null; out.push(v == null || v === '' ? null : String(v).slice(0, 12)); } return out; }
-function resultView(mock) {
-  const q1 = mock.m1.map((r, i) => reviewQ(bank.fromRef(r), mock.a1[i]));
-  const q2 = (mock.m2 || []).map((r, i) => reviewQ(bank.fromRef(r), mock.a2[i]));
+function resultView(mock, u) {
+  const open = !u || hasPro(u);
+  const q1 = mock.m1.map((r, i) => lockReview(reviewQ(bank.fromRef(r), mock.a1[i]), open));
+  const q2 = (mock.m2 || []).map((r, i) => lockReview(reviewQ(bank.fromRef(r), mock.a2[i]), open));
   const all = q1.concat(q2);
   const dom = {}; for (const d of Object.keys(bank.DOMAINS)) dom[d] = { name: bank.DOMAINS[d], n: 0, c: 0 };
   const lev = { E: { n: 0, c: 0 }, M: { n: 0, c: 0 }, H: { n: 0, c: 0 } };
   for (const q of all) { dom[q.domain].n++; lev[q.level].n++; if (q.correct) { dom[q.domain].c++; lev[q.level].c++; } }
   return { id: mock.id, created: mock.created, done: mock.done, route: mock.route, score: mock.score,
-    correct: all.filter((q) => q.correct).length, total: all.length, domains: dom, levels: lev, modules: [q1, q2] };
+    correct: all.filter((q) => q.correct).length, total: all.length, domains: dom, levels: lev, modules: [q1, q2], predict: mock.done ? predictView(mock, open) : null };
+}
+
+function predictView(mock, open) {
+  const top = predictGain(mock);
+  const total = top.reduce((a, x) => a + x.gain, 0);
+  return open ? { topics: top, total } : { locked: true, count: top.length, total };
 }
 
 // ---------- practice certificates (a full mock scored 500 or more) ----------
@@ -234,6 +325,14 @@ async function ensureMem(u) {
 // ---------- Daily 5 and streaks ----------
 const DAILY_LEVELS = ['E', 'M', 'M', 'H', 'M'];
 const prevDay = (d) => new Date(Date.parse(d + 'T00:00:00Z') - 864e5).toISOString().slice(0, 10);
+// one study streak for the whole app: days in a row with any studying (mocks, practice, Daily 5), on the same Tashkent days as the Daily 5 streak
+function studyStreak(u) {
+  const days = new Set((u.act || []).map(dayOf)), today = dayOf(Date.now());
+  let d = days.has(today) ? today : prevDay(today), n = 0;
+  while (days.has(d)) { n++; d = prevDay(d); }
+  const week = new Set((u.act || []).filter((t) => t > Date.now() - 7 * 864e5).map(dayOf)).size;
+  return { current: n, week, today: days.has(today) };
+}
 function dailyStreak(u) {
   const d = u.dstreak || { last: null, count: 0, best: 0, days: 0 }, today = dayOf(Date.now());
   const alive = d.last === today || d.last === prevDay(today);
@@ -383,9 +482,50 @@ async function ownerStats(fresh) {
   });
   const data = { at: now, today, students: users.length, newToday: perDay[today].signups, new7, active1, active7, active30,
     mocksFinished: finished, mocksStarted: Number(await store.get('count:started')) || 0, inProgress, avgScore: finished ? Math.round(scoreSum / finished / 10) * 10 : null, bestScore: best || null,
-    withGoal, practiced, daily1, tgLinked, days: days.map((d) => perDay[d]), recent, store: store.kind };
+    withGoal, practiced, daily1, tgLinked, proCount: users.filter(isPro).length, days: days.map((d) => perDay[d]), recent, store: store.kind };
   STATS_CACHE = { at: now, data };
   return data;
+}
+
+// ---------- owner's Pro tools: give or take Pro by username, and make one-time Pro codes ----------
+const codeFails = new Map();
+async function findByUsername(name) {
+  const uname = String(name || '').trim().replace(/^@/, '').toLowerCase();
+  if (!uname) return null;
+  const uid = await store.get(loginKey(uname));
+  if (uid) return await getUser(uid);
+  const keys = await store.keys('user:');
+  return (await store.getMany(keys)).filter(Boolean).find((x) => (x.username || '').toLowerCase() === uname) || null;
+}
+async function adminPro(b) {
+  const days = Math.max(1, Math.min(3660, Math.round(Number(b.days) || 30)));
+  let msg = null;
+  if (b.action === 'grant' || b.action === 'revoke') {
+    const u = await findByUsername(b.username);
+    if (!u) return { error: 'No student with that username.', ...(await proList()) };
+    if (b.action === 'grant') { grantPro(u, days, 'admin'); msg = `@${u.username} has Pro until ${dayOf(u.pro.until)}.`; }
+    else { u.pro = null; msg = `Pro removed from @${u.username}.`; }
+    await saveUser(u); STATS_CACHE = null;
+  }
+  if (b.action === 'codes') {
+    const n = Math.max(1, Math.min(20, Math.round(Number(b.count) || 1)));
+    const made = [];
+    for (let i = 0; i < n; i++) {
+      let code; do { code = 'PRO-' + Array.from(crypto.randomBytes(8), (x) => B32[x % 32]).join('').replace(/^(.{4})(.{4})$/, '$1-$2'); } while (await store.get('procode:' + code));
+      await store.set('procode:' + code, { days, made: Date.now(), used: null }); made.push(code);
+    }
+    msg = `${n} new code${n > 1 ? 's' : ''}, ${days} days of Pro each.`;
+    return { msg, made, ...(await proList()) };
+  }
+  return { msg, ...(await proList()) };
+}
+async function proList() {
+  const users = (await store.getMany(await store.keys('user:'))).filter(Boolean);
+  const pro = users.filter(isPro).sort((a, b) => a.pro.until - b.pro.until).map((u) => ({ username: u.username || '', name: u.name || '', until: u.pro.until, src: u.pro.src }));
+  const ck = await store.keys('procode:'); const cv = await store.getMany(ck);
+  const codes = ck.map((k, i) => cv[i] && { code: k.slice(8), ...cv[i] }).filter(Boolean);
+  const unused = codes.filter((c) => !c.used).sort((a, b) => b.made - a.made).slice(0, 50).map((c) => ({ code: c.code, days: c.days, made: c.made }));
+  return { limits: PRO_LIMITS, price: env.PRO_PRICE || '', pro, unused, codesUnused: codes.filter((c) => !c.used).length, codesUsed: codes.filter((c) => c.used).length };
 }
 
 // ---------- routes ----------
@@ -431,6 +571,18 @@ async function handle(req, res) {
     return send(res, 200, await ownerStats(url.searchParams.get('fresh') === '1'));
   }
 
+  if (req.method === 'POST' && p === '/api/admin/pro') {
+    if (!env.ADMIN_KEY) return fail(res, 503, 'Add ADMIN_KEY on Render first.');
+    const ip = (req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
+    const bad = adminFails.get(ip);
+    if (bad && Date.now() - bad.t < 10 * 60e3 && bad.n >= 10) return fail(res, 429, 'Too many wrong keys. Please wait a few minutes.');
+    const body = await readBody(req);
+    if (!sameKey(String(body.key || ''), env.ADMIN_KEY)) {
+      const h = bad && Date.now() - bad.t < 10 * 60e3 ? bad : { t: Date.now(), n: 0 }; h.n++; adminFails.set(ip, h); if (adminFails.size > 2000) adminFails.clear();
+      return fail(res, 403, 'Wrong key.');
+    }
+    return send(res, 200, await adminPro(body));
+  }
   if (p === '/api/config') return send(res, 200, { appName: 'SAT math mock', desmosKey: DESMOS_KEY, moduleSeconds: MODULE_SECONDS });
 
   if (req.method === 'POST' && (p === '/api/auth/signup' || p === '/api/auth/login')) {
@@ -477,9 +629,46 @@ async function handle(req, res) {
     if (u.active) { const mk = await store.get(mockKey(u.active)); if (mk && !mk.done) active = activeSummary(mk); else { u.active = null; await saveUser(u); } }
     return send(res, 200, { name: u.name, username: u.username || '', active: u.active, activeInfo: active, mocks: u.history.length, best, last: u.history[0] || null,
       first: u.history.length ? u.history[u.history.length - 1].score : null, recent: u.history.slice(0, 5).map((h) => ({ score: h.score, at: h.at })),
-      goal: u.goal || null, act: (u.act || []).slice(-120), joined: u.created, daily: dailyStreak(u), lbHide: !!u.lbHide,
+      goal: u.goal || null, act: (u.act || []).slice(-120), joined: u.created, daily: dailyStreak(u), streak: studyStreak(u), pro: proView(u), lbHide: !!u.lbHide,
       telegram: { bot: BOT && BOT.username ? BOT.username : null, linked: !!(u.tg && u.tg.chat), on: !!(u.tg && u.tg.on) },
       practiced: u.practiced || 0, mistakes: u.mistakes.length, topics: weakTopics(u), domains: bank.DOMAINS, levels: bank.LEVELS, bands: bank.BANDS });
+  }
+  if (req.method === 'GET' && p === '/api/plan') {
+    if (!hasPro(u)) return send(res, 200, { locked: true, weeks: u.goal ? Math.max(1, Math.ceil((Date.parse(u.goal.examDate) - Date.now()) / WEEK)) : null });
+    return send(res, 200, studyPlan(u));
+  }
+  if (req.method === 'POST' && p === '/api/pro/redeem') {
+    const ip = (req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
+    const bad = codeFails.get(u.uid + ip);
+    if (bad && Date.now() - bad.t < 15 * 60e3 && bad.n >= 8) return fail(res, 429, 'Too many wrong codes. Please wait 15 minutes.');
+    const body = await readBody(req);
+    const code = String(body.code || '').toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/^PRO/, '');
+    const pretty = 'PRO-' + code.slice(0, 4) + '-' + code.slice(4, 8);
+    const c = code.length === 8 ? await store.get('procode:' + pretty) : null;
+    if (!c || c.used) {
+      const h = bad && Date.now() - bad.t < 15 * 60e3 ? bad : { t: Date.now(), n: 0 }; h.n++; codeFails.set(u.uid + ip, h); if (codeFails.size > 2000) codeFails.clear();
+      return fail(res, 400, c && c.used ? 'This code was already used.' : 'That code is not right. Check it and try again.');
+    }
+    c.used = { uid: u.uid, username: u.username || '', at: Date.now() };
+    await store.set('procode:' + pretty, c);
+    grantPro(u, c.days, 'code'); await saveUser(u);
+    return send(res, 200, { ok: true, pro: proView(u) });
+  }
+  if (req.method === 'GET' && p === '/api/push/key') {
+    return send(res, 200, { key: PUSH.publicKey(), count: (u.push || []).length });
+  }
+  if (req.method === 'POST' && p === '/api/push/subscribe') {
+    const body = await readBody(req);
+    const sub = PUSH.cleanSub(body.sub);
+    if (!sub) return fail(res, 400, 'This browser gave a subscription the app could not use.');
+    u.push = (u.push || []).filter((x) => x.endpoint !== sub.endpoint); u.push.unshift(sub); u.push.length = Math.min(u.push.length, 4);
+    await saveUser(u);
+    return send(res, 200, { ok: true });
+  }
+  if (req.method === 'POST' && p === '/api/push/unsubscribe') {
+    const body = await readBody(req);
+    u.push = (u.push || []).filter((x) => x.endpoint !== String(body.endpoint || '')); await saveUser(u);
+    return send(res, 200, { ok: true });
   }
   if (req.method === 'POST' && p === '/api/goal') {
     const body = await readBody(req);
@@ -503,6 +692,11 @@ async function handle(req, res) {
   // ---- mock exam ----
   if (req.method === 'POST' && p === '/api/mock/start') {
     if (u.active) { const old = await store.get(mockKey(u.active)); if (old && !old.done) return send(res, 200, moduleView(old)); }
+    if (!hasPro(u)) {
+      const fm = freeMocks(u);
+      if (!fm.left) return send(res, 402, { error: 'Your free mock for this week is used.', upgrade: 'mocks', next: fm.next });
+    }
+    u.starts = (u.starts || []).filter((t) => t > Date.now() - 30 * 864e5).concat(Date.now());
     const mock = await startMock(u);
     try { await store.incr('count:started'); await store.incr('count:started:' + dayOf(Date.now())); } catch (e) { console.warn('count failed', e.message); }
     return send(res, 200, moduleView(mock));
@@ -521,7 +715,7 @@ async function handle(req, res) {
   if (req.method === 'POST' && (m = /^\/api\/mock\/([\w-]+)\/submit$/.exec(p))) {
     const mock = await store.get(mockKey(m[1]));
     if (!mock || mock.uid !== u.uid) return fail(res, 404, 'Mock not found');
-    if (mock.done) return send(res, 200, { finished: true, result: await withCert(u, mock, resultView(mock)) });
+    if (mock.done) return send(res, 200, { finished: true, result: await withCert(u, mock, resultView(mock, u)) });
     const body = await readBody(req);
     if (Number(body.stage) !== mock.stage) return fail(res, 409, 'This module was already submitted');
     if (mock.stage === 1) {
@@ -548,7 +742,8 @@ async function handle(req, res) {
     await store.set(mockKey(mock.id), mock);
     // update the student's record
     items.forEach((x, i) => { addStat(u, x.q, scored[i].correct); if (!scored[i].correct) addMistake(u, x.q, x.a, 'mock'); });
-    const rv = resultView(mock);
+    const rv = resultView(mock, u);
+    try { u.lastGain = predictGain(mock); } catch (e) { u.lastGain = []; }
     const domShort = {}; for (const [d, v] of Object.entries(rv.domains)) domShort[d] = [v.c, v.n];
     u.history.unshift({ id: mock.id, at: mock.done, score: mock.score, correct: rv.correct, total: rv.total, route: mock.route, dom: domShort });
     if (u.history.length > MAX_HISTORY) u.history.length = MAX_HISTORY;
@@ -569,14 +764,17 @@ async function handle(req, res) {
     mock['prog' + mock.stage] = { ans: cleanAnswers(body.ans, n), mark: bools(body.mark),
       elim: Array.from({ length: n }, (_, i) => [0, 1, 2, 3].map((k) => !!(Array.isArray(body.elim) && Array.isArray(body.elim[i]) && body.elim[i][k]))),
       cur: Math.max(0, Math.min(n - 1, Math.floor(Number(body.cur)) || 0)), review: !!body.review, at: Date.now() };
+    const requeue = !mock.rq || mock.reminded;
+    if (requeue) { mock.rq = 1; mock.reminded = null; }
     await store.set(mockKey(mock.id), mock);
+    if (requeue) await store.set('rq:' + u.uid, mock.id);
     if (!u.act || !u.act.length || Date.now() - u.act[u.act.length - 1] > 20 * 60e3) { addActivity(u); await saveUser(u); }
     return send(res, 200, { ok: true, secondsLeft: secondsLeft(mock) });
   }
   if (req.method === 'GET' && (m = /^\/api\/mock\/([\w-]+)\/result$/.exec(p))) {
     const mock = await store.get(mockKey(m[1]));
     if (!mock || mock.uid !== u.uid || !mock.done) return fail(res, 404, 'Result not found');
-    return send(res, 200, await withCert(u, mock, resultView(mock)));
+    return send(res, 200, await withCert(u, mock, resultView(mock, u)));
   }
   if (p === '/api/history') return send(res, 200, { history: u.history });
 
@@ -652,7 +850,7 @@ async function handle(req, res) {
 
   // ---- mistake notebook ----
   if (req.method === 'GET' && p === '/api/mistakes') {
-    return send(res, 200, { mistakes: u.mistakes.map((x) => Object.assign(reviewQ(bank.fromRef(x.ref), x.resp), { mid: x.id, at: x.at, from: x.from, token: signTok(x.ref) })) });
+    return send(res, 200, { mistakes: u.mistakes.map((x) => Object.assign(lockReview(reviewQ(bank.fromRef(x.ref), x.resp), hasPro(u)), { mid: x.id, at: x.at, from: x.from, token: signTok(x.ref) })) });
   }
   if (req.method === 'POST' && p === '/api/mistakes/remove') {
     const body = await readBody(req);
@@ -665,9 +863,49 @@ async function handle(req, res) {
 
 // the session secret: from SESSION_SECRET, or made once and kept in the store so sign-ins survive restarts
 async function init() {
+  if (!PUSH.publicKey()) await PUSH.init();
   if (SECRET) return;
   await store.add('config:secret', crypto.randomBytes(32).toString('base64url'));
   SECRET = await store.get('config:secret');
+}
+// ---------- reminders for a mock left unfinished ----------
+// When a student leaves a mock and doesn't come back within an hour, they get a phone notification (with a badge on the app icon)
+// and, if they linked the bot, a Telegram message. At most 3 reminders per mock, none after 7 days. Runs while the server is awake.
+function reminderText(mock) {
+  const a = activeSummary(mock), min = Math.ceil(a.secondsLeft / 60);
+  return { title: 'Your SAT mock is waiting', body: `You stopped at question ${a.cur + 1} of Module ${a.stage}, with ${min} ${min === 1 ? 'minute' : 'minutes'} left. Pick up right where you left off.` };
+}
+async function remindTick(now) {
+  now = now || Date.now(); let sent = 0;
+  for (const k of await store.keys('rq:')) {
+    const uid = k.slice(3), mid = await store.get(k);
+    const [u, mock] = await Promise.all([getUser(uid), mid ? store.get(mockKey(mid)) : null]);
+    if (!u || !mock || mock.done || u.active !== mock.id || mock.reminded || now - mock.created > 7 * 864e5) { await store.del(k); continue; }
+    const p = mock['prog' + mock.stage];
+    const last = Math.max(p && p.at ? p.at : 0, mock.stage === 1 ? mock.start1 : mock.start2 || 0);
+    if (now - last < REMIND_AFTER) continue;
+    await store.del(k);
+    if ((mock.rcount || 0) >= 3) continue;
+    const t = reminderText(mock); let any = false;
+    const subs = u.push || []; const keep = [];
+    for (const sub of subs) {
+      const r = await PUSH.send(sub, { title: t.title, body: t.body, url: '/#home', tag: 'mock-' + mock.id, badge: 1 });
+      if (r !== 'gone') keep.push(sub); if (r === 'ok') any = true;
+    }
+    if (keep.length !== subs.length) { u.push = keep; await saveUser(u); }
+    if (BOT && BOT.ready && u.tg && u.tg.chat && u.tg.on !== false) {
+      try { await BOT.sendText(u.tg.chat, `<b>${t.title}</b>\n${t.body}`, { reply_markup: BOT.appButton('Continue my mock', '#home') }); any = true; }
+      catch (e) { console.warn('telegram reminder', e.message); }
+    }
+    mock.reminded = now; mock.rcount = (mock.rcount || 0) + 1; await store.set(mockKey(mock.id), mock);
+    if (any) sent++;
+  }
+  if (sent) console.log('Mock reminders sent:', sent);
+  return sent;
+}
+function startReminders() {
+  setInterval(() => remindTick().catch((e) => console.warn('reminders', e.message)), 5 * 60e3).unref();
+  setTimeout(() => remindTick().catch(() => {}), 60e3).unref();
 }
 async function startBot() {
   BOT = tgLib.makeBot({ token: env.TELEGRAM_BOT_TOKEN, store, bank, publicUrl: PUBLIC_URL, secret: SECRET, getUser, saveUser, dayOf, pickQuestion: botQuestion, countdownText,
@@ -684,10 +922,11 @@ const server = http.createServer((req, res) => {
 if (require.main === module) {
   init().then(() => server.listen(PORT, () => {
     startBot().catch((e) => console.warn('bot', e.message));
+    startReminders();
     console.log(`SAT math mock on port ${PORT} (data: ${store.kind})`);
     if (store.kind === 'file') console.warn('WARNING: no Upstash settings, so accounts and scores are kept in a file that Render wipes on restart.');
   })).catch((e) => { console.error('Could not start:', e); process.exit(1); });
   const stop = () => { try { store.flush(); } catch (e) {} process.exit(0); };
   process.on('SIGTERM', stop); process.on('SIGINT', stop);
 }
-module.exports = { server, store, init, startBot, countdownText, _bot: () => BOT };
+module.exports = { server, store, init, startBot, countdownText, remindTick, _bot: () => BOT, _setBot: (b) => { BOT = b; } };

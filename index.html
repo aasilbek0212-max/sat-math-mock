@@ -492,13 +492,80 @@ body.winter .signbox h2.authtitle { font-size: 22px; margin: 2px 0 14px; color: 
 body.hlmode .qstem { cursor: text; }
 body.hlmode .qstem mark.hl { cursor: pointer; }
 .hlhint { font-size: 12.5px; color: var(--ink2); background: var(--surface2); border-radius: 8px; padding: 6px 10px; margin: 0 0 10px; font-family: var(--font); }
+
+/* calm home: hero, one next step, today */
+.home .coach { margin-bottom: 16px; }
+.nextup { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; padding: 22px; margin-bottom: 16px; border-left: 4px solid var(--brand2); }
+.nextup .t { flex: 1; min-width: 220px; }
+.nextup h2 { margin: 3px 0 4px; font-size: 21px; }
+.nextup .acts { display: flex; flex-direction: column; align-items: stretch; gap: 6px; min-width: 240px; }
+.nextup .btn.big { padding: 14px 26px; font-size: 16px; justify-content: center; }
+.today .todo { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.today .todo li { display: flex; align-items: center; gap: 12px; padding: 12px; border: 1px solid var(--line); border-radius: 10px; }
+.today .todo .ico { width: 34px; height: 34px; border-radius: 50%; background: var(--surface2); color: var(--brand2); display: grid; place-items: center; flex: none; }
+.today .todo .ico svg { width: 18px; height: 18px; }
+.today .todo li.done .ico { background: rgba(31,157,85,.14); color: #1f9d55; }
+.today .todo .t { flex: 1; min-width: 0; }
+.today .todo .t b { display: block; font-size: 15px; }
+.today .todo .t span { font-size: 13px; color: var(--muted); }
+.morelink { margin-top: 12px; width: 100%; display: flex; align-items: center; gap: 8px; background: none; border: 0; border-top: 1px solid var(--line); padding: 12px 2px 0; color: var(--brand2); font-weight: 600; font-size: 14px; cursor: pointer; text-align: left; }
+.morelink svg:last-child { margin-left: auto; }
+.flabel { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 12px 0 2px; }
+.frow { display: flex; align-items: center; gap: 12px; padding: 8px 0; }
+.frow .lbl { font-size: 14px; font-weight: 600; margin-bottom: 4px; }
+.frow .bar { margin-bottom: 3px; }
+.frow.good .bar i { background: #1f9d55; }
+.alltopics summary { cursor: pointer; padding: 2px 0; }
+@media (max-width: 760px) {
+  .nextup { padding: 18px; }
+  .nextup .acts { width: 100%; min-width: 0; }
+}
+
+/* Pro */
+.prochip { display: inline-flex; align-items: center; gap: 5px; border: 0; background: linear-gradient(135deg, #e0b93a, #c9a227); color: #1c2a4a; font-weight: 700; font-size: 12.5px; padding: 6px 11px; border-radius: 99px; cursor: pointer; }
+.wrap.narrow { max-width: 760px; }
+.prohero { display: flex; gap: 16px; align-items: flex-start; margin: 4px 0 18px; }
+.prohero > svg { width: 44px; height: 44px; flex: none; padding: 9px; border-radius: 12px; background: linear-gradient(135deg, #e0b93a, #c9a227); color: #1c2a4a; }
+.prohero h1 { margin: 2px 0 6px; }
+.protable { width: 100%; border-collapse: collapse; }
+.protable th, .protable td { padding: 11px 8px; border-bottom: 1px solid var(--line); text-align: center; font-size: 14.5px; }
+.protable td:first-child, .protable th:first-child { text-align: left; font-weight: 600; }
+.protable tr:last-child td { border-bottom: 0; }
+.protable .pro { background: rgba(201,162,39,.09); font-weight: 600; }
+.protable th.pro { color: #b38a12; }
+[data-theme=dark] .protable th.pro { color: #e0b93a; }
+.protable .yes svg { color: #1f9d55; }
+.proprice { font-size: 26px; font-weight: 700; color: var(--brand2); }
+.prostatus { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; border-left: 4px solid #c9a227; }
+.prostatus > svg { width: 26px; height: 26px; color: #c9a227; flex: none; }
+.warnnote { border-color: #e0b93a; }
+.prolock { display: flex; align-items: center; gap: 10px; margin-top: 10px; padding: 10px 12px; border-radius: 8px; background: var(--surface2); font-size: 14px; }
+.prolock > svg { color: #c9a227; flex: none; }
+.predict h2, .plan2 h2 { display: flex; align-items: center; gap: 8px; }
+.prow { display: flex; align-items: center; gap: 12px; padding: 9px 0; border-top: 1px solid var(--line); }
+.prow .n { width: 24px; height: 24px; border-radius: 50%; background: var(--surface2); display: grid; place-items: center; font-weight: 700; font-size: 12.5px; flex: none; }
+.prow .gain { font-weight: 700; color: #1f9d55; font-variant-numeric: tabular-nums; }
+.ghostrows { display: grid; gap: 8px; }
+.ghostrows div { display: flex; gap: 10px; align-items: center; }
+.ghostrows i { width: 24px; height: 24px; border-radius: 50%; background: var(--surface2); flex: none; }
+.ghostrows b { height: 12px; border-radius: 6px; background: var(--surface2); flex: 1; max-width: 70%; }
+.card.locked { border-style: dashed; }
+.weeks { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.weeks li { display: grid; grid-template-columns: 150px 1fr; gap: 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; align-items: center; }
+.weeks li.now { border-color: var(--brand2); box-shadow: inset 3px 0 0 var(--brand2); }
+.weeks li.test { background: var(--surface2); }
+.weeks .wk b { display: block; }
+.weeks .wk span { font-size: 12.5px; color: var(--muted); }
+.topicpill { display: inline-block; margin: 0 6px 5px 0; padding: 4px 10px; border-radius: 99px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font-size: 13px; font-weight: 600; cursor: pointer; }
+.topicpill:hover { border-color: var(--brand2); }
+@media (max-width: 760px) { .weeks li { grid-template-columns: 1fr; gap: 4px; } .prohero h1 { font-size: 22px; } .protable th, .protable td { padding: 9px 4px; font-size: 13px; } }
 </style>
 </head>
 <body>
 <div id="top"></div>
 <main id="app"><div class="spinner"></div></main>
 <div id="mobnav"></div>
-<footer id="foot">SAT math mock is a free practice tool and is not affiliated with or endorsed by College Board. SAT is a trademark of College Board. Scores are estimates.</footer>
+<footer id="foot">SAT math mock is a practice tool and is not affiliated with or endorsed by College Board. SAT is a trademark of College Board. Scores are estimates.</footer>
 <div id="layer"></div>
 <script>
 'use strict';
@@ -579,6 +646,8 @@ const ICONS = {
   calendar: '<rect x="4" y="5" width="16" height="16" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>',
   clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
   check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+  lock: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+  crown: '<path d="M4 8l4 4 4-6 4 6 4-4-2 10H6z"/><path d="M6 21h12"/>',
   x: '<path d="M6 6l12 12M18 6L6 18"/>',
   alert: '<path d="M12 3.5l9.5 16.5h-19z"/><path d="M12 10v4.5M12 17.5h0"/>',
   bulb: '<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 00-3.6 10.8c.7.6 1.1 1.4 1.1 2.2h5c0-.8.4-1.6 1.1-2.2A6 6 0 0012 3z"/>',
@@ -597,7 +666,8 @@ const ICONS = {
   flag: '<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>',
   flame: '<path d="M12 21c-3.9 0-6.5-2.6-6.5-6.2 0-3.3 2.3-5.4 3.6-7.5.4 1.6 1.2 2.7 2.4 3.4C11.8 7.2 13 4.6 15 3c-.3 2.6.6 4.3 1.9 6 1 1.3 1.6 2.9 1.6 4.8C18.5 18.4 15.9 21 12 21z"/><path d="M12 21c-1.7 0-2.8-1.2-2.8-2.8 0-1.8 1.4-2.8 2.4-4.2.9 1.4 3.2 2.3 3.2 4.3 0 1.5-1.1 2.7-2.8 2.7z"/>',
   trophy: '<path d="M8 4h8v5a4 4 0 01-8 0z"/><path d="M8 6H4.5c0 3 1.5 4.5 3.7 4.7M16 6h3.5c0 3-1.5 4.5-3.7 4.7"/><path d="M12 13v4M8.5 20.5h7M9.5 20.5l.5-3.5h4l.5 3.5"/>',
-  send: '<path d="M21 3.5L3 11l6.5 2.5L12 20l3-6.5z"/><path d="M21 3.5l-11.5 10"/>'
+  send: '<path d="M21 3.5L3 11l6.5 2.5L12 20l3-6.5z"/><path d="M21 3.5l-11.5 10"/>',
+  bell: '<path d="M6 16.5V11a6 6 0 0112 0v5.5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 004 0"/>'
 };
 function ic(n, cls = '') { return `<svg class="ic ${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[n] || ''}</svg>`; }
 const DOM_ICON = { alg: 'Algebra', adv: 'Advanced Math', psda: 'Data', geo: 'Geometry' };
@@ -625,7 +695,7 @@ async function api(path, body) {
   const r = await fetch(path, body === undefined ? { credentials: 'same-origin' } : { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   let j = null; try { j = await r.json(); } catch (e) {}
   if (r.status === 401 && path !== '/api/me' && !path.startsWith('/api/auth/')) { ME = null; showSignIn(); throw new Error('signed out'); }
-  if (!r.ok) throw new Error((j && j.error) || 'Something went wrong');
+  if (!r.ok) { const e = new Error((j && j.error) || 'Something went wrong'); e.status = r.status; e.data = j; throw e; }
   return j;
 }
 function toast(msg, ms = 2600) { const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; document.body.appendChild(t); setTimeout(() => t.remove(), ms); }
@@ -643,7 +713,7 @@ function toggleTheme() {
 const themeIcon = () => ic(theme() === 'dark' ? 'sun' : 'moon');
 
 // ====================== shell ======================
-const TABS = [['home', 'Home', 'home'], ['daily', 'Daily 5', 'flame'], ['practice', 'Practice', 'target'], ['mistakes', 'Mistakes', 'book'], ['leaders', 'Leaders', 'trophy']];
+const TABS = [['home', 'Home', 'home'], ['daily', 'Daily 5', 'flame'], ['practice', 'Practice', 'target'], ['progress', 'Progress', 'chart'], ['leaders', 'Leaders', 'trophy']];
 function shell() {
   winterOff(); document.body.classList.remove('hlmode');
   document.body.classList.remove('exam');
@@ -653,6 +723,7 @@ function shell() {
     <a class="logo" onclick="go('home')"><span class="mark"><span>SAT</span></span>SAT math mock</a>
     <nav class="nav">${TABS.map(([k, n]) => `<button data-tab="${k}" onclick="go('${k}')">${n}</button>`).join('')}</nav>
     <div class="spacer"></div>
+    ${ME && ME.pro && ME.pro.active ? `<button class="prochip" onclick="go('pro')">${ic('crown', 'sm')} Pro</button>` : ''}
     <button class="iconbtn themebtn" title="Dark mode" aria-label="Switch dark mode" onclick="toggleTheme()">${themeIcon()}</button>
     <button class="iconbtn" style="padding:0;border:0;border-radius:50%;background:none" onclick="toggleMenu()" aria-label="Account">${av}</button>
   </div></header>`;
@@ -665,11 +736,13 @@ function toggleMenu() {
   const m = document.createElement('div'); m.id = 'menu'; m.className = 'menu';
   m.innerHTML = `<div class="who"><b>${esc(ME.name)}</b><br>@${esc(ME.username || '')}</div>
     <button onclick="toggleTheme()">${theme() === 'dark' ? ic('sun') + ' Light mode' : ic('moon') + ' Dark mode'}</button>
+    <button onclick="go('pro')">${ic('crown')} ${ME.pro && ME.pro.active ? 'Your Pro plan' : 'SAT math mock Pro'}</button>
     <button onclick="openGoal()">${ic('target')} Target score and test date</button>
-    <button onclick="go('progress')">${ic('chart')} My progress</button>
+    <button onclick="go('mistakes')">${ic('book')} Mistake notebook</button>
     <button onclick="go('notes')">${ic('notes')} Formulas and strategies</button>
     ${ME.telegram && ME.telegram.bot ? `<button onclick="connectTelegram()">${ic('send')} ${ME.telegram.linked ? 'Telegram connected' : 'Connect Telegram'}</button>` : ''}
     <button onclick="setLbHide(${!ME.lbHide})">${ic('trophy')} ${ME.lbHide ? 'Show me on the leaderboard' : 'Hide me from the leaderboard'}</button>
+    ${pushSupported() || (isIOS() && !isStandalone()) ? `<button onclick="reminderMenu()">${ic('bell')} Mock reminders</button>` : ''}
     ${isStandalone() ? '' : `<button onclick="installApp()">${ic('download')} Install the app</button>`}
     <button onclick="changePassword()">${ic('key')} Change password</button>
     <button onclick="signOut()">${ic('logout')} Sign out</button>`;
@@ -682,7 +755,7 @@ function go(v, arg) {
   VIEW = v; markTab(); window.scrollTo(0, 0); FX.want = true; const fxc = $('#fxc'); if (fxc) fxc.remove();
   const h = '#' + v + (arg ? '/' + arg : ''); if (location.hash !== h) history.pushState(null, '', h);
   try { localStorage.setItem('satm-view', v + (arg && v === 'result' ? '/' + arg : '')); } catch (e) {}
-  ({ home: viewHome, daily: viewDaily, leaders: viewLeaders, practice: viewPractice, mistakes: viewMistakes, notes: viewNotes, progress: viewProgress, result: viewResult }[v] || viewHome)(arg);
+  ({ home: viewHome, daily: viewDaily, leaders: viewLeaders, practice: viewPractice, mistakes: viewMistakes, notes: viewNotes, progress: viewProgress, result: viewResult, pro: viewPro }[v] || viewHome)(arg);
 }
 window.addEventListener('popstate', () => { if (!ME || EXAM) return; const [v, a] = location.hash.slice(1).split('/'); if (v && v !== VIEW) go(v, a); else if (!v) go('home'); });
 
@@ -1081,12 +1154,14 @@ function streakDays(act) {
   let n = 0; while (days.has(d)) { n++; d -= DAY; }
   return n;
 }
+// the one study streak shown in the app (the server counts it on the same days as Daily 5, so the two never disagree)
+const myStreak = () => (ME && ME.streak) || { current: streakDays(ME && ME.act), week: daysActiveThisWeek(ME && ME.act) };
 const daysActiveThisWeek = (act) => new Set((act || []).filter((t) => t > Date.now() - 7 * DAY).map(localDay)).size;
 const pickOne = (arr) => arr[Math.floor(Math.random() * arr.length)];
 
 // a fresh, honest message each time the student opens the app, built from their own numbers
 function coachMessage() {
-  const g = ME.goal, best = ME.best || 0, last = ME.last, streak = streakDays(ME.act);
+  const g = ME.goal, best = ME.best || 0, last = ME.last, streak = myStreak().current;
   const lastAct = (ME.act || []).length ? ME.act[ME.act.length - 1] : 0;
   const away = lastAct ? Math.floor((Date.now() - lastAct) / DAY) : null;
   const days = g ? daysUntil(g.examDate) : null;
@@ -1132,13 +1207,12 @@ function todayPlan(weak) {
 // ====================== home ======================
 async function refreshMe() { ME = await api('/api/me'); return ME; }
 async function viewHome() {
-  await refreshMe();
-  const topics = ME.topics.filter((t) => t.n >= 2).map((t) => ({ ...t, p: t.c / t.n })).sort((a, b) => a.p - b.p).slice(0, 4);
-  const last = ME.last, g = ME.goal, best = ME.best || 0;
+  await refreshMe(); pushSync();
+  const g = ME.goal, best = ME.best || 0;
   const hour = new Date().getHours();
   const hello = hour < 5 ? 'Good evening' : hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
   const days = g ? daysUntil(g.examDate) : null;
-  const streak = streakDays(ME.act);
+  const st = myStreak();
   // the goal bar runs from 200 to 800, with your best score filled in and your target marked
   const pct = (v) => Math.max(0, Math.min(100, ((v - 200) / 600) * 100));
   const coach = `<section class="coach">
@@ -1153,67 +1227,37 @@ async function viewHome() {
       : ''}
       <div class="row">${g ? `<button class="btn outline-light small" onclick="openGoal()">${ic('edit', 'sm')} Change target or date</button>`
         : `<button class="btn light" onclick="openGoal()">${ic('target', 'sm')} Set my target and test date</button>`}
-        ${streak ? `<span class="meta">${ic('bolt', 'sm')} ${streak}-day streak · ${daysActiveThisWeek(ME.act)} of the last 7 days</span>` : ''}</div>
+        ${st.current ? `<span class="meta">${ic('flame', 'sm')} ${st.current}-day study streak</span>` : ''}</div>
     </div></section>`;
   const a = ME.activeInfo;
-  const resume = a ? `<div class="card resume"><div class="t"><div class="eyebrow">Mock in progress</div><h2 style="margin:2px 0">Module ${a.stage}, question ${a.cur + 1} of ${a.total}</h2>
-      <div class="muted small">${a.answered} answered · ${Math.floor(a.secondsLeft / 60)}:${String(a.secondsLeft % 60).padStart(2, '0')} left on the clock. The clock was paused while you were away.</div></div>
-      <div class="row"><button class="btn ghost" onclick="abandonMock()">Discard</button><button class="btn primary big" onclick="resumeMock()">${ic('play', 'sm')} Continue where I stopped</button></div></div>` : '';
-  const plan = todayPlan(topics[0]);
-  const up = upcomingDates();
-  const ds = ME.daily || { current: 0, best: 0, doneToday: false };
-  const tgCard = ME.telegram && ME.telegram.bot && !ME.telegram.linked ? `<div class="card tgcard">${ic('send')}<div class="grow"><b>Get a question and your countdown on Telegram</b><div class="muted small">Each evening, from @${esc(ME.telegram.bot)}.</div></div><button class="btn small primary" onclick="connectTelegram()">Connect</button></div>` : '';
-  const dailyRow = `<div class="grid g2" style="margin-bottom:14px">
-      <div class="card daily5"><div class="card-h"><h2>Daily 5</h2><span class="streakpill">${ic('flame', 'sm')} ${streakLine(ds)}</span></div>
-        <p class="muted" style="margin:0 0 12px">${ds.doneToday ? 'Done for today. New questions tomorrow.' : 'Five quick questions, about 8 minutes. One from each content area plus your weakest topic.'}</p>
-        <button class="btn ${ds.doneToday ? '' : 'primary'} big" style="width:100%" onclick="go('daily')">${ds.doneToday ? 'Review today\'s answers' : ic('play', 'sm') + ' Start today\'s Daily 5'}</button></div>
-      <div class="card"><div class="card-h"><h2>This week's top scores</h2><button class="btn small ghost" onclick="go('leaders')">See all ${ic('arrow', 'sm')}</button></div><div id="lbprev"><div class="spinner"></div></div></div>
-    </div>`;
-  $('#app').innerHTML = `<div class="wrap">
+  // one clear next step: continue the mock in progress, or start a new one
+  const main = a ? `<section class="card nextup resume"><div class="t"><div class="eyebrow">Mock in progress</div><h2>Module ${a.stage}, question ${a.cur + 1} of ${a.total}</h2>
+      <div class="muted small">${a.answered} answered · ${Math.floor(a.secondsLeft / 60)}:${String(a.secondsLeft % 60).padStart(2, '0')} left. The clock was paused while you were away.</div></div>
+      <div class="acts"><button class="btn primary big" onclick="resumeMock()">${ic('play', 'sm')} Continue where I stopped</button><button class="btn ghost small" onclick="abandonMock()">Discard this mock</button></div></section>`
+    : ME.pro && ME.pro.freeMocks && !ME.pro.freeMocks.left ? `<section class="card nextup used"><div class="t"><div class="eyebrow">Full practice test</div><h2>This week's free mock is done</h2>
+      <div class="muted small">Your next free mock opens ${fmtWhen(ME.pro.freeMocks.next)}. Until then, Daily 5 and practice keep you moving.</div></div>
+      <div class="acts"><button class="btn primary big" onclick="go('pro')">${ic('crown', 'sm')} Unlimited mocks with Pro</button><button class="btn ghost small" onclick="go('practice','weak')">Practice my weak topics</button></div></section>`
+    : `<section class="card nextup"><div class="t"><div class="eyebrow">${ME.mocks ? 'Full practice test' : 'Your first step'}</div><h2>${ME.mocks ? 'Take a full mock' : 'Take your first full mock'}</h2>
+      <div class="muted small">2 modules · 44 questions · 70 minutes · scored out of 800${ME.pro && ME.pro.freeMocks ? ' · 1 free mock a week' : ''}</div></div>
+      <div class="acts"><button class="btn primary big" onclick="startMock()">${ic('play', 'sm')} Start mock</button></div></section>`;
+  // today: Daily 5 and one topic to improve, nothing more
+  const ds = ME.daily || { doneToday: false };
+  const weak = ME.topics.filter((t) => t.n >= 2).map((t) => ({ ...t, p: t.c / t.n })).sort((x, y) => x.p - y.p)[0];
+  const rows = [
+    `<li class="${ds.doneToday ? 'done' : ''}"><span class="ico">${ds.doneToday ? ic('check') : ic('flame')}</span><span class="t"><b>Daily 5</b><span>${ds.doneToday ? 'Done for today. New questions tomorrow.' : 'Five quick questions, about 8 minutes'}</span></span>
+      <button class="btn small ${ds.doneToday ? 'ghost' : 'primary'}" onclick="go('daily')">${ds.doneToday ? 'Review' : 'Start'}</button></li>`,
+    weak ? `<li><span class="ico">${ic('target')}</span><span class="t"><b>Practice ${esc(weak.topic)}</b><span>The topic with the most room to grow</span></span>
+      <button class="btn small" onclick="practiceTopic('${weak.domain}','${esc(weak.topic)}')">Practice</button></li>`
+      : `<li><span class="ico">${ic('target')}</span><span class="t"><b>Practice 10 questions</b><span>Mixed topics, with explanations</span></span><button class="btn small" onclick="go('practice')">Practice</button></li>`];
+  const today = `<section class="card today"><div class="card-h"><h2>Today</h2><span class="muted small">${new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' })}</span></div>
+    <ul class="todo">${rows.join('')}</ul>
+    <button class="morelink" onclick="go('progress')">${ic('chart', 'sm')} Scores, focus areas, SAT dates and study tools ${ic('arrow', 'sm')}</button></section>`;
+  $('#app').innerHTML = `<div class="wrap home">
     ${installBanner()}
     ${coach}
-    ${resume}
-    ${tgCard}
-    ${dailyRow}
-    <div class="grid g4" style="margin-bottom:14px">
-      <div class="card stat"><div class="k">Best score</div><div class="v">${best || '—'}</div><div class="d">${g ? (best >= g.target ? 'Target reached' : best ? (g.target - best) + ' to your target' : 'Target ' + g.target) : 'out of 800'}</div></div>
-      <div class="card stat"><div class="k">Last score</div><div class="v">${last ? last.score : '—'}</div><div class="d">${last ? fmtDate(last.at) : 'No mock yet'}</div></div>
-      <div class="card stat"><div class="k">Mocks taken</div><div class="v">${ME.mocks}</div><div class="d">${ME.practiced} practice questions</div></div>
-      <div class="card stat"><div class="k">Study streak</div><div class="v">${streak}</div><div class="d">${streak === 1 ? 'day' : 'days'} in a row</div></div>
-    </div>
-    <div class="grid g2" style="margin-bottom:14px">
-      <div class="card"><div class="card-h"><h2>Today's plan</h2><span class="muted small">${new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' })}</span></div>
-        <ul class="plan">${plan.map(([i, t, d, fn, b], k) => `<li><span class="n">${k + 1}</span><span class="t"><b>${esc(t)}</b><span>${esc(d)}</span></span><button class="btn small" onclick="${fn}">${b}</button></li>`).join('')}</ul>
-        ${a ? '' : `<button class="btn primary big" style="margin-top:12px;width:100%" onclick="startMock()">${ic('play', 'sm')} Start a full mock</button>`}
-      </div>
-      <div class="card"><div class="card-h"><h2>Focus areas</h2><button class="btn small ghost" onclick="go('practice','weak')">Practice weak areas ${ic('arrow', 'sm')}</button></div>
-        ${topics.length ? topics.map((t) => `<div class="domrow"><div><div class="lbl">${esc(t.topic)} <span class="muted small">· ${esc(t.domainName)}</span></div><div class="bar"><i style="width:${Math.round(t.p * 100)}%"></i></div></div>
-          <button class="btn small" onclick="practiceTopic('${t.domain}','${esc(t.topic)}')">${Math.round(t.p * 100)}%</button></div>`).join('')
-          : '<p class="muted">Your weakest topics show up here after a mock or some practice.</p>'}
-      </div>
-    </div>
-    <div class="grid g2">
-      <div class="card"><div class="card-h"><h2>SAT dates in Uzbekistan</h2>${ic('calendar')}</div>
-        ${up.length ? `<table class="dates"><thead><tr><th>Test date</th><th>Register by</th><th></th></tr></thead><tbody>
-          ${up.map((x) => { const r = daysUntil(x.reg), l = daysUntil(x.late), mine = g && g.examDate === x.d;
-            return `<tr class="${mine ? 'mine' : ''}"><td><b>${longDate(x.d)}</b>${mine ? '<span class="tag blue">Your date</span>' : ''}<div class="muted small">${daysUntil(x.d)} days from today</div></td>
-            <td>${shortDate(x.reg)}${r >= 0 ? `<div class="muted small">${r} days left</div>` : l >= 0 ? `<div><span class="tag warn">Late, until ${shortDate(x.late)}</span></div>` : '<div><span class="tag">Closed</span></div>'}</td>
-            <td style="text-align:right">${mine ? '' : `<button class="btn small" onclick="setExamDate('${x.d}')">Pick</button>`}</td></tr>`; }).join('')}</tbody></table>
-          <p class="muted small" style="margin:10px 0 0">From College Board. These dates are the same worldwide, including Uzbekistan. Deadlines end at 11:59 PM US Eastern time, which is 9:59 AM the next day in Tashkent. Late registration costs extra. <a href="https://satsuite.collegeboard.org/sat/registration" target="_blank" rel="noopener">Register on College Board</a>.</p>`
-          : '<p class="muted">College Board has not posted the next SAT dates yet. Check the College Board site for new dates.</p>'}
-      </div>
-      <div class="card"><div class="card-h"><h2>Study tools</h2></div>
-        <div class="grid" style="gap:8px">
-          <button class="btn block" onclick="go('practice')">${ic('target')}<span class="grow">Practice by topic and level</span>${ic('arrow', 'sm')}</button>
-          <button class="btn block" onclick="go('mistakes')">${ic('book')}<span class="grow">Mistake notebook</span><span class="chip">${ME.mistakes}</span></button>
-          <button class="btn block" onclick="go('notes')">${ic('notes')}<span class="grow">Formulas and strategies</span>${ic('arrow', 'sm')}</button>
-          <button class="btn block" onclick="go('progress')">${ic('chart')}<span class="grow">Score history</span>${ic('arrow', 'sm')}</button>
-        </div>
-        <div class="note" style="margin-top:12px">${ic('info', 'sm')}<span>Each question is labeled <b>Easy</b>, <b>Medium</b> or <b>Hard</b>, the same three levels the SAT uses.</span></div>
-      </div>
-    </div>
+    ${main}
+    ${today}
   </div>`;
-  fillLbPreview();
   if (!g && !sessionStorage.getItem('satm-goal-asked')) { sessionStorage.setItem('satm-goal-asked', '1'); setTimeout(openGoal, 400); }
 }
 function practiceTopic(d, t) { PR.f = { domain: d, topic: t, level: '' }; go('practice'); }
@@ -1534,10 +1578,79 @@ async function installApp() {
 }
 if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
 
+// ====================== reminders when a mock is left unfinished ======================
+// With the student's permission, the phone shows a notification (and a badge on the app icon) an hour after they leave a mock halfway.
+// iPhone and iPad allow this only in the app added to the home screen (iOS 16.4 or newer).
+function pushSupported() { return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window; }
+function b64uBytes(s) { const p = '='.repeat((4 - (s.length % 4)) % 4); const r = atob((s + p).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(r, (c) => c.charCodeAt(0)); }
+async function pushSub() { try { const reg = await navigator.serviceWorker.ready; return await reg.pushManager.getSubscription(); } catch (e) { return null; } }
+async function pushState() {
+  if (!pushSupported()) return isIOS() && !isStandalone() ? 'install' : 'none';
+  if (Notification.permission === 'denied') return 'blocked';
+  return Notification.permission === 'granted' && (await pushSub()) ? 'on' : 'off';
+}
+async function turnOnReminders() {
+  closeModal();
+  try {
+    const perm = await Notification.requestPermission();
+    if (perm !== 'granted') { toast(perm === 'denied' ? 'Notifications are blocked for this app in your phone settings.' : 'Reminders stay off.'); return false; }
+    const { key } = await api('/api/push/key');
+    const reg = await navigator.serviceWorker.ready;
+    let sub = await reg.pushManager.getSubscription();
+    if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64uBytes(key) });
+    await api('/api/push/subscribe', { sub: sub.toJSON() });
+    localStorage.setItem('satm-push-ask', 'done');
+    toast('Reminders are on. If you leave a mock unfinished, you\'ll get a nudge an hour later.', 3600);
+    return true;
+  } catch (e) { toast('Reminders could not be turned on on this device.'); return false; }
+}
+async function turnOffReminders() {
+  closeModal();
+  const sub = await pushSub();
+  if (sub) { try { await api('/api/push/unsubscribe', { endpoint: sub.endpoint }); } catch (e) {} try { await sub.unsubscribe(); } catch (e) {} }
+  toast('Reminders are off on this device.');
+}
+// asked once, right after a student saves and leaves a mock (a moment when a reminder obviously helps)
+function askReminders() {
+  if (!pushSupported() || Notification.permission !== 'default' || !ME) return;
+  const last = localStorage.getItem('satm-push-ask');
+  if (last === 'done' || (last && Date.now() - Number(last) < 7 * 864e5)) return;
+  localStorage.setItem('satm-push-ask', String(Date.now()));
+  modal(`<div class="mh"><h2>Want a reminder to finish?</h2>${closeBtn()}</div>
+    <p style="margin-top:0">Your mock is saved. If you don't come back within an hour, we'll send one notification so you can pick up where you stopped.</p>
+    <p class="muted small">One reminder per break, never more than three for a mock. You can turn it off any time in the menu.</p>
+    <div class="row" style="justify-content:flex-end;margin-top:14px"><button class="btn ghost" onclick="closeModal()">Not now</button><button class="btn primary" onclick="turnOnReminders()">${ic('bell', 'sm')} Turn on reminders</button></div>`);
+}
+async function reminderMenu() {
+  const m = $('#menu'); if (m) m.remove();
+  const st = await pushState();
+  const body = {
+    on: `<p style="margin-top:0">Reminders are <b>on</b> on this device. If you leave a mock unfinished, you get one notification an hour later, and a badge on the app icon.</p>
+      <div class="row" style="justify-content:flex-end"><button class="btn" onclick="turnOffReminders()">Turn off</button></div>`,
+    off: `<p style="margin-top:0">Get one notification, and a badge on the app icon, when you leave a mock unfinished for an hour.</p>
+      <div class="row" style="justify-content:flex-end"><button class="btn primary" onclick="turnOnReminders()">${ic('bell', 'sm')} Turn on reminders</button></div>`,
+    blocked: `<p style="margin-top:0">Notifications are blocked for this app. To get reminders, allow notifications for SAT Math in your phone or browser settings, then come back here.</p>`,
+    install: `<p style="margin-top:0">On iPhone and iPad, reminders work in the app on your home screen (iOS 16.4 or newer). Add SAT Math to your home screen, open it from there, and turn reminders on in this menu.</p>
+      <div class="row" style="justify-content:flex-end"><button class="btn primary" onclick="closeModal();installApp()">${ic('download', 'sm')} How to install</button></div>`,
+    none: `<p style="margin-top:0">This browser can't show reminders. Try the app on your phone, or link Telegram to get them there.</p>`
+  }[st];
+  const tg = ME && ME.telegram && ME.telegram.bot ? `<p class="muted small" style="margin-top:12px">${ME.telegram.linked ? 'Telegram is linked, so you also get the reminder there.' : 'Tip: link Telegram in the menu to get the reminder there too.'}</p>` : '';
+  modal(`<div class="mh"><h2>Mock reminders</h2>${closeBtn()}</div>${body}${tg}`);
+}
+// keep the account's copy of this device's subscription fresh, and clear the icon badge whenever the app is opened
+let PUSH_SYNCED = false;
+async function pushSync() {
+  try { if (navigator.clearAppBadge) navigator.clearAppBadge().catch(() => {}); } catch (e) {}
+  if (PUSH_SYNCED || !pushSupported() || Notification.permission !== 'granted') return;
+  PUSH_SYNCED = true;
+  const sub = await pushSub(); if (sub) api('/api/push/subscribe', { sub: sub.toJSON() }).catch(() => {});
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && navigator.clearAppBadge) navigator.clearAppBadge().catch(() => {}); });
+
 // ====================== the mock exam ======================
 async function startMock() {
   $('#app').innerHTML = '<div class="spinner"></div>';
-  try { const m = await api('/api/mock/start', {}); enterModule(m); } catch (e) { toast(e.message); go('home'); }
+  try { const m = await api('/api/mock/start', {}); enterModule(m); } catch (e) { if (e.data && e.data.upgrade) { refreshMe().catch(() => {}); return go('pro', 'mocks'); } toast(e.message); go('home'); }
 }
 function resumeMock() { return startMock(); } // the server hands back the mock in progress, with its saved answers and time
 const saveKey = () => 'satm-ex-' + EXAM.id + '-' + EXAM.stage;
@@ -1729,7 +1842,7 @@ function examMore() {
       <button class="btn block" onclick="closeModal();leaveExam()">${ic('home')}<span class="grow">Save and leave (the clock stops)</span></button>
     </div>`);
 }
-async function leaveExam() { clockStop(); persist(); await syncExam(false); clearInterval(TICK); localStorage.removeItem('satm-inexam'); EXAM = null; window.CALC = null; shell(); go('home'); }
+async function leaveExam() { clockStop(); persist(); await syncExam(false); clearInterval(TICK); localStorage.removeItem('satm-inexam'); EXAM = null; window.CALC = null; shell(); go('home'); setTimeout(() => askReminders(), 900); }
 function showDirections() {
   modal(`<div class="mh"><h2>Directions</h2>${closeBtn()}</div>
     <p>The questions in this section address a number of important math skills. Use of a calculator is permitted for all questions. A reference sheet, calculator, and these directions can be opened throughout the test.</p>
@@ -1793,6 +1906,7 @@ async function viewResult(id) {
       <div class="card"><h3>By difficulty</h3>${['E', 'M', 'H'].map((l) => `<div class="domrow"><div><div class="lbl">${levelChip(l, true)}</div><div class="bar" style="margin-top:6px"><i style="width:${pct(r.levels[l].c, r.levels[l].n)}%"></i></div></div><div class="small muted" style="text-align:right">${r.levels[l].c} / ${r.levels[l].n}</div></div>`).join('')}
         <p class="small muted" style="margin:8px 0 0">${r.correct} of ${r.total} correct. Module 2 was the ${r.route === 'm2hard' ? '<b>harder</b> version, so the top scores were open to you.' : '<b>easier</b> version, which caps the score near 640. Get more of module 1 right to reach the harder module.'}</p></div>
     </div>
+    ${predictCard(r.predict)}
     <div class="note">${ic('info', 'sm')}<span><b>Easy, Medium and Hard</b> are the three levels the SAT itself uses. The range next to each level is the score range of students who usually answer that kind of question correctly. This score is an estimate from a practice test, not an official College Board score.</span></div>
     <h2 style="margin-top:22px">Answers and explanations</h2>
     <div class="tabs" id="rtabs">${[['all', 'All ' + all.length], ['wrong', 'Wrong or blank ' + all.filter((q) => !q.correct).length], ['E', 'Easy'], ['M', 'Medium'], ['H', 'Hard'], ['m1', 'Module 1'], ['m2', 'Module 2']].map(([k, n], i) => `<button class="${i ? '' : 'on'}" data-f="${k}">${n}</button>`).join('')}</div>
@@ -1819,6 +1933,7 @@ function reviewBody(q, opts = {}) {
   else choices = `<p class="qtext" style="font-family:var(--font);font-size:15px;margin-top:12px">Your answer: <b>${answerText(q, q.resp)}</b> · Correct answer: <b>${esc(q.keyLabel)}</b></p>`;
   return `<div class="qtext" style="margin-top:12px"><div>${qhtml(q.stem)}</div>${q.fig ? `<div class="figwrap">${q.fig}</div>` : ''}${q.table ? tableHtml(q.table) : ''}${choices}</div>
     <div class="explain"><b>Explanation</b><ol>${q.explain.map((s) => `<li class="qtext" style="font-size:16px">${qhtml(s)}</li>`).join('')}</ol></div>
+    ${q.lockedSteps ? `<div class="prolock">${ic('lock', 'sm')}<span class="grow">The full step-by-step solution, with the common trap and a tip, comes with Pro.</span><button class="btn small" onclick="go('pro')">See Pro</button></div>` : ''}
     ${q.trap ? `<div class="trap">${ic('alert', 'sm')} <b>Common trap:</b> ${qhtml(q.trap)}</div>` : ''}
     ${q.tip ? `<div class="tip">${ic('bulb', 'sm')} <b>Tip:</b> ${qhtml(q.tip)}</div>` : ''}
     ${opts.actions === false ? '' : `<div class="row" style="margin-top:12px"><button class="btn small" onclick="practiceSimilar('${q.ref.t}')">Practice a similar question</button></div>`}`;
@@ -1952,16 +2067,56 @@ async function viewProgress() {
   $('#app').innerHTML = '<div class="wrap"><h1>Your progress</h1><div class="spinner"></div></div>';
   const [{ history }] = await Promise.all([api('/api/history'), refreshMe()]);
   const h = history.slice().reverse();
-  const topics = ME.topics.slice().sort((a, b) => (a.domain + a.topic).localeCompare(b.domain + b.topic));
+  const g = ME.goal, best = ME.best || 0, last = ME.last, st = myStreak();
+  const all = ME.topics.slice().sort((x, y) => (x.domain + x.topic).localeCompare(y.domain + y.topic));
+  // focus areas: lead with what is going well, then the topics with the most room to grow, as "x of y right", not a wall of 0%
+  const tried = ME.topics.filter((t) => t.n >= 2).map((t) => ({ ...t, p: t.c / t.n }));
+  const strong = tried.slice().sort((x, y) => y.p - x.p || y.n - x.n)[0];
+  const grow = tried.filter((t) => t !== strong).sort((x, y) => x.p - y.p).slice(0, 3);
+  const frow = (t, tone) => `<div class="frow ${tone}"><div class="grow"><div class="lbl">${esc(t.topic)} <span class="muted small">· ${esc(t.domainName)}</span></div>
+      <div class="bar"><i style="width:${Math.max(4, Math.round(t.p * 100))}%"></i></div><div class="muted small">${t.c} of ${t.n} right</div></div>
+      <button class="btn small" onclick="practiceTopic('${t.domain}','${esc(t.topic)}')">Practice</button></div>`;
+  const focus = `<div class="card"><div class="card-h"><h2>Focus areas</h2><button class="btn small ghost" onclick="go('practice','weak')">Practice weak areas ${ic('arrow', 'sm')}</button></div>
+    ${tried.length ? `${strong && strong.p > 0 ? `<div class="flabel">Going well</div>${frow(strong, 'good')}` : ''}
+      ${grow.length ? `<div class="flabel">Most room to grow</div>${grow.map((t) => frow(t, '')).join('')}` : ''}`
+      : '<p class="muted">Your focus areas show up here after a mock or some practice.</p>'}</div>`;
+  const up = upcomingDates();
+  const dates = `<div class="card"><div class="card-h"><h2>SAT dates in Uzbekistan</h2>${ic('calendar')}</div>
+    ${up.length ? `<table class="dates"><thead><tr><th>Test date</th><th>Register by</th><th></th></tr></thead><tbody>
+      ${up.map((x) => { const r = daysUntil(x.reg), l = daysUntil(x.late), mine = g && g.examDate === x.d;
+        return `<tr class="${mine ? 'mine' : ''}"><td><b>${longDate(x.d)}</b>${mine ? '<span class="tag blue">Your date</span>' : ''}<div class="muted small">${daysUntil(x.d)} days from today</div></td>
+        <td>${shortDate(x.reg)}${r >= 0 ? `<div class="muted small">${r} days left</div>` : l >= 0 ? `<div><span class="tag warn">Late, until ${shortDate(x.late)}</span></div>` : '<div><span class="tag">Closed</span></div>'}</td>
+        <td style="text-align:right">${mine ? '' : `<button class="btn small" onclick="setExamDate('${x.d}')">Pick</button>`}</td></tr>`; }).join('')}</tbody></table>
+      <p class="muted small" style="margin:10px 0 0">From College Board. These dates are the same worldwide, including Uzbekistan. Deadlines end at 11:59 PM US Eastern time, which is 9:59 AM the next day in Tashkent. Late registration costs extra. <a href="https://satsuite.collegeboard.org/sat/registration" target="_blank" rel="noopener">Register on College Board</a>.</p>`
+      : '<p class="muted">College Board has not posted the next SAT dates yet. Check the College Board site for new dates.</p>'}</div>`;
+  const tools = `<div class="card"><div class="card-h"><h2>Study tools</h2></div>
+    <div class="grid" style="gap:8px">
+      <button class="btn block" onclick="go('mistakes')">${ic('book')}<span class="grow">Mistake notebook</span><span class="chip">${ME.mistakes}</span></button>
+      <button class="btn block" onclick="go('practice')">${ic('target')}<span class="grow">Practice by topic and level</span>${ic('arrow', 'sm')}</button>
+      <button class="btn block" onclick="go('notes')">${ic('notes')}<span class="grow">Formulas and strategies</span>${ic('arrow', 'sm')}</button>
+    </div>
+    <div class="note" style="margin-top:12px">${ic('info', 'sm')}<span>Each question is labeled <b>Easy</b>, <b>Medium</b> or <b>Hard</b>, the same three levels the SAT uses.</span></div></div>`;
+  const tgCard = ME.telegram && ME.telegram.bot && !ME.telegram.linked ? `<div class="card tgcard">${ic('send')}<div class="grow"><b>Get a question and your countdown on Telegram</b><div class="muted small">Each evening, from @${esc(ME.telegram.bot)}.</div></div><button class="btn small primary" onclick="connectTelegram()">Connect</button></div>` : '';
   $('#app').innerHTML = `<div class="wrap">
-    <h1>Your progress</h1><p class="sub">${history.length ? `${history.length} mock${history.length > 1 ? 's' : ''} so far. Best score: <b>${ME.best}</b>.` : 'Take a mock to start your score history.'}</p>
+    <h1>Your progress</h1><p class="sub">${history.length ? `${history.length} mock${history.length > 1 ? 's' : ''} so far.` : 'Take a mock to start your score history.'}</p>
+    <div class="grid g4" style="margin-bottom:14px">
+      <div class="card stat"><div class="k">Best score</div><div class="v">${best || '—'}</div><div class="d">${g ? (best >= g.target ? 'Target reached' : best ? (g.target - best) + ' to your target of ' + g.target : 'Target ' + g.target) : 'out of 800'}</div></div>
+      <div class="card stat"><div class="k">Mocks taken</div><div class="v">${ME.mocks}</div><div class="d">${last ? 'Last on ' + fmtDate(last.at) : 'No mock yet'}</div></div>
+      <div class="card stat"><div class="k">Practice questions</div><div class="v">${ME.practiced}</div><div class="d">Daily 5 and practice</div></div>
+      <div class="card stat"><div class="k">Study streak</div><div class="v">${st.current}</div><div class="d">${st.current === 1 ? 'day' : 'days'} in a row · ${st.week} of the last 7</div></div>
+    </div>
+    <div id="plancard" style="margin-bottom:14px"></div>
     ${h.length ? `<div class="card chart" style="margin-bottom:14px"><h3>Mock scores</h3>${scoreChart(h)}</div>` : ''}
-    <div class="grid g2">
-      <div class="card"><h3>Accuracy by topic</h3>${topics.map((t) => `<div class="domrow"><div><div class="lbl">${esc(t.topic)} <span class="muted small">· ${DOM_ICON[t.domain]}</span></div><div class="bar"><i style="width:${t.n ? Math.round((t.c / t.n) * 100) : 0}%"></i></div></div>
-        <div class="small muted" style="text-align:right">${t.n ? Math.round((t.c / t.n) * 100) + '%' : '—'}<br>${t.c}/${t.n}</div></div>`).join('')}</div>
+    <div class="grid g2" style="margin-bottom:14px">${focus}${tools}</div>
+    <div class="grid g2" style="margin-bottom:14px">${dates}
       <div class="card"><h3>Past mocks</h3>${history.length ? `<table class="hist"><thead><tr><th>Date</th><th>Score</th><th>Correct</th><th></th></tr></thead><tbody>
         ${history.map((x) => `<tr><td>${fmtDate(x.at)}</td><td><b>${x.score}</b></td><td>${x.correct}/${x.total}</td><td><button class="btn small" onclick="go('result','${x.id}')">Review</button></td></tr>`).join('')}</tbody></table>` : '<p class="muted">No mocks yet.</p>'}</div>
-    </div></div>`;
+    </div>
+    <details class="card alltopics" style="margin-bottom:14px"><summary><b>Accuracy in every topic</b></summary>${all.map((t) => `<div class="domrow"><div><div class="lbl">${esc(t.topic)} <span class="muted small">· ${DOM_ICON[t.domain]}</span></div><div class="bar"><i style="width:${t.n ? Math.round((t.c / t.n) * 100) : 0}%"></i></div></div>
+      <div class="small muted" style="text-align:right">${t.n ? t.c + ' of ' + t.n : 'Not yet'}</div></div>`).join('')}</details>
+    ${tgCard}
+  </div>`;
+  drawPlan();
 }
 function scoreChart(h) {
   const W = 640, H = 220, pl = 40, pr = 14, pt = 14, pb = 28;
@@ -1972,6 +2127,71 @@ function scoreChart(h) {
   g += `<polyline fill="none" stroke="var(--brand2)" stroke-width="3" stroke-linejoin="round" points="${h.map((p, i) => x(i) + ',' + y(p.score)).join(' ')}"/>`;
   h.forEach((p, i) => { g += `<circle cx="${x(i)}" cy="${y(p.score)}" r="5" fill="var(--surface)" stroke="var(--brand2)" stroke-width="2.5"><title>${fmtDate(p.at)}: ${p.score}</title></circle>`; if (h.length <= 12) g += `<text x="${x(i)}" y="${H - 8}" text-anchor="middle">${new Date(p.at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</text>`; });
   return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Mock scores over time">${g}</svg>`;
+}
+
+
+// ====================== SAT math mock Pro ======================
+const fmtWhen = (t) => { const d = new Date(t); const days = Math.round((localDay(t) - localDay(Date.now())) / DAY); return days <= 0 ? 'later today' : days === 1 ? 'tomorrow' : 'on ' + d.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' }); };
+const PRO_ROWS = [
+  ['Daily 5 with streaks', true, true], ['Practice by topic and level', true, true], ['Score card and certificates', true, true],
+  ['Full timed mocks', '1 a week', 'Unlimited'], ['Step-by-step solution for every mistake', 'First step', 'Every step, trap and tip'],
+  ['Your plan to test day, updated after each mock', false, true], ['Score prediction: the 3 topics worth the most points', false, true]];
+async function viewPro(arg) {
+  await refreshMe(); const pr = ME.pro || {};
+  const cell = (v) => v === true ? `<span class="yes">${ic('check', 'sm')}</span>` : v === false ? '<span class="muted">—</span>' : esc(v);
+  const status = pr.active ? `<div class="card prostatus">${ic('crown')}<div class="grow"><b>You have Pro</b><div class="muted small">Until ${new Date(pr.until).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}. Thank you for supporting SAT math mock.</div></div></div>`
+    : !pr.limits ? `<div class="note" style="margin-bottom:14px">${ic('info', 'sm')}<span>Every Pro feature is open to everyone for now. Enjoy it.</span></div>`
+    : arg === 'mocks' && pr.freeMocks ? `<div class="note warnnote" style="margin-bottom:14px">${ic('info', 'sm')}<span>This week's free mock is done. Your next free mock opens ${fmtWhen(pr.freeMocks.next)}, or get Pro for unlimited mocks.</span></div>` : '';
+  const buy = pr.active ? '' : `<div class="card"><h2>How to get Pro</h2>
+      ${pr.price ? `<div class="proprice">${esc(pr.price)}</div>` : ''}
+      <p class="muted" style="margin:6px 0 14px">${pr.how ? esc(pr.how) : 'Pro codes are not on sale yet. When they are, you will get a code to type below.'}</p>
+      <label class="lbl" for="procode">Have a Pro code?</label>
+      <div class="row" style="margin-top:6px;flex-wrap:nowrap"><input id="procode" placeholder="PRO-XXXX-XXXX" autocomplete="off" maxlength="16" style="text-transform:uppercase" onkeydown="if(event.key==='Enter')redeemPro()"><button class="btn primary" onclick="redeemPro()">Activate</button></div>
+      <div class="err small" id="proerr"></div></div>`;
+  $('#app').innerHTML = `<div class="wrap narrow">
+    <div class="prohero">${ic('crown')}<div><div class="eyebrow">SAT math mock Pro</div><h1>Everything you need to reach your target score</h1>
+      <p class="sub" style="margin:0">Unlimited timed mocks, full solutions for every mistake, and a plan that tells you what to study each week.</p></div></div>
+    ${status}
+    <div class="card" style="margin-bottom:14px"><table class="protable"><thead><tr><th></th><th>Free</th><th class="pro">Pro</th></tr></thead>
+      <tbody>${PRO_ROWS.map(([n, f, p]) => `<tr><td>${esc(n)}</td><td>${cell(f)}</td><td class="pro">${cell(p)}</td></tr>`).join('')}</tbody></table></div>
+    ${buy}
+  </div>`;
+}
+async function redeemPro() {
+  const inp = $('#procode'), err = $('#proerr'); const code = inp.value.trim(); if (!code) return;
+  err.textContent = '';
+  try { await api('/api/pro/redeem', { code }); await refreshMe(); shell(); go('pro'); setTimeout(() => celebrate({ count: 90 }), 300); toast('Pro is on. Enjoy!'); }
+  catch (e) { err.textContent = e.message; }
+}
+function predictCard(pd) {
+  if (!pd) return '';
+  if (pd.locked) return pd.count ? `<div class="card predict locked" style="margin-bottom:14px"><div class="card-h"><h2>${ic('target', 'sm')} Where your next points are</h2><span class="tag">Pro</span></div>
+      <p style="margin:0 0 10px">${pd.count} topic${pd.count > 1 ? 's' : ''} from this mock could add up to <b>+${pd.total} points</b>. Pro shows which ones and how to fix them.</p>
+      <div class="ghostrows">${Array.from({ length: pd.count }, () => '<div><i></i><b></b></div>').join('')}</div>
+      <button class="btn primary small" style="margin-top:10px" onclick="go('pro')">${ic('crown', 'sm')} See them with Pro</button></div>` : '';
+  if (!pd.topics.length) return '';
+  return `<div class="card predict" style="margin-bottom:14px"><div class="card-h"><h2>${ic('target', 'sm')} Where your next points are</h2></div>
+    <p class="muted small" style="margin:0 0 8px">If you had got the missed questions in each topic right, your score would have been this much higher.</p>
+    ${pd.topics.map((t, k) => `<div class="prow"><span class="n">${k + 1}</span><div class="grow"><b>${esc(t.topic)}</b> <span class="muted small">· ${esc(t.domainName)} · ${t.missed} missed</span></div>
+      <span class="gain">+${t.gain}</span><button class="btn small" onclick="practiceTopic('${t.domain}','${esc(t.topic)}')">Practice</button></div>`).join('')}</div>`;
+}
+async function drawPlan() {
+  const box = $('#plancard'); if (!box) return;
+  let d; try { d = await api('/api/plan'); } catch (e) { return; }
+  if (!$('#plancard')) return;
+  if (d.locked) { box.innerHTML = `<div class="card plan2 locked"><div class="card-h"><h2>Your plan to test day</h2><span class="tag">Pro</span></div>
+      <p style="margin:0 0 10px">${d.weeks ? `A week-by-week plan for your ${d.weeks} weeks to test day: ` : 'A week-by-week plan to your test date: '}which topics to study, how many mocks to take and the score to aim for each week. It changes after every mock.</p>
+      <div class="ghostrows">${'<div><i></i><b></b></div>'.repeat(3)}</div>
+      <button class="btn primary small" style="margin-top:10px" onclick="go('pro')">${ic('crown', 'sm')} Get my plan with Pro</button></div>`; return; }
+  if (d.needGoal) { box.innerHTML = `<div class="card plan2"><div class="card-h"><h2>Your plan to test day</h2></div><p class="muted" style="margin:0 0 10px">Set your target score and test date, and your weekly plan shows up here.</p><button class="btn primary small" onclick="openGoal()">${ic('target', 'sm')} Set my target and test date</button></div>`; return; }
+  if (d.passed) { box.innerHTML = ''; return; }
+  const range = (w) => `${shortDate(w.from)}${w.to !== w.from ? ' to ' + shortDate(w.to) : ''}`;
+  box.innerHTML = `<div class="card plan2"><div class="card-h"><h2>Your plan to test day</h2><span class="muted small">${d.weeks} week${d.weeks > 1 ? 's' : ''} · target ${d.target}</span></div>
+    <p class="muted small" style="margin:0 0 10px">${d.basedOn ? 'Built from your mock on ' + fmtDate(d.basedOn) + ' and all your practice. It updates after every mock.' : 'Take a full mock and this plan gets sharper.'}</p>
+    <ol class="weeks">${d.plan.map((w, k) => `<li class="${k === 0 ? 'now' : ''} ${w.test ? 'test' : ''}"><div class="wk"><b>${w.test ? 'Test week' : k === 0 ? 'This week' : 'Week ' + w.week}</b><span>${range(w)}</span></div>
+      <div class="wbody">${w.test ? esc(w.note) : `<div>${w.focus.map((f) => `<button class="topicpill" onclick="practiceTopic('${f.domain}','${esc(f.topic)}')" title="${esc(f.why)}">${esc(f.topic)}</button>`).join('')}</div>
+        <div class="muted small">${w.mocks} full mock${w.mocks > 1 ? 's' : ''} · Daily 5 every day${w.aim ? ` · aim for ${w.aim}` : ''}</div>`}</div></li>`).join('')}</ol>
+    ${d.more ? `<p class="muted small" style="margin:8px 0 0">${d.more} more week${d.more > 1 ? 's' : ''} after these. The plan fills them in as you go.</p>` : ''}</div>`;
 }
 
 // ====================== start ======================
@@ -1988,7 +2208,7 @@ async function boot() {
   // otherwise open the page they were on last time
   let [v, arg] = location.hash.slice(1).split('/');
   if (!v) [v, arg] = (localStorage.getItem('satm-view') || 'home').split('/');
-  go(['home', 'practice', 'mistakes', 'notes', 'progress', 'result'].includes(v) && (v !== 'result' || arg) ? v : 'home', arg);
+  go(['home', 'practice', 'mistakes', 'notes', 'progress', 'result', 'pro'].includes(v) && (v !== 'result' || arg) ? v : 'home', arg);
 }
 window.addEventListener('beforeunload', () => { if (EXAM && !EXAM.submitting && $('#tm')) { clockStop(); persist(); syncExam(true); } });
 document.addEventListener('DOMContentLoaded', boot);
