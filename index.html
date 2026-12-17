@@ -559,6 +559,65 @@ body.hlmode .qstem mark.hl { cursor: pointer; }
 .topicpill { display: inline-block; margin: 0 6px 5px 0; padding: 4px 10px; border-radius: 99px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font-size: 13px; font-weight: 600; cursor: pointer; }
 .topicpill:hover { border-color: var(--brand2); }
 @media (max-width: 760px) { .weeks li { grid-template-columns: 1fr; gap: 4px; } .prohero h1 { font-size: 22px; } .protable th, .protable td { padding: 9px 4px; font-size: 13px; } }
+
+/* holiday */
+#homesnow { position: fixed; inset: 0; pointer-events: none; z-index: 0; }
+body.homesnow main { position: relative; z-index: 1; }
+canvas.sparkle { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 60; }
+.treecard { display: grid; grid-template-columns: minmax(280px, 360px) 1fr; gap: 24px; align-items: center; overflow: hidden; }
+.treewrap { display: flex; justify-content: center; }
+.tree { width: 100%; max-width: 360px; height: auto; display: block; border-radius: 16px; box-shadow: 0 10px 30px rgba(6,14,40,.35); }
+.tree text { font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+.tree .tier { stroke: #4f74c4; stroke-width: 1.6; stroke-linejoin: round; }
+.tree .needles { stroke: #6d8fd8; stroke-width: 1.1; stroke-linecap: round; opacity: .22; fill: none; }
+.tree .garland { fill: none; stroke: #d8b44a; stroke-width: 1.4; stroke-dasharray: 1 3.2; stroke-linecap: round; opacity: .8; }
+.tree .wire { fill: none; stroke: #0c1a3e; stroke-width: 1; opacity: .7; }
+.tree .bulb { animation: bulb 2.2s ease-in-out infinite; animation-delay: var(--d); }
+.tree .bulb.off { animation: none; opacity: .28; }
+@keyframes bulb { 0%, 100% { opacity: .55; } 50% { opacity: 1; } }
+.tree .fairy { fill: #fff6cf; animation: twinkle 2.8s ease-in-out infinite; animation-delay: var(--d); }
+@keyframes twinkle { 0%, 100% { opacity: .2; } 50% { opacity: 1; } }
+.tree .bauble { animation: ornIn .55s cubic-bezier(.2,1.4,.4,1) both; animation-delay: var(--d); transform-box: fill-box; transform-origin: center top; }
+@keyframes ornIn { from { opacity: 0; transform: translateY(-14px) scale(.3); } to { opacity: 1; transform: none; } }
+.tree .bauble text { font-weight: 800; font-size: 7.6px; fill: #fff; paint-order: stroke; stroke: rgba(0,0,0,.25); stroke-width: 1.2px; }
+.tree .me .halo { animation: meGlow 2.6s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes meGlow { 0%,100% { opacity: .35; transform: scale(.88); } 50% { opacity: .8; transform: scale(1.15); } }
+.tree .me text { font-weight: 800; font-size: 15px; fill: #fff; paint-order: stroke; stroke: rgba(10,20,60,.35); stroke-width: 1.5px; }
+.tree .me .lbl { font-size: 8px; font-weight: 700; letter-spacing: .4px; }
+.tree .ribbon { fill: none; stroke: url(#tRib); stroke-width: 7; stroke-linecap: round; }
+.tree .bow { fill: #e8c14f; stroke: #a8821a; stroke-width: .8; }
+.tree .tgt { font-weight: 800; font-size: 10.5px; fill: #ffe08a; }
+.tree .tick { stroke: rgba(220,232,255,.45); stroke-width: 1.2; }
+.tree .sc { font-weight: 600; font-size: 10px; fill: rgba(220,232,255,.7); }
+.tree .rays { transform-box: fill-box; transform-origin: center; animation: spin 24s linear infinite; }
+.tree .rays2 { transform-box: fill-box; transform-origin: center; animation: spin 36s linear infinite reverse; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.tree .halo2 { animation: glow 3s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes glow { 0%, 100% { opacity: .55; transform: scale(.94); } 50% { opacity: 1; transform: scale(1.06); } }
+.tree .starbody { transform-box: fill-box; transform-origin: center; animation: starTurn 7s ease-in-out infinite; }
+@keyframes starTurn { 0%, 100% { transform: rotate(-6deg) scale(1); } 50% { transform: rotate(6deg) scale(1.05); } }
+.tree .glint { animation: glint 2.4s ease-in-out infinite; animation-delay: var(--d); transform-box: fill-box; transform-origin: center; }
+@keyframes glint { 0%, 100% { opacity: 0; transform: scale(.4); } 50% { opacity: 1; transform: scale(1); } }
+.tree .flake { animation: fall var(--t) linear infinite; animation-delay: var(--d); }
+@keyframes fall { from { transform: translate(0, -30px); } to { transform: translate(var(--x), 540px); } }
+.tree .moon { filter: drop-shadow(0 0 6px rgba(255,236,170,.6)); }
+.treelegend .dot.me { background: radial-gradient(circle at 35% 30%, #6fb0ff, #1f56c9); color: #fff; font-weight: 800; font-size: 12px; box-shadow: 0 0 0 3px rgba(255,226,138,.55); }
+.treelegend .dot.rib { border-radius: 4px; height: 8px; background: linear-gradient(90deg, #c9a227, #f3d670, #c9a227); }
+.treelegend .dot.lt { width: 12px; height: 12px; margin: 0 5px; background: #ff5d7a; box-shadow: 0 0 6px 2px rgba(255,93,122,.6); }
+.treelegend .dot.g { background: radial-gradient(circle at 35% 30%, #ffd27a, #e0702a); box-shadow: none; }
+.treeinfo h2 { margin: 2px 0 10px; }
+.treelegend { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 8px; }
+.treelegend li { display: flex; gap: 10px; align-items: center; font-size: 14.5px; }
+.treelegend .dot { width: 22px; height: 22px; border-radius: 50%; flex: none; display: grid; place-items: center; }
+.treelegend .dot.g { background: #e0b93a; box-shadow: inset 0 0 0 2px #b48b16; }
+.treelegend .dot.s { background: #dfe7f5; box-shadow: inset 0 0 0 2px #9fb1d3; }
+.treelegend .dot.st { color: #9aa7c2; }
+.treelegend .dot.st.on, .treelegend .dot.gift { color: #c9a227; }
+.todo li.santa .ico { color: #c9a227; }
+.streakbox.gold svg { color: #c9a227; }
+.santacard { border-top: 3px solid #c9a227; }
+@media (max-width: 760px) { .treecard { grid-template-columns: 1fr; gap: 12px; } .tree { max-width: 380px; } }
+@media (prefers-reduced-motion: reduce) { .tree .bulb, .tree .fairy, .tree .bauble, .tree .rays, .tree .rays2, .tree .halo2, .tree .starbody, .tree .glint, .tree .me .halo { animation: none; } .tree .flake { display: none; } .tree .glint { opacity: .8; } }
 </style>
 </head>
 <body>
@@ -646,6 +705,8 @@ const ICONS = {
   calendar: '<rect x="4" y="5" width="16" height="16" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>',
   clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
   check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+  star: '<path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8-5.2-2.8-5.2 2.8 1-5.8-4.3-4.1 5.9-.8z"/>',
+  gift: '<rect x="3.5" y="8.5" width="17" height="4" rx="1"/><path d="M5 12.5v8h14v-8M12 8.5v12"/><path d="M12 8.5C10.5 5 7 4.5 7 6.8 7 8.5 10 8.5 12 8.5zM12 8.5c1.5-3.5 5-4 5-1.7 0 1.7-3 1.7-5 1.7z"/>',
   lock: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
   crown: '<path d="M4 8l4 4 4-6 4 6 4-4-2 10H6z"/><path d="M6 21h12"/>',
   x: '<path d="M6 6l12 12M18 6L6 18"/>',
@@ -752,10 +813,10 @@ function toggleMenu() {
 async function signOut() { await api('/api/auth/logout', {}); ME = null; location.hash = ''; showSignIn(); }
 function go(v, arg) {
   const menu = $('#menu'); if (menu) menu.remove();
-  VIEW = v; markTab(); window.scrollTo(0, 0); FX.want = true; const fxc = $('#fxc'); if (fxc) fxc.remove();
+  VIEW = v; markTab(); window.scrollTo(0, 0); if (v !== 'home') homeSnowOff(); FX.want = true; const fxc = $('#fxc'); if (fxc) fxc.remove();
   const h = '#' + v + (arg ? '/' + arg : ''); if (location.hash !== h) history.pushState(null, '', h);
   try { localStorage.setItem('satm-view', v + (arg && v === 'result' ? '/' + arg : '')); } catch (e) {}
-  ({ home: viewHome, daily: viewDaily, leaders: viewLeaders, practice: viewPractice, mistakes: viewMistakes, notes: viewNotes, progress: viewProgress, result: viewResult, pro: viewPro }[v] || viewHome)(arg);
+  ({ home: viewHome, daily: viewDaily, leaders: viewLeaders, practice: viewPractice, mistakes: viewMistakes, notes: viewNotes, progress: viewProgress, result: viewResult, pro: viewPro, santa: viewSanta }[v] || viewHome)(arg);
 }
 window.addEventListener('popstate', () => { if (!ME || EXAM) return; const [v, a] = location.hash.slice(1).split('/'); if (v && v !== VIEW) go(v, a); else if (!v) go('home'); });
 
@@ -872,6 +933,7 @@ function fxVerdict(scope) {
   fxOnce(v, hit ? 'fx-hit' : 'fx-miss');
   root.querySelectorAll(hit ? '.choice.right' : '.choice.wrong').forEach((c) => fxOnce(c, hit ? 'fx-hit' : 'fx-miss'));
   if (hit && navigator.vibrate) try { navigator.vibrate(12); } catch (e) {}
+  if (hit) snowSparkle(v);
 }
 // celebration: gold, navy and white confetti with a few snowflakes, drawn on one canvas for about 3 seconds
 function celebrate(opts) {
@@ -1248,7 +1310,8 @@ async function viewHome() {
       <button class="btn small ${ds.doneToday ? 'ghost' : 'primary'}" onclick="go('daily')">${ds.doneToday ? 'Review' : 'Start'}</button></li>`,
     weak ? `<li><span class="ico">${ic('target')}</span><span class="t"><b>Practice ${esc(weak.topic)}</b><span>The topic with the most room to grow</span></span>
       <button class="btn small" onclick="practiceTopic('${weak.domain}','${esc(weak.topic)}')">Practice</button></li>`
-      : `<li><span class="ico">${ic('target')}</span><span class="t"><b>Practice 10 questions</b><span>Mixed topics, with explanations</span></span><button class="btn small" onclick="go('practice')">Practice</button></li>`];
+      : `<li><span class="ico">${ic('target')}</span><span class="t"><b>Practice 10 questions</b><span>Mixed topics, with explanations</span></span><button class="btn small" onclick="go('practice')">Practice</button></li>`,
+    santaRow()];
   const today = `<section class="card today"><div class="card-h"><h2>Today</h2><span class="muted small">${new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' })}</span></div>
     <ul class="todo">${rows.join('')}</ul>
     <button class="morelink" onclick="go('progress')">${ic('chart', 'sm')} Scores, focus areas, SAT dates and study tools ${ic('arrow', 'sm')}</button></section>`;
@@ -1258,6 +1321,7 @@ async function viewHome() {
     ${main}
     ${today}
   </div>`;
+  homeSnowOn();
   if (!g && !sessionStorage.getItem('satm-goal-asked')) { sessionStorage.setItem('satm-goal-asked', '1'); setTimeout(openGoal, 400); }
 }
 function practiceTopic(d, t) { PR.f = { domain: d, topic: t, level: '' }; go('practice'); }
@@ -1352,6 +1416,32 @@ async function fillLbPreview() {
 
 // ====================== score card to share ======================
 function roundRect(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
+// ---- snowy winter frame shared by the score card and the certificate ----
+function snowflake(c, x, y, r, color, lw) {
+  c.save(); c.translate(x, y); c.strokeStyle = color; c.lineWidth = lw || Math.max(1.5, r / 9); c.lineCap = 'round';
+  for (let i = 0; i < 6; i++) {
+    c.rotate(Math.PI / 3); c.beginPath(); c.moveTo(0, 0); c.lineTo(0, -r);
+    c.moveTo(0, -r * 0.55); c.lineTo(r * 0.22, -r * 0.75); c.moveTo(0, -r * 0.55); c.lineTo(-r * 0.22, -r * 0.75);
+    c.moveTo(0, -r * 0.3); c.lineTo(r * 0.15, -r * 0.42); c.moveTo(0, -r * 0.3); c.lineTo(-r * 0.15, -r * 0.42); c.stroke();
+  }
+  c.restore();
+}
+function winterFrame(c, W, H, o) {
+  o = o || {}; let seed = o.seed || 7; const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
+  // falling snow, kept to the edges so text stays clear
+  for (let i = 0; i < (o.flakes || 26); i++) {
+    const side = rnd() < 0.5, x = side ? 20 + rnd() * W * 0.12 : W - 20 - rnd() * W * 0.12, y = 200 + rnd() * ((o.yMax || H * 0.8) - 200);
+    snowflake(c, x, y, 8 + rnd() * 16, 'rgba(255,255,255,' + (0.25 + rnd() * 0.45).toFixed(2) + ')');
+  }
+  // snowdrift along the bottom, above any footer band
+  const gy = o.ground != null ? o.ground : H;
+  const g = c.createLinearGradient(0, gy - 90, 0, gy); g.addColorStop(0, '#ffffff'); g.addColorStop(1, '#dce7fb');
+  c.fillStyle = g; c.beginPath(); c.moveTo(0, gy);
+  c.lineTo(0, gy - 46); c.bezierCurveTo(W * 0.14, gy - 92, W * 0.28, gy - 30, W * 0.42, gy - 52);
+  c.bezierCurveTo(W * 0.58, gy - 80, W * 0.7, gy - 22, W * 0.84, gy - 58); c.bezierCurveTo(W * 0.93, gy - 78, W * 0.98, gy - 50, W, gy - 62);
+  c.lineTo(W, gy); c.closePath(); c.fill();
+  c.fillStyle = 'rgba(255,255,255,0.9)'; for (let i = 0; i < 18; i++) { c.beginPath(); c.arc(rnd() * W, gy - 4 - rnd() * 30, 1.5 + rnd() * 2.5, 0, Math.PI * 2); c.fill(); }
+}
 function drawScoreCard(r) {
   const W = 1080, H = 1350, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d');
   const font = (w, s) => `${w} ${s}px -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif`;
@@ -1380,10 +1470,12 @@ function drawScoreCard(r) {
   c.font = font(500, 32); c.fillStyle = 'rgba(255,255,255,0.75)';
   const sub = [g2 ? `${r.correct} of ${r.total} correct` : null, g2 && daysUntil(g2.examDate) >= 0 ? `${daysUntil(g2.examDate)} days to my SAT` : null, new Date(r.done).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })].filter(Boolean).join('  ·  ');
   c.fillText(sub, W / 2, 1000);
-  // footer
-  c.fillStyle = 'rgba(255,255,255,0.1)'; c.fillRect(0, H - 170, W, 170);
-  c.fillStyle = '#fff'; c.font = font(600, 36); c.fillText('Practice free at ' + location.host, W / 2, H - 92);
-  c.fillStyle = 'rgba(255,255,255,0.65)'; c.font = font(400, 26); c.fillText('Practice estimate, not an official College Board score', W / 2, H - 48);
+  // winter frame and footer
+  winterFrame(c, W, H, { ground: H - 170, seed: r.score * 13 + r.correct, flakes: 18, yMax: 860 });
+  snowflake(c, W - 90, 126, 30, 'rgba(255,255,255,0.85)', 3);
+  c.fillStyle = '#dce7fb'; c.fillRect(0, H - 170, W, 170);
+  c.fillStyle = '#14306e'; c.font = font(700, 36); c.fillText('Practice free at ' + location.host, W / 2, H - 92);
+  c.fillStyle = 'rgba(20,48,110,0.7)'; c.font = font(500, 26); c.fillText('Practice estimate, not an official College Board score', W / 2, H - 48);
   return cv;
 }
 async function shareScore() {
@@ -1428,8 +1520,8 @@ function drawCertificate(r, fmt, siteHost) {
   const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
   for (let i = 0; i < (story ? 170 : 120); i++) { const x = rnd() * W, y = rnd() * H, rr = 1 + rnd() * 3.2; c.globalAlpha = 0.25 + rnd() * 0.55; c.beginPath(); c.arc(x, y, rr, 0, Math.PI * 2); c.fillStyle = '#fff'; c.fill(); }
   c.globalAlpha = 1;
-  // snowy ground at the bottom
-  c.fillStyle = 'rgba(255,255,255,0.10)'; c.beginPath(); c.moveTo(0, H - 120 * k); c.quadraticCurveTo(W * 0.3, H - 210 * k, W * 0.62, H - 140 * k); c.quadraticCurveTo(W * 0.85, H - 95 * k, W, H - 150 * k); c.lineTo(W, H); c.lineTo(0, H); c.fill();
+  // snowy winter frame: snowflakes at the sides, a drift at the bottom
+  winterFrame(c, W, H, { seed, flakes: story ? 30 : 22, yMax: H - 200, ground: H + (story ? 0 : 30) });
   // brand row
   const top = story ? 110 : 54;
   roundRect(c, W / 2 - 230, top, 64, 64, 12); c.fillStyle = '#fff'; c.fill();
@@ -1441,8 +1533,12 @@ function drawCertificate(r, fmt, siteHost) {
   const pg = c.createLinearGradient(0, py, 0, py + ph); pg.addColorStop(0, 'rgba(201,162,39,0.07)'); pg.addColorStop(0.5, 'rgba(201,162,39,0)'); pg.addColorStop(1, 'rgba(20,48,110,0.06)'); roundRect(c, px, py, pw, ph, 22); c.fillStyle = pg; c.fill();
   c.strokeStyle = GOLD; c.lineWidth = 5; roundRect(c, px + 22, py + 22, pw - 44, ph - 44, 12); c.stroke();
   c.lineWidth = 1.5; roundRect(c, px + 34, py + 34, pw - 68, ph - 68, 8); c.stroke();
-  // corner flourishes
-  c.fillStyle = GOLD; for (const [cx, cy] of [[px + 34, py + 34], [px + pw - 34, py + 34], [px + 34, py + ph - 34], [px + pw - 34, py + ph - 34]]) { c.save(); c.translate(cx, cy); c.rotate(Math.PI / 4); c.fillRect(-9, -9, 18, 18); c.restore(); }
+  // corner flourishes: gold snowflakes
+  for (const [cx, cy] of [[px + 34, py + 34], [px + pw - 34, py + 34], [px + 34, py + ph - 34], [px + pw - 34, py + ph - 34]]) { c.fillStyle = '#fffdf6'; c.beginPath(); c.arc(cx, cy, 24, 0, Math.PI * 2); c.fill(); snowflake(c, cx, cy, 20, GOLD, 2.5); }
+  // snow resting on the top edge of the sheet
+  c.fillStyle = '#ffffff'; c.beginPath(); c.moveTo(px + 30, py + 2);
+  for (let x = px + 30, i = 0; x < px + pw - 30; x += 46, i++) c.quadraticCurveTo(x + 23, py - (i % 3 === 1 ? 22 : 14), x + 46, py + 2);
+  c.lineTo(px + pw - 30, py + 6); c.lineTo(px + 30, py + 6); c.fill();
   // text, laid out top to bottom
   const cx = W / 2; let y = py + (story ? 150 : 112);
   c.textAlign = 'center'; c.fillStyle = NAVY; c.font = `700 ${Math.round(88 * k)}px ${SERIF}`; spaced(c, 'CERTIFICATE', cx, y, 10 * k);
@@ -1692,7 +1788,7 @@ document.addEventListener('visibilitychange', () => {
 });
 window.addEventListener('pagehide', () => { if (EXAM && $('#tm')) { clockStop(); persist(); syncExam(true); } });
 function moduleIntro() {
-  winterOff(); document.body.classList.add('exam');
+  winterOff(); homeSnowOff(); document.body.classList.add('exam');
   $('#top').innerHTML = ''; $('#mobnav').innerHTML = '';
   $('#app').innerHTML = `<div class="wrap" style="max-width:640px;padding-top:40px"><div class="card" style="text-align:center;padding:30px">
     <div style="color:var(--good)">${ic('check', 'lg')}</div><h1>Module 1 is done</h1>
@@ -1705,7 +1801,7 @@ function persist() {
 }
 let TICK = null;
 function drawExam() {
-  winterOff(); document.body.classList.add('exam'); document.body.classList.remove('withnav'); document.body.classList.toggle('hlmode', !!EXAM.hlMode);
+  winterOff(); homeSnowOff(); document.body.classList.add('exam'); document.body.classList.remove('withnav'); document.body.classList.toggle('hlmode', !!EXAM.hlMode);
   $('#top').innerHTML = ''; $('#mobnav').innerHTML = '';
   $('#app').innerHTML = `
   <div class="exam-top"><div class="in">
@@ -2022,7 +2118,7 @@ async function viewMistakes() {
 }
 function mistakeCard(m, i) {
   return `<details class="rq" id="mk${i}"><summary>${levelChip(m.level, true)}<span class="tp"><b>${esc(m.topic)}</b> · ${esc(m.domainName)}</span>
-    <span class="small muted">${m.from === 'mock' ? 'From a mock' : 'From practice'} · ${fmtDate(m.at)}</span></summary>
+    <span class="small muted">${m.from === 'mock' ? 'From a mock' : m.from === 'santa' ? 'From Santa\'s hard question' : 'From practice'} · ${fmtDate(m.at)}</span></summary>
     <div class="body" id="mb${i}">${mistakeBody(m, i)}</div></details>`;
 }
 function mistakeBody(m, i) {
@@ -2105,6 +2201,7 @@ async function viewProgress() {
       <div class="card stat"><div class="k">Practice questions</div><div class="v">${ME.practiced}</div><div class="d">Daily 5 and practice</div></div>
       <div class="card stat"><div class="k">Study streak</div><div class="v">${st.current}</div><div class="d">${st.current === 1 ? 'day' : 'days'} in a row · ${st.week} of the last 7</div></div>
     </div>
+    ${treeCard()}
     <div id="plancard" style="margin-bottom:14px"></div>
     ${h.length ? `<div class="card chart" style="margin-bottom:14px"><h3>Mock scores</h3>${scoreChart(h)}</div>` : ''}
     <div class="grid g2" style="margin-bottom:14px">${focus}${tools}</div>
@@ -2129,6 +2226,215 @@ function scoreChart(h) {
   return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Mock scores over time">${g}</svg>`;
 }
 
+
+// ====================== holiday: snow on the home page, sparkle on right answers ======================
+const HS = { id: 0 };
+function homeSnowOff() { HS.id++; const c = document.getElementById('homesnow'); if (c) c.remove(); document.body.classList.remove('homesnow'); }
+function homeSnowOn() {
+  homeSnowOff();
+  if (fxReduce() || document.body.classList.contains('exam')) return;
+  const cv = document.createElement('canvas'); cv.id = 'homesnow'; cv.setAttribute('aria-hidden', 'true'); document.body.appendChild(cv); document.body.classList.add('homesnow');
+  const run = HS.id, g = cv.getContext('2d'); if (!g) return cv.remove();
+  let W = 0, H = 0, dpr = 1, flakes = [], last = 0;
+  const dark = () => document.documentElement.getAttribute('data-theme') === 'dark';
+  const make = (f, top) => { const near = Math.random() < 0.25; f.r = near ? 2 + Math.random() * 1.8 : 0.8 + Math.random() * 1.3; f.v = near ? 38 + Math.random() * 30 : 16 + Math.random() * 20;
+    f.sw = 6 + Math.random() * 12; f.ph = Math.random() * 6.28; f.fr = 0.4 + Math.random() * 0.8; f.a = near ? 0.75 : 0.45 + Math.random() * 0.3;
+    f.x = Math.random() * W; f.y = top ? -8 - Math.random() * 30 : Math.random() * H; return f; };
+  function size() { dpr = Math.min(window.devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); cv.style.width = W + 'px'; cv.style.height = H + 'px';
+    const n = Math.round(Math.min(110, Math.max(40, (W * H) / 14000))); while (flakes.length < n) flakes.push(make({}, false)); flakes.length = n; }
+  function frame(now) {
+    if (run !== HS.id || !cv.isConnected) return window.removeEventListener('resize', size);
+    if (document.hidden) { last = 0; return requestAnimationFrame(frame); }
+    const dt = last ? Math.min(0.05, (now - last) / 1000) : 0; last = now; const t = now / 1000;
+    g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+    g.fillStyle = dark() ? '#ffffff' : '#8fa6d6';
+    for (const f of flakes) {
+      f.y += f.v * dt; f.x += (Math.sin(t * 0.15) * 8 + Math.cos(t * f.fr + f.ph) * f.sw) * dt;
+      if (f.y > H + 8) make(f, true); if (f.x > W + 10) f.x = -10; else if (f.x < -10) f.x = W + 10;
+      g.globalAlpha = f.a; g.beginPath(); g.arc(f.x, f.y, f.r, 0, 6.2832); g.fill();
+    }
+    requestAnimationFrame(frame);
+  }
+  window.addEventListener('resize', size); size(); requestAnimationFrame(frame);
+}
+function snowSparkle(el) {
+  if (fxReduce() || !el || document.body.classList.contains('exam')) return;
+  const r = el.getBoundingClientRect(), cv = document.createElement('canvas'); cv.className = 'sparkle'; document.body.appendChild(cv);
+  const dpr = Math.min(2, window.devicePixelRatio || 1), W = innerWidth, H = innerHeight; cv.width = W * dpr; cv.height = H * dpr;
+  const c = cv.getContext('2d'); if (!c) return cv.remove(); c.scale(dpr, dpr);
+  const x0 = r.left + Math.min(r.width, 160) / 2, y0 = r.top + r.height / 2;
+  const ps = Array.from({ length: 22 }, (_, i) => { const a = (i / 22) * 6.2832 + Math.random() * 0.3, sp = 1.6 + Math.random() * 3.2;
+    return { x: x0, y: y0, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 1.6, s: 3 + Math.random() * 4, rot: Math.random() * 6, gold: i % 4 === 0 }; });
+  const t0 = performance.now();
+  const frame = (now) => { const t = (now - t0) / 1000; if (!cv.isConnected) return; if (t > 1.1) return cv.remove();
+    c.clearRect(0, 0, W, H); c.globalAlpha = Math.max(0, 1 - t / 1.1); c.lineWidth = 1.5; c.lineCap = 'round';
+    for (const p of ps) { p.vy += 0.07; p.x += p.vx; p.y += p.vy; p.rot += 0.08;
+      c.save(); c.translate(p.x, p.y); c.rotate(p.rot); c.strokeStyle = p.gold ? '#e0b93a' : '#7fa2ff';
+      for (let k = 0; k < 3; k++) { c.rotate(Math.PI / 3); c.beginPath(); c.moveTo(-p.s, 0); c.lineTo(p.s, 0); c.stroke(); } c.restore(); }
+    requestAnimationFrame(frame); };
+  requestAnimationFrame(frame);
+}
+
+// ====================== holiday: the student's own tree on the Progress tab ======================
+// Every finished mock hangs a gold ornament, every Daily 5 a silver one, and a star goes on top at 600 or more.
+// ---- the score tree: a night scene, height is the score (200 at the tree's base, 800 just under the star) ----
+const TREE = { cx: 170, base: 418, top: 88 };
+const TIERS = [[66, 140, 50, 5], [104, 204, 78, 7], [160, 270, 104, 8], [222, 342, 126, 10], [288, 418, 148, 12]]; // [tip y, bottom y, half width, scallops]
+const treeY = (sc) => TREE.base - (Math.max(200, Math.min(800, sc)) - 200) * (TREE.base - TREE.top) / 600;
+function treeHalf(y) { let w = 0; for (const [t, b, h] of TIERS) if (y >= t && y <= b + 6) w = Math.max(w, h * Math.min(1, (y - t) / (b - t))); return w; }
+function treeRnd(seed) { let x = seed >>> 0 || 1; return () => ((x = (x * 1664525 + 1013904223) >>> 0) / 4294967296); }
+function tierPath([t, b, h, n]) {
+  const cx = TREE.cx; let d = `M${cx} ${t} C${cx - h * 0.35} ${t + (b - t) * 0.45} ${cx - h * 0.8} ${b - (b - t) * 0.2} ${cx - h} ${b}`;
+  const step = (2 * h) / n; for (let k = 0; k < n; k++) { const x0 = cx - h + k * step; d += ` Q${(x0 + step / 2).toFixed(1)} ${(b + 13).toFixed(1)} ${(x0 + step).toFixed(1)} ${b}`; }
+  return d + ` C${cx + h * 0.8} ${b - (b - t) * 0.2} ${cx + h * 0.35} ${t + (b - t) * 0.45} ${cx} ${t}Z`;
+}
+function treeSvg(t) {
+  const { mocks, best, target, lights, gifts, initial } = t; const cx = TREE.cx; const R = treeRnd(7);
+  const COLORS = ['#ff4d6d', '#ffd23f', '#3ee08f', '#4cc9ff', '#ff8fd8', '#ff9f43'];
+  // night sky, stars and moon
+  const skyStars = Array.from({ length: 26 }, () => { const x = R() * 360, y = R() * 300, r = 0.5 + R() * 1.1; return `<circle class="fairy" style="--d:${(R() * 3).toFixed(2)}s" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r.toFixed(2)}"/>`; }).join('');
+  // tiers, drawn from the widest up so each tier sits on the one below
+  const tiers = TIERS.slice().reverse().map((ti, i) => {
+    const [tt, bb, hh] = ti; const nd = Array.from({ length: 10 + i * 2 }, () => { const yy = tt + 18 + R() * (bb - tt - 18), w = treeHalf(yy) * 0.85, xx = cx + (R() * 2 - 1) * w; return `M${xx.toFixed(1)} ${yy.toFixed(1)} l${(R() * 6 - 3).toFixed(1)} 6`; }).join(' ');
+    return `<path class="tier" fill="url(#tFill)" d="${tierPath(ti)}"/><path class="needles" d="${nd}"/>`;
+  }).join('');
+  // garlands with coloured bulbs: one lit bulb for each Daily 5 day (30 bulbs)
+  const NB = 30; let bulbIdx = 0; let garlands = '', bulbs = '', fairies = '';
+  TIERS.forEach(([tt, bb, hh], gi) => {
+    const y0 = tt + (bb - tt) * 0.5, y1 = bb - 6, xL = cx - treeHalf(y0) * 0.92, xR = cx + treeHalf(y1) * 0.92;
+    const sag = 14 + gi * 2; const P = (u) => { const x = xL + (xR - xL) * u, y = y0 + (y1 - y0) * u + Math.sin(u * Math.PI) * sag; return [x, y]; };
+    garlands += `<path class="garland" d="M${xL.toFixed(1)} ${y0.toFixed(1)} Q${((xL + xR) / 2).toFixed(1)} ${((y0 + y1) / 2 + sag * 2).toFixed(1)} ${xR.toFixed(1)} ${y1.toFixed(1)}"/>`;
+    const nOn = [3, 5, 6, 7, 9][gi];
+    for (let k = 0; k < nOn && bulbIdx < NB; k++, bulbIdx++) { const u = (k + 0.5) / nOn; const qx = (1 - u) * (1 - u) * xL + 2 * (1 - u) * u * ((xL + xR) / 2) + u * u * xR, qy = (1 - u) * (1 - u) * y0 + 2 * (1 - u) * u * ((y0 + y1) / 2 + sag * 2) + u * u * y1;
+      const col = COLORS[bulbIdx % COLORS.length], on = bulbIdx < lights;
+      bulbs += `<g class="bulb ${on ? '' : 'off'}" style="--d:${((bulbIdx % 6) * 0.35).toFixed(2)}s">${on ? `<circle cx="${qx.toFixed(1)}" cy="${(qy + 3).toFixed(1)}" r="7.5" fill="${col}" opacity=".3"/>` : ''}<circle cx="${qx.toFixed(1)}" cy="${(qy + 3).toFixed(1)}" r="3.4" fill="${on ? col : '#93a4c8'}"/></g>`; }
+    for (let k = 0; k < 6 + gi * 2; k++) { const yy = tt + 14 + R() * (bb - tt - 14), w = treeHalf(yy) * 0.9, xx = cx + (R() * 2 - 1) * w; fairies += `<circle class="fairy" style="--d:${(R() * 2.8).toFixed(2)}s" cx="${xx.toFixed(1)}" cy="${yy.toFixed(1)}" r="1.3"/>`; }
+  });
+  // target ribbon with a bow
+  let ribbon = '';
+  if (target) { const y = treeY(target), w = treeHalf(y) + 4;
+    ribbon = `<path class="ribbon" d="M${(cx - w).toFixed(1)} ${(y - 2).toFixed(1)} Q${cx} ${(y + 12).toFixed(1)} ${(cx + w).toFixed(1)} ${(y - 2).toFixed(1)}"/>
+      <g transform="translate(${(cx + w - 2).toFixed(1)} ${(y - 2).toFixed(1)})"><path class="bow" d="M0 0 C-10 -9 -14 2 -4 3 Z M0 0 C10 -9 14 2 4 3 Z"/><path class="bow" d="M-1 2 L-5 12 L-1 10 Z M1 2 L5 12 L1 10 Z"/><circle r="2.4" fill="#f3d670"/></g>
+      <text class="tgt" x="350" y="${(y - 6).toFixed(1)}" text-anchor="end">Target ${target}</text>`; }
+  // past mocks as baubles at their own score, with the score inside
+  const baubles = mocks.slice().reverse().map((m, i) => {
+    const y = treeY(m.score), w = treeHalf(y), side = i % 2 ? 1 : -1, f = 0.4 + ((i * 0.37) % 1) * 0.42, x = cx + side * Math.max(24, w * f), col = COLORS[(i + 2) % COLORS.length];
+    return `<g class="bauble" style="--d:${(0.15 + i * 0.08).toFixed(2)}s"><title>Mock ${i + 1}: ${m.score}</title><line x1="${x.toFixed(1)}" y1="${(y - 15).toFixed(1)}" x2="${x.toFixed(1)}" y2="${(y - 10).toFixed(1)}" stroke="#d8b44a" stroke-width="1"/><rect x="${(x - 3).toFixed(1)}" y="${(y - 12.5).toFixed(1)}" width="6" height="3.5" rx="1" fill="#e0b93a"/>
+      <circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="10" fill="${col}"/><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="10" fill="url(#tShine)"/><text x="${x.toFixed(1)}" y="${(y + 2.7).toFixed(1)}" text-anchor="middle">${m.score}</text></g>`; }).join('');
+  // the student's own badge at their best score
+  let badge = '';
+  if (best) { const y = treeY(best);
+    badge = `<g class="me"><circle class="halo" cx="${cx}" cy="${y.toFixed(1)}" r="24" fill="url(#tHalo)"/><line x1="${cx}" y1="${(y - 22).toFixed(1)}" x2="${cx}" y2="${(y - 16).toFixed(1)}" stroke="#d8b44a" stroke-width="1.2"/><rect x="${cx - 4}" y="${(y - 19).toFixed(1)}" width="8" height="4.5" rx="1.2" fill="#e0b93a"/>
+      <circle cx="${cx}" cy="${y.toFixed(1)}" r="15.5" fill="url(#tMe)" stroke="#fff" stroke-width="1.6"/><circle cx="${cx}" cy="${y.toFixed(1)}" r="15.5" fill="url(#tShine)"/><text x="${cx}" y="${(y + 5.2).toFixed(1)}" text-anchor="middle">${esc(initial)}</text></g>`; }
+  // golden star with turning rays
+  const starPath = (x, y, Ro, Ri) => Array.from({ length: 10 }, (_, k) => { const a = -Math.PI / 2 + (k * Math.PI) / 5, rr = k % 2 ? Ri : Ro; return (k ? 'L' : 'M') + (x + Math.cos(a) * rr).toFixed(2) + ' ' + (y + Math.sin(a) * rr).toFixed(2); }).join('') + 'Z';
+  const SY = 48;
+  const rays = (n, len, wd) => Array.from({ length: n }, (_, k) => { const a = (k / n) * Math.PI * 2, l = len * (k % 2 ? 0.62 : 1); const x1 = cx + Math.cos(a) * l, y1 = SY + Math.sin(a) * l, xa = cx + Math.cos(a + wd) * 6, ya = SY + Math.sin(a + wd) * 6, xb = cx + Math.cos(a - wd) * 6, yb = SY + Math.sin(a - wd) * 6;
+    return `M${xa.toFixed(1)} ${ya.toFixed(1)} L${x1.toFixed(1)} ${y1.toFixed(1)} L${xb.toFixed(1)} ${yb.toFixed(1)}Z`; }).join('');
+  const star = `<circle class="halo2" cx="${cx}" cy="${SY}" r="44" fill="url(#tStarGlow)"/>
+    <path class="rays" d="${rays(16, 58, 0.09)}" fill="url(#tRay)"/><path class="rays2" d="${rays(12, 40, 0.13)}" fill="url(#tRay)" opacity=".7"/>
+    <g class="starbody"><path d="${starPath(cx, SY, 26, 11)}" fill="url(#tStar)" stroke="#b8860b" stroke-width="1.2" stroke-linejoin="round"/><path d="${starPath(cx, SY - 1.5, 15, 6.5)}" fill="#fff6c8" opacity=".55"/></g>
+    ${[[cx - 26, SY - 18, 0], [cx + 28, SY - 10, 0.8], [cx + 18, SY + 22, 1.6], [cx - 24, SY + 18, 1.2]].map(([x, y, d]) => `<path class="glint" style="--d:${d}s" d="M${x} ${y - 6} L${x + 1.4} ${y - 1.4} L${x + 6} ${y} L${x + 1.4} ${y + 1.4} L${x} ${y + 6} L${x - 1.4} ${y + 1.4} L${x - 6} ${y} L${x - 1.4} ${y - 1.4}Z" fill="#fff8d6"/>`).join('')}`;
+  // falling snow
+  const S2 = treeRnd(11); const snow = Array.from({ length: 34 }, (_, i) => { const x = S2() * 360, r = 0.9 + S2() * 1.9; return `<circle class="flake" style="--t:${(7 + S2() * 7).toFixed(1)}s;--d:-${(S2() * 14).toFixed(1)}s;--x:${(S2() * 40 - 20).toFixed(0)}px" cx="${x.toFixed(1)}" cy="0" r="${r.toFixed(2)}" fill="#fff" opacity="${(0.5 + S2() * 0.5).toFixed(2)}"/>`; }).join('');
+  // woven basket pot and gifts
+  const pot = `<path d="M128 430 L212 430 L202 474 L138 474Z" fill="url(#tWeave)" stroke="#8a2f22" stroke-width="1.2"/><rect x="122" y="422" width="96" height="11" rx="3" fill="url(#tRim)" stroke="#a8821a" stroke-width=".8"/>`;
+  const boxCols = [['#d7263d', '#ffd23f'], ['#2a9d8f', '#fff'], ['#e0b93a', '#d7263d'], ['#4361ee', '#ffd23f'], ['#ff8fd8', '#fff']];
+  const boxes = Array.from({ length: Math.min(gifts, 5) }, (_, i) => { const right = i % 2, k = Math.floor(i / 2), w = 26 + (i % 3) * 5, h = 20 + ((i + 1) % 3) * 5, x = right ? 226 + k * 34 : 86 - w - k * 34, y = 478 - h; const [c1, c2] = boxCols[i];
+    return `<g><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="2.5" fill="${c1}"/><rect x="${x + w / 2 - 2.5}" y="${y}" width="5" height="${h}" fill="${c2}"/><rect x="${x}" y="${y + h / 2 - 2.5}" width="${w}" height="5" fill="${c2}" opacity=".9"/><path d="M${x + w / 2} ${y} c-7 -8 -11 0 0 0 c7 -8 11 0 0 0" fill="none" stroke="${c2}" stroke-width="2"/></g>`; }).join('');
+  // score scale at the right edge
+  const scale = [200, 400, 600, 800].map((v) => { const y = treeY(v); return `<line class="tick" x1="338" x2="350" y1="${y.toFixed(1)}" y2="${y.toFixed(1)}"/><text class="sc" x="335" y="${(y + 3.5).toFixed(1)}" text-anchor="end">${v}</text>`; }).join('');
+  return `<svg class="tree" viewBox="0 0 360 520" preserveAspectRatio="xMidYMid meet" shape-rendering="geometricPrecision" role="img" aria-label="Your score tree: ${best ? `best ${best}` : 'no full mock yet'}${target ? `, target ${target}` : ''}">
+    <defs>
+      <linearGradient id="tSky" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#0b2a3a"/><stop offset=".55" stop-color="#12324f"/><stop offset="1" stop-color="#1b3f66"/></linearGradient>
+      <radialGradient id="tSkyGlow" cx=".5" cy=".1" r=".6"><stop offset="0" stop-color="#3c6f8f" stop-opacity=".55"/><stop offset="1" stop-color="#3c6f8f" stop-opacity="0"/></radialGradient>
+      <linearGradient id="tFill" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#2f56a8"/><stop offset=".5" stop-color="#1d3c82"/><stop offset="1" stop-color="#132a63"/></linearGradient>
+      <radialGradient id="tShine" cx=".32" cy=".28" r=".75"><stop offset="0" stop-color="#fff" stop-opacity=".85"/><stop offset=".25" stop-color="#fff" stop-opacity=".15"/><stop offset=".7" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".25"/></radialGradient>
+      <radialGradient id="tMe" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#7cc0ff"/><stop offset="1" stop-color="#1f56c9"/></radialGradient>
+      <radialGradient id="tHalo"><stop offset="0" stop-color="#ffe28a" stop-opacity=".9"/><stop offset="1" stop-color="#ffe28a" stop-opacity="0"/></radialGradient>
+      <radialGradient id="tStarGlow"><stop offset="0" stop-color="#fff1b0" stop-opacity=".95"/><stop offset=".4" stop-color="#ffd25a" stop-opacity=".45"/><stop offset="1" stop-color="#ffd25a" stop-opacity="0"/></radialGradient>
+      <radialGradient id="tRay" cx="${cx}" cy="${SY}" r="60" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff4c2" stop-opacity=".95"/><stop offset="1" stop-color="#ffd25a" stop-opacity="0"/></radialGradient>
+      <linearGradient id="tStar" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#fff3a8"/><stop offset=".45" stop-color="#ffd23f"/><stop offset="1" stop-color="#e09a12"/></linearGradient>
+      <linearGradient id="tRib" x1="0" x2="1"><stop offset="0" stop-color="#b8860b"/><stop offset=".5" stop-color="#ffe27a"/><stop offset="1" stop-color="#b8860b"/></linearGradient>
+      <linearGradient id="tRim" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#ffe27a"/><stop offset="1" stop-color="#c9971a"/></linearGradient>
+      <linearGradient id="tSnow" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#cfe0f4"/></linearGradient>
+      <pattern id="tWeave" width="12" height="10" patternUnits="userSpaceOnUse"><rect width="12" height="10" fill="#c0392b"/><path d="M0 7 L3 3 L6 7 L9 3 L12 7" fill="none" stroke="#2ec4b6" stroke-width="1.6"/><path d="M0 1 H12" stroke="#ffd23f" stroke-width="1"/></pattern>
+    </defs>
+    <rect width="360" height="520" fill="url(#tSky)"/><rect width="360" height="520" fill="url(#tSkyGlow)"/>
+    ${skyStars}
+    <path class="moon" d="M64 66 a19 19 0 1 0 22 26 a15 15 0 1 1 -22 -26Z" fill="#ffe9a8"/>
+    <path d="M0 478 Q90 452 180 466 Q270 450 360 474 V520 H0Z" fill="url(#tSnow)"/>
+    <ellipse cx="${cx}" cy="476" rx="96" ry="9" fill="#b7cbe6" opacity=".7"/>
+    ${tiers}${garlands}${fairies}${bulbs}${scale}${ribbon}${baubles}${badge}
+    ${pot}${boxes}
+    ${star}
+    ${snow}
+  </svg>`;
+}
+function treeCard() {
+  const mocks = ME.tree || ME.recent || [], best = ME.best || 0, target = ME.goal && ME.goal.target, gifts = (ME.santa && ME.santa.gifts) || 0;
+  const days = (ME.daily && ME.daily.days) || 0, lights = Math.min(days, 30);
+  const initial = ((ME.name || ME.username || '?').trim()[0] || '?').toUpperCase();
+  const up = best ? Math.round((best - 200) / 6) : 0;
+  const head = best ? (best >= 800 ? 'You reached the star: 800!' : `You're at ${best}, ${up}% of the way up`) : 'Take a full mock to find your place on the tree';
+  const tgtLine = target ? (best >= target ? `<b>Target ${target}</b> reached. Time to aim higher?` : `<b>Target ${target}</b>${best ? `: ${target - best} points to climb` : ''}`) : 'No target yet. <a href="javascript:void 0" onclick="openGoal()">Set one</a> to see your ribbon.';
+  return `<section class="card treecard" style="margin-bottom:14px">
+    <div class="treewrap">${treeSvg({ mocks, best, target, lights, gifts, initial })}</div>
+    <div class="treeinfo"><div class="eyebrow">Your score tree</div><h2>${head}</h2>
+      <p class="muted small" style="margin:-4px 0 12px">Height is your score: 200 at the base, 800 just under the star.</p>
+      <ul class="treelegend">
+        <li><span class="dot me">${esc(initial)}</span><span>${best ? `<b>Your best: ${best}</b>` : 'Your badge appears after your first full mock'}</span></li>
+        <li><span class="dot rib"></span><span>${tgtLine}</span></li>
+        <li><span class="dot g"></span><span><b>${mocks.length}</b> full mock${mocks.length === 1 ? '' : 's'}, each a bauble hung at its score</span></li>
+        <li><span class="dot lt"></span><span><b>${lights}</b> of 30 coloured lights on, one for each Daily 5 day${days > 30 ? ` (${days} days in all)` : ''}</span></li>
+        <li><span class="dot gift">${ic('gift', 'sm')}</span><span><b>${gifts}</b> gold gift${gifts === 1 ? '' : 's'} from Santa's hard question</span></li>
+      </ul>
+      <div class="row">${ME.santa && !ME.santa.doneToday ? `<button class="btn primary small" onclick="go('santa')">${ic('gift', 'sm')} Today's hard question</button>` : ''}${ME.daily && !ME.daily.doneToday ? `<button class="btn small" onclick="go('daily')">Daily 5 for a light</button>` : ''}${!best ? `<button class="btn small" onclick="startMock()">Start a mock</button>` : ''}</div>
+    </div></section>`;
+}
+
+// ====================== holiday: Santa's hard question ======================
+const SQ = { data: null, resp: null };
+function santaRow() {
+  const s = ME.santa || {};
+  return `<li class="${s.doneToday ? 'done' : ''} santa"><span class="ico">${s.doneToday ? (s.right ? ic('gift') : ic('check')) : ic('gift')}</span><span class="t"><b>Santa's hard question</b><span>${s.doneToday ? (s.right ? 'Right! A gold gift is under your tree.' : 'Done for today. A new one tomorrow.') : 'One extra-hard question. Get it right for a gold gift.'}</span></span>
+    <button class="btn small ${s.doneToday ? 'ghost' : ''}" onclick="go('santa')">${s.doneToday ? 'Review' : 'Try it'}</button></li>`;
+}
+async function viewSanta() {
+  $('#app').innerHTML = '<div class="wrap"><div class="spinner"></div></div>';
+  try { SQ.data = await api('/api/santa'); } catch (e) { $('#app').innerHTML = `<div class="wrap"><div class="empty">${esc(e.message)}</div></div>`; return; }
+  SQ.resp = null; drawSanta();
+}
+function drawSanta() {
+  const d = SQ.data, q = d.question;
+  const head = `<div class="row" style="justify-content:space-between;align-items:flex-end;margin-bottom:12px"><div><div class="eyebrow">Santa's hard question</div><h1 style="margin:2px 0">One extra-hard question a day</h1>
+      <p class="sub" style="margin:0">Get it right and a gold gift goes under your winter tree. You get one try, and a new question comes tomorrow.</p></div>
+    <div class="streakbox gold">${ic('gift')}<div><b>${d.gifts}</b><span>gold gift${d.gifts === 1 ? '' : 's'}</span></div></div></div>`;
+  let body;
+  if (q.answered) body = `<div class="verdict ${q.correct ? 'y' : 'n'}">${q.correct ? ic('gift') + ' Right! A gold gift is under your tree.' : ic('x') + ' Not this time. The correct answer is ' + esc(q.keyLabel) + '.'}</div>${reviewBody(q, { actions: false })}`;
+  else {
+    const ans = q.type === 'mc' ? `<div class="choices">${q.choices.map((c, k) => `<div class="choice ${SQ.resp === String(k) ? 'sel' : ''}"><button class="opt" onclick="SQ.resp='${k}';drawSanta()"><span class="letter">${LET[k]}</span><span class="ctext">${qhtml(c)}</span></button></div>`).join('')}</div>`
+      : `<div class="spr"><input id="sin" maxlength="6" autocomplete="off" value="${esc(SQ.resp || '')}" aria-label="Your answer" oninput="sTyped(this)" onkeydown="if(event.key==='Enter')checkSanta()"><div class="preview" id="sprev"></div>
+        <details class="sprdir"><summary>How to enter your answer</summary><ul>${SPR_RULES.map((r) => `<li>${esc(r)}</li>`).join('')}</ul></details></div>`;
+    body = `<div class="qtext"><div>${qhtml(q.stem)}</div>${q.fig ? `<div class="figwrap">${q.fig}</div>` : ''}${q.table ? tableHtml(q.table) : ''}${ans}</div>`;
+  }
+  const nav = q.answered ? `<button class="btn primary" onclick="go('progress')">See my tree ${ic('arrow', 'sm')}</button><button class="btn" onclick="go('home')">Home</button>`
+    : `<button class="btn primary" id="scheck" onclick="checkSanta()" ${SQ.resp == null || SQ.resp === '' ? 'disabled' : ''}>Check my answer</button>`;
+  $('#app').innerHTML = `<div class="wrap">${head}<div class="card santacard" id="sq">
+    <div class="row" style="margin-bottom:10px">${levelChip(q.level, true)}<span class="chip">${esc(q.topic)}</span>
+      <span class="spacer"></span><button class="btn small ghost" onclick="showReference()">${ic('sheet', 'sm')} Reference</button><button class="btn small ghost" onclick="practiceCalc()">${ic('calc', 'sm')} Calculator</button></div>
+    ${body}<div class="row" style="margin-top:16px">${nav}</div></div></div>`;
+  mathIn($('#sq'));
+  const inp = $('#sin'); if (inp) { inp.focus(); previewSpr(inp.value, 'sprev'); }
+}
+function sTyped(inp) { const v = cleanTyped(inp.value); if (v !== inp.value) inp.value = v; SQ.resp = v; previewSpr(v, 'sprev'); const b = $('#scheck'); if (b) b.disabled = !v; }
+async function checkSanta() {
+  if (SQ.resp == null || SQ.resp === '') return;
+  try { SQ.data = await api('/api/santa/answer', { answer: SQ.resp }); } catch (e) { return toast(e.message); }
+  SQ.resp = null; drawSanta(); fxVerdict();
+  if (SQ.data.right) setTimeout(() => celebrate({ count: 120, from: 'center' }), 300);
+  refreshMe().catch(() => {});
+}
 
 // ====================== SAT math mock Pro ======================
 const fmtWhen = (t) => { const d = new Date(t); const days = Math.round((localDay(t) - localDay(Date.now())) / DAY); return days <= 0 ? 'later today' : days === 1 ? 'tomorrow' : 'on ' + d.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' }); };
@@ -2208,7 +2514,7 @@ async function boot() {
   // otherwise open the page they were on last time
   let [v, arg] = location.hash.slice(1).split('/');
   if (!v) [v, arg] = (localStorage.getItem('satm-view') || 'home').split('/');
-  go(['home', 'practice', 'mistakes', 'notes', 'progress', 'result', 'pro'].includes(v) && (v !== 'result' || arg) ? v : 'home', arg);
+  go(['home', 'practice', 'mistakes', 'notes', 'progress', 'result', 'pro', 'santa'].includes(v) && (v !== 'result' || arg) ? v : 'home', arg);
 }
 window.addEventListener('beforeunload', () => { if (EXAM && !EXAM.submitting && $('#tm')) { clockStop(); persist(); syncExam(true); } });
 document.addEventListener('DOMContentLoaded', boot);

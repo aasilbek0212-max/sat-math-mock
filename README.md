@@ -53,3 +53,12 @@ Not affiliated with College Board. SAT is a trademark of College Board.
 - Optional: `PRO_PRICE` (text shown on the Pro page, like `49,000 so'm a month`) and `PRO_HOW` (how to pay and get a code).
 - Turn Pro on for a student at /admin: give Pro by username, or make one-time Pro codes that students type on the Pro page.
 - No payment provider is connected yet.
+
+## Holiday update (update 11)
+
+- **Score tree** on the Progress tab: a night scene with a crescent moon, falling snow, a layered navy tree on a woven basket pot, and a golden star whose rays turn and shine. Height is the score (200 at the base, 800 just under the star). The student's badge (their initial) sits at their best score, a gold ribbon with a bow marks their target, each past full mock hangs as a bauble showing its score, 30 coloured garland bulbs light up one per Daily 5 day, and Santa's gold gifts sit beside the pot. Drawn as vector SVG so it stays sharp on any screen; animations stop when the phone asks for reduced motion. Only the student's own scores are shown (`tree` in `/api/me`, last 20 mocks).
+- **Snow on the home page**, behind the cards, plus a small burst of snowflakes on every right answer. Off for students who turn off motion, and never during a mock.
+- **Snowy frame** on the score card and the certificate (no dates on it, so it can stay all winter).
+- **Santa's hard question**: one extra-hard question a day at `#santa`, one try, and a right answer adds a gold gift (`u.gifts`). Wrong answers go to the mistake notebook. API: `GET /api/santa`, `POST /api/santa/answer`.
+- **Festive bot**: from Dec 1 to Jan 10 (Tashkent time) the bot adds a holiday greeting, and the evening message adds "Your gift is ready" with an "Open today's gift" button for students who haven't tried Santa's question that day. `/countdown` shows the same nudge.
+- Tests: `node test-holiday.js`.

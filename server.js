@@ -368,6 +368,28 @@ function dailyView(u) {
     }) };
 }
 
+// ---------- Santa's hard question: one extra-hard question a day; a right answer wins a gold gift ----------
+async function santaSet(u) {
+  const today = dayOf(Date.now());
+  if (u.santa && u.santa.day === today) return u.santa;
+  await ensureMem(u);
+  const pool = bank.TEMPLATES.filter((t) => t.level === 'H');
+  const q = bank.pickFresh(randSeed(), pool, memOpts(u), false);
+  remember(u, [q]);
+  u.santa = { day: today, ref: q.ref, ans: null, ok: null };
+  return u.santa;
+}
+function santaInfo(u) {
+  const today = dayOf(Date.now()), s = u.santa && u.santa.day === today ? u.santa : null;
+  return { doneToday: !!(s && s.ok !== null), right: !!(s && s.ok), gifts: u.gifts || 0 };
+}
+function santaView(u) {
+  const s = u.santa, q = bank.fromRef(s.ref);
+  const question = s.ok !== null ? Object.assign(reviewQ(q, s.ans), { answered: true, ref: undefined })
+    : Object.assign(publicQ(q), { answered: false, topic: q.topic, level: q.level, levelName: bank.LEVELS[q.level], domainName: bank.DOMAINS[q.domain] });
+  return { day: s.day, ...santaInfo(u), question };
+}
+
 // ---------- weekly leaderboard (Monday to Sunday, Tashkent time) ----------
 function weekOf(t) { const d = new Date(t + TZ_SHIFT); const dow = (d.getUTCDay() + 6) % 7; return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() - dow)).toISOString().slice(0, 10); }
 const lbKey = (w) => 'lb:' + w;
@@ -628,8 +650,8 @@ async function handle(req, res) {
     let active = null;
     if (u.active) { const mk = await store.get(mockKey(u.active)); if (mk && !mk.done) active = activeSummary(mk); else { u.active = null; await saveUser(u); } }
     return send(res, 200, { name: u.name, username: u.username || '', active: u.active, activeInfo: active, mocks: u.history.length, best, last: u.history[0] || null,
-      first: u.history.length ? u.history[u.history.length - 1].score : null, recent: u.history.slice(0, 5).map((h) => ({ score: h.score, at: h.at })),
-      goal: u.goal || null, act: (u.act || []).slice(-120), joined: u.created, daily: dailyStreak(u), streak: studyStreak(u), pro: proView(u), lbHide: !!u.lbHide,
+      first: u.history.length ? u.history[u.history.length - 1].score : null, recent: u.history.slice(0, 5).map((h) => ({ score: h.score, at: h.at })), tree: u.history.slice(0, 20).map((h) => ({ score: h.score, at: h.at })),
+      goal: u.goal || null, act: (u.act || []).slice(-120), joined: u.created, daily: dailyStreak(u), santa: santaInfo(u), streak: studyStreak(u), pro: proView(u), lbHide: !!u.lbHide,
       telegram: { bot: BOT && BOT.username ? BOT.username : null, linked: !!(u.tg && u.tg.chat), on: !!(u.tg && u.tg.on) },
       practiced: u.practiced || 0, mistakes: u.mistakes.length, topics: weakTopics(u), domains: bank.DOMAINS, levels: bank.LEVELS, bands: bank.BANDS });
   }
@@ -826,6 +848,20 @@ async function handle(req, res) {
     return send(res, 200, dailyView(u));
   }
 
+  if (req.method === 'GET' && p === '/api/santa') { const had = u.santa && u.santa.day === dayOf(Date.now()); await santaSet(u); if (!had) await saveUser(u); return send(res, 200, santaView(u)); }
+  if (req.method === 'POST' && p === '/api/santa/answer') {
+    const body = await readBody(req); await santaSet(u); const st = u.santa;
+    if (st.ok === null) {
+      const q = bank.fromRef(st.ref); const resp = body.answer == null || body.answer === '' ? null : String(body.answer).slice(0, 12);
+      if (resp == null) return fail(res, 400, 'Please choose an answer first.');
+      const ok = bank.isCorrect(q, resp); st.ans = resp; st.ok = ok;
+      addStat(u, q, ok); u.practiced = (u.practiced || 0) + 1; if (!ok) addMistake(u, q, resp, 'santa'); addActivity(u);
+      if (ok) u.gifts = (u.gifts || 0) + 1;
+      await saveUser(u);
+    }
+    return send(res, 200, santaView(u));
+  }
+
   // ---- Telegram ----
   if (req.method === 'POST' && p === '/api/telegram/link') {
     if (!BOT || !BOT.username) return fail(res, 503, 'The Telegram bot is not set up yet.');
@@ -908,7 +944,7 @@ function startReminders() {
   setTimeout(() => remindTick().catch(() => {}), 60e3).unref();
 }
 async function startBot() {
-  BOT = tgLib.makeBot({ token: env.TELEGRAM_BOT_TOKEN, store, bank, publicUrl: PUBLIC_URL, secret: SECRET, getUser, saveUser, dayOf, pickQuestion: botQuestion, countdownText,
+  BOT = tgLib.makeBot({ token: env.TELEGRAM_BOT_TOKEN, store, bank, publicUrl: PUBLIC_URL, secret: SECRET, getUser, saveUser, dayOf, pickQuestion: botQuestion, countdownText, santaInfo,
     ownerStats, adminIds: String(env.ADMIN_TG_IDS || '').split(/[\s,;]+/).filter((x) => /^\d+$/.test(x)) });
   if (!BOT) return;
   await BOT.init();

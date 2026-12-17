@@ -101,13 +101,30 @@ function makeBot(opts) {
 
   async function userByChat(chat) { const uid = await store.get('tgchat:' + chat); return uid ? await getUser(uid) : null; }
 
-  async function sendQuestion(u, chat, intro) {
+  // ---- holiday touches: a seasonal greeting (Dec 1 to Jan 10, Tashkent time) and the daily gift nudge ----
+  function festiveLine(now) {
+    const d = new Date((now || Date.now()) + 5 * 3600e3), mo = d.getUTCMonth(), day = d.getUTCDate();
+    if (mo === 11 && day <= 24) return '\u{1F384} <b>Happy holidays from SAT math mock!</b>';
+    if (mo === 11) return '\u2744\uFE0F <b>The New Year is almost here.</b> Finish the year strong!';
+    if (mo === 0 && day <= 10) return '\u{1F386} <b>Happy New Year from SAT math mock!</b>';
+    return '';
+  }
+  bot.festiveLine = festiveLine;
+  const giftInfo = (u) => (opts.santaInfo ? opts.santaInfo(u) : null);
+  const giftRow = () => [{ text: '\u{1F381} Open today\'s gift', url: publicUrl + '/#santa' }];
+  function giftLine(u) {
+    const g = giftInfo(u); if (!g || g.doneToday) return '';
+    return '\u{1F381} <b>Your gift is ready:</b> Santa\'s hard question for today is waiting in the app. Get it right to earn a gold gift badge' + (g.gifts ? ` (you have ${g.gifts}).` : '.');
+  }
+  bot.giftLine = giftLine;
+
+  async function sendQuestion(u, chat, intro, extraRows) {
     const q = await pickQuestion(u);
     if (!q) return send(chat, 'Open the app for today\'s practice.', { reply_markup: appButton('Open SAT math mock', '#daily') });
     const tq = textQuestion(q);
     u.tg.q = { ref: q.ref, at: Date.now() }; await saveUser(u);
     const lines = [(intro ? intro + '\n\n' : '') + `<b>${esc(q.topic)}</b> · ${esc(bank.LEVELS[q.level])}`, '', esc(tq.stem), '', ...tq.choices.map((c, k) => `<b>${L[k]}.</b> ${esc(c)}`)];
-    return send(chat, lines.join('\n'), { reply_markup: { inline_keyboard: [L.map((l, k) => ({ text: l, callback_data: 'ans:' + k }))] } });
+    return send(chat, lines.join('\n'), { reply_markup: { inline_keyboard: [L.map((l, k) => ({ text: l, callback_data: 'ans:' + k }))].concat(extraRows || []) } });
   }
 
   // ---- owner stats (only for Telegram IDs listed in ADMIN_TG_IDS) ----
@@ -153,13 +170,14 @@ function makeBot(opts) {
       u.tg = { chat, on: true, at: Date.now(), name: (m.from && m.from.first_name) || '' };
       await saveUser(u); await store.set('tgchat:' + chat, u.uid);
       const list = (await store.get('tg:list')) || []; if (!list.includes(u.uid)) { list.push(u.uid); await store.set('tg:list', list); }
-      await send(chat, `Connected to <b>${esc(u.username || u.name)}</b> on SAT math mock.\n\nEvery evening I'll send you a question of the day and how many days are left to your SAT. Send /question any time for another one, or /stop to pause reminders.`);
+      const fl = festiveLine();
+      await send(chat, (fl ? fl + '\n\n' : '') + `Connected to <b>${esc(u.username || u.name)}</b> on SAT math mock.\n\nEvery evening I'll send you a question of the day and how many days are left to your SAT. Send /question any time for another one, or /stop to pause reminders.`);
       return send(chat, countdownText(u), { reply_markup: appButton('Open SAT math mock') });
     }
     const u = await userByChat(chat);
-    if (!u || !u.tg) return send(chat, 'Hi! I send SAT Math questions and exam reminders.\n\nTo connect: open SAT math mock, sign in, open the menu and tap <b>Connect Telegram</b>.', { reply_markup: appButton('Open SAT math mock') });
+    if (!u || !u.tg) return send(chat, (festiveLine() ? festiveLine() + '\n\n' : '') + 'Hi! I send SAT Math questions and exam reminders.\n\nTo connect: open SAT math mock, sign in, open the menu and tap <b>Connect Telegram</b>.', { reply_markup: appButton('Open SAT math mock') });
     if (cmd === '/question') return sendQuestion(u, chat);
-    if (cmd === '/countdown') return send(chat, countdownText(u), { reply_markup: appButton('Open SAT math mock') });
+    if (cmd === '/countdown') { const gl = giftLine(u); return send(chat, countdownText(u) + (gl ? '\n\n' + gl : ''), { reply_markup: gl ? { inline_keyboard: [giftRow()] } : appButton('Open SAT math mock') }); }
     if (cmd === '/stop') { u.tg.on = false; await saveUser(u); return send(chat, 'Daily reminders are off. Send /on to turn them back on.'); }
     if (cmd === '/on') { u.tg.on = true; await saveUser(u); return send(chat, 'Daily reminders are on. You\'ll get one each evening.'); }
     return send(chat, '<b>Commands</b>\n/question: a new SAT Math question\n/countdown: days left to your SAT and your progress\n/stop: pause daily reminders\n/on: turn them back on', { reply_markup: appButton('Open SAT math mock') });
@@ -205,7 +223,9 @@ function makeBot(opts) {
     for (const uid of list) {
       const u = await getUser(uid);
       if (!u || !u.tg || !u.tg.on) continue;
-      try { await sendQuestion(u, u.tg.chat, countdownText(u, true)); sent++; }
+      const fl = festiveLine(now), gl = giftLine(u);
+      const intro = [fl, countdownText(u, true), gl].filter(Boolean).join('\n\n');
+      try { await sendQuestion(u, u.tg.chat, intro, gl ? [giftRow()] : null); sent++; }
       catch (e) { if (/blocked|deactivated|not found/i.test(e.message)) { u.tg.on = false; await saveUser(u); } }
       await new Promise((r) => setTimeout(r, 60));
     }
