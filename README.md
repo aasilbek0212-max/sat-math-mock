@@ -74,3 +74,9 @@ Not affiliated with College Board. SAT is a trademark of College Board.
 - **20-minute quick check:** 16 questions, 4 per content area, that give a starting score range without a full mock. Missed questions go into the mistake notebook.
 - **Challenge a friend:** a student makes 10 questions (mixed or one topic), shares a link, and everyone who opens it gets the same questions, one try each, in 25 minutes. A board ranks right answers, then time. Links last 30 days; up to 20 new challenges a day per student.
 - Nothing new is needed on Render.
+
+## Growth update (update 13)
+- **Invite friends:** each student has a link (`/#inv/username`). Every 3 friends who create a new account from it give the student 7 days of Pro (up to 10 rewards). At most 2 sign-ups from the same network count per student.
+- **Learning centres:** on `/admin`, make a link for a centre with its name and logo (`/#c/CODE`). Students who sign up with it, or open it while signed in and agree, show the centre on their results and certificates. The owner page lists each centre's students with their best and last scores. Students can leave from Your progress.
+- **New Year tournament:** one free full mock on December 31, Tashkent time, with the same questions for everyone and one try each. It doesn't use the weekly free mock. Mocks must be finished by 2 AM. Higher score ranks first, then the faster time. The top 10 get a certificate that `/verify` checks. The page stays up for a week after. Set `TOURNEY_DAY` (YYYY-MM-DD) on Render only to move the day.
+- Nothing new is needed on Render.

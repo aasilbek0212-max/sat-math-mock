@@ -676,6 +676,52 @@ canvas.sparkle { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer
 .mtoast { position: fixed; left: 50%; bottom: 90px; transform: translateX(-50%); z-index: 99; display: flex; align-items: center; gap: 10px; padding: 12px 18px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); box-shadow: 0 10px 30px rgba(0,0,0,.18); font-weight: 600; animation: mIn .45s cubic-bezier(.2,.8,.2,1) both; }
 @keyframes mIn { from { opacity: 0; transform: translate(-50%, 16px) scale(.96); } to { opacity: 1; transform: translate(-50%, 0) scale(1); } }
 @media (prefers-reduced-motion: reduce) { .fcard .face { transition: none; } .explain li.stepin, .mtoast { animation: none; } }
+
+/* update 13: invites, learning centres, tournament */
+.clogo { width: 34px; height: 34px; border-radius: 8px; object-fit: contain; background: #fff; border: 1px solid var(--line); flex: none; }
+.clogo.big { width: 64px; height: 64px; border-radius: 12px; }
+.cbanner { align-items: center; background: color-mix(in srgb, var(--brand2) 10%, transparent); border-color: color-mix(in srgb, var(--brand2) 35%, transparent); }
+.centrecard { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+.centrecard .clogo { width: 48px; height: 48px; }
+.centrecard .cbox { width: 48px; height: 48px; border-radius: 10px; background: var(--surface2); display: grid; place-items: center; color: var(--brand2); flex: none; }
+.centrebadge { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); margin: 10px 0 0; font-size: 14.5px; }
+.tourbanner { display: flex; align-items: center; gap: 12px; padding: 14px; border-radius: 12px; margin: 12px 0 0; color: #fff; background: linear-gradient(120deg, #0b1d47, #1d4590); }
+.tourbanner > svg { width: 28px; height: 28px; color: #f5c842; flex: none; }
+.tourbanner .btn { background: #fff; color: #14306e; border-color: #fff; }
+.invitecard { text-align: center; margin-bottom: 14px; }
+.invitecard h2 { margin: 14px 0 4px; }
+.invdots { display: flex; align-items: center; justify-content: center; gap: 0; }
+.invdots span { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; border: 2px solid var(--line); color: var(--muted); background: var(--surface); }
+.invdots span.on { background: var(--brand2); border-color: var(--brand2); color: #fff; animation: pop .4s ease; }
+.invdots span.on svg { width: 22px; height: 22px; }
+.invdots i { width: 26px; height: 2px; background: var(--line); }
+.invdots b { width: 50px; height: 50px; border-radius: 50%; display: grid; place-items: center; margin-left: 14px; background: linear-gradient(135deg, #f5c842, #e0a516); color: #3b2a00; box-shadow: 0 6px 18px rgba(224,165,22,.35); }
+.linkbox { display: flex; gap: 8px; margin-top: 16px; }
+.linkbox input { flex: 1; min-width: 0; font-size: 14px; }
+.flist { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+.flist li { display: flex; align-items: center; gap: 10px; }
+.tourcard { display: flex; align-items: center; gap: 14px; cursor: pointer; color: #fff; background: linear-gradient(120deg, #0b1d47 0%, #173a80 70%, #24509e 100%); border: 0; position: relative; overflow: hidden; }
+.tourcard::after { content: ''; position: absolute; inset: 0; background: radial-gradient(circle at 92% 20%, rgba(245,200,66,.28), transparent 40%); pointer-events: none; }
+.tourcard .eyebrow { color: #f5c842; }
+.tourcard .small { color: rgba(255,255,255,.8); margin-top: 2px; }
+.tourcard .tico { width: 46px; height: 46px; border-radius: 12px; background: rgba(245,200,66,.16); display: grid; place-items: center; color: #f5c842; flex: none; }
+.tourcard .tico svg { width: 26px; height: 26px; }
+.tourcard > svg { color: rgba(255,255,255,.7); flex: none; }
+.tourhero { position: relative; overflow: hidden; border-radius: 18px; padding: 34px 26px 28px; color: #fff; text-align: center; background: radial-gradient(circle at 50% 0%, #2a5bb8 0%, #102b66 55%, #081634 100%); }
+.tourhero h1 { color: #fff; margin: 6px 0 8px; font-size: clamp(26px, 5vw, 38px); }
+.tourhero .eyebrow { color: #f5c842; }
+.tourhero p { color: rgba(255,255,255,.85); margin: 0 0 16px; }
+.tourhero .tourme { margin-top: 14px; color: rgba(255,255,255,.9); }
+.tourhero .snowline { position: absolute; inset: 0; pointer-events: none; background-image: radial-gradient(2px 2px at 10% 20%, #fff 50%, transparent 51%), radial-gradient(1.5px 1.5px at 30% 70%, #fff 50%, transparent 51%), radial-gradient(2.5px 2.5px at 55% 35%, #fff 50%, transparent 51%), radial-gradient(1.5px 1.5px at 75% 80%, #fff 50%, transparent 51%), radial-gradient(2px 2px at 90% 30%, #fff 50%, transparent 51%); opacity: .55; animation: tsnow 9s linear infinite; }
+@keyframes tsnow { from { background-position: 0 0; } to { background-position: 0 220px; } }
+@keyframes pop { 0% { transform: scale(.6); } 70% { transform: scale(1.12); } 100% { transform: scale(1); } }
+.rules { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+.rules li { display: flex; gap: 10px; align-items: flex-start; }
+.rules li svg { color: var(--brand2); flex: none; margin-top: 2px; }
+.tourboard tr.me td { background: color-mix(in srgb, var(--brand2) 10%, transparent); }
+.tourboard .place { display: inline-flex; align-items: center; gap: 4px; font-weight: 700; }
+.tourboard tr.p1 .place svg { color: #d4a017; } .tourboard tr.p2 .place svg { color: #9aa4b2; } .tourboard tr.p3 .place svg { color: #b87333; }
+@media (prefers-reduced-motion: reduce) { .tourhero .snowline, .invdots span.on { animation: none; } }
 </style>
 </head>
 <body>
@@ -786,6 +832,7 @@ const ICONS = {
   flame: '<path d="M12 21c-3.9 0-6.5-2.6-6.5-6.2 0-3.3 2.3-5.4 3.6-7.5.4 1.6 1.2 2.7 2.4 3.4C11.8 7.2 13 4.6 15 3c-.3 2.6.6 4.3 1.9 6 1 1.3 1.6 2.9 1.6 4.8C18.5 18.4 15.9 21 12 21z"/><path d="M12 21c-1.7 0-2.8-1.2-2.8-2.8 0-1.8 1.4-2.8 2.4-4.2.9 1.4 3.2 2.3 3.2 4.3 0 1.5-1.1 2.7-2.8 2.7z"/>',
   trophy: '<path d="M8 4h8v5a4 4 0 01-8 0z"/><path d="M8 6H4.5c0 3 1.5 4.5 3.7 4.7M16 6h3.5c0 3-1.5 4.5-3.7 4.7"/><path d="M12 13v4M8.5 20.5h7M9.5 20.5l.5-3.5h4l.5 3.5"/>',
   send: '<path d="M21 3.5L3 11l6.5 2.5L12 20l3-6.5z"/><path d="M21 3.5l-11.5 10"/>',
+  users: '<circle cx="9" cy="8" r="3.2"/><path d="M3 19c.6-3.2 3-5 6-5s5.4 1.8 6 5"/><circle cx="17" cy="9" r="2.4"/><path d="M16.5 14c2.4.2 4 1.7 4.5 4.5"/>',
   bell: '<path d="M6 16.5V11a6 6 0 0112 0v5.5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 004 0"/>'
 };
 function ic(n, cls = '') { return `<svg class="ic ${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[n] || ''}</svg>`; }
@@ -863,6 +910,8 @@ function toggleMenu() {
     <button onclick="go('cards')">${ic('layers')} Formula flashcards</button>
     <button onclick="go('quick')">${ic('clock')} 20-minute quick check</button>
     <button onclick="go('ch')">${ic('trophy')} Challenge a friend</button>
+    ${ME.tour && ME.tour.phase !== 'gone' ? `<button onclick="go('tour')">${ic('award')} New Year tournament</button>` : ''}
+    <button onclick="go('invite')">${ic('gift')} Invite friends, get Pro</button>
     ${ME.telegram && ME.telegram.bot ? `<button onclick="connectTelegram()">${ic('send')} ${ME.telegram.linked ? 'Telegram connected' : 'Connect Telegram'}</button>` : ''}
     <button onclick="setLbHide(${!ME.lbHide})">${ic('trophy')} ${ME.lbHide ? 'Show me on the leaderboard' : 'Hide me from the leaderboard'}</button>
     ${pushSupported() || (isIOS() && !isStandalone()) ? `<button onclick="reminderMenu()">${ic('bell')} Mock reminders</button>` : ''}
@@ -878,8 +927,9 @@ function go(v, arg) {
   VIEW = v; markTab(); window.scrollTo(0, 0); if (v !== 'home') homeSnowOff(); FX.want = true; const fxc = $('#fxc'); if (fxc) fxc.remove();
   const h = '#' + v + (arg ? '/' + arg : ''); if (location.hash !== h) history.pushState(null, '', h);
   try { localStorage.setItem('satm-view', v + (arg && (v === 'result' || v === 'ch') ? '/' + arg : '')); } catch (e) {}
-  ({ saved: viewSaved, cards: viewCards, quick: viewQuick, ch: viewChallenge, home: viewHome, daily: viewDaily, leaders: viewLeaders, practice: viewPractice, mistakes: viewMistakes, notes: viewNotes, progress: viewProgress, result: viewResult, pro: viewPro, santa: viewSanta }[v] || viewHome)(arg);
+  ({ invite: viewInvite, tour: viewTour, saved: viewSaved, cards: viewCards, quick: viewQuick, ch: viewChallenge, home: viewHome, daily: viewDaily, leaders: viewLeaders, practice: viewPractice, mistakes: viewMistakes, notes: viewNotes, progress: viewProgress, result: viewResult, pro: viewPro, santa: viewSanta }[v] || viewHome)(arg);
 }
+window.addEventListener('hashchange', () => { if (!/^#(inv|c)\//.test(location.hash)) return; stashLinks(); if (ME) afterBootLinks().catch(() => {}); else linkBanners(); });
 window.addEventListener('popstate', () => { if (!ME || EXAM) return; const [v, a] = location.hash.slice(1).split('/'); if (v && v !== VIEW) go(v, a); else if (!v) go('home'); });
 
 
@@ -1225,7 +1275,7 @@ function showSignIn() {
       ${isStandalone() ? '' : `<button class="btn ghost small" style="margin-top:10px" onclick="installApp()">${ic('download', 'sm')} Install the app on your phone</button>`}
     </div>
   </section></div>`;
-  challengeBanner();
+  challengeBanner(); linkBanners();
 }
 let AUTH_MODE = 'in';
 function authTab(m) {
@@ -1240,10 +1290,10 @@ function authTab(m) {
 }
 async function doAuth() {
   const body = { username: $('#auser').value.trim(), password: $('#apass').value };
-  if (AUTH_MODE === 'up') body.name = $('#aname').value.trim();
+  if (AUTH_MODE === 'up') { body.name = $('#aname').value.trim(); const inv = pendingLink('satm-inv'), cc = pendingLink('satm-centre'); if (inv) body.inv = inv; if (cc) body.centre = cc; }
   if (!body.username || !body.password || (AUTH_MODE === 'up' && !body.name)) return toast('Please fill in every box');
   const btn = $('#authgo'); btn.disabled = true;
-  try { await api(AUTH_MODE === 'up' ? '/api/auth/signup' : '/api/auth/login', body); await boot(); }
+  try { await api(AUTH_MODE === 'up' ? '/api/auth/signup' : '/api/auth/login', body); if (AUTH_MODE === 'up') { clearLink('satm-inv'); clearLink('satm-centre'); } await boot(); }
   catch (e) { toast(e.message, 3500); btn.disabled = false; }
 }
 function changePassword() {
@@ -1375,6 +1425,7 @@ async function viewHome() {
       <button class="btn small" onclick="startSet('${weak.domain}','${esc(weak.topic)}')">Start</button></li>`
       : `<li><span class="ico">${ic('target')}</span><span class="t"><b>Practice 10 questions</b><span>Mixed topics, with explanations</span></span><button class="btn small" onclick="go('practice')">Practice</button></li>`,
     santaRow(),
+    inviteRow(),
     cardsDueCount() ? `<li><span class="ico">${ic('layers')}</span><span class="t"><b>Formula flashcards</b><span>${cardsDueCount()} cards to review, about ${Math.max(1, Math.round(cardsDueCount() / 6))} min</span></span><button class="btn small" onclick="go('cards')">Review</button></li>` : ''];
   const today = `<section class="card today"><div class="card-h"><h2>Today</h2><span class="muted small">${new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' })}</span></div>
     <ul class="todo">${rows.join('')}</ul>
@@ -1383,6 +1434,7 @@ async function viewHome() {
     ${installBanner()}
     ${coach}
     ${main}
+    ${tourHomeCard()}
     ${today}
   </div>`;
   homeSnowOn();
@@ -1606,7 +1658,7 @@ function drawCertificate(r, fmt, siteHost) {
   // text, laid out top to bottom
   const cx = W / 2; let y = py + (story ? 150 : 112);
   c.textAlign = 'center'; c.fillStyle = NAVY; c.font = `700 ${Math.round(88 * k)}px ${SERIF}`; spaced(c, 'CERTIFICATE', cx, y, 10 * k);
-  y += 62 * k; c.fillStyle = GOLD; c.font = `700 ${Math.round(30 * k)}px ${SANS}`; spaced(c, ('OF ' + band).toUpperCase(), cx, y, 7 * k);
+  y += 62 * k; c.fillStyle = GOLD; c.font = `700 ${Math.round(30 * k)}px ${SANS}`; spaced(c, r.tour ? 'NEW YEAR TOURNAMENT' : ('OF ' + band).toUpperCase(), cx, y, 7 * k);
   y += 46 * k; c.strokeStyle = GOLD; c.lineWidth = 2; c.beginPath(); c.moveTo(cx - 170, y); c.lineTo(cx - 20, y); c.moveTo(cx + 20, y); c.lineTo(cx + 170, y); c.stroke();
   c.save(); c.translate(cx, y); c.rotate(Math.PI / 4); c.fillStyle = GOLD; c.fillRect(-7, -7, 14, 14); c.restore();
   y += (story ? 96 : 70); c.fillStyle = MUTED; c.font = `italic 400 ${Math.round(36 * k)}px ${SERIF}`; c.fillText('This certifies that', cx, y);
@@ -1617,15 +1669,16 @@ function drawCertificate(r, fmt, siteHost) {
   c.font = `600 ${Math.round(54 * k)}px ${SANS}`; const ow = c.measureText(' / 800').width;
   c.textAlign = 'left'; c.font = `800 ${Math.round(200 * k)}px ${SANS}`; c.fillText(String(r.score), cx - (sw + ow) / 2, y);
   c.fillStyle = MUTED; c.font = `600 ${Math.round(54 * k)}px ${SANS}`; c.fillText(' / 800', cx - (sw + ow) / 2 + sw, y); c.textAlign = 'center';
-  y += (story ? 80 : 62); c.fillStyle = INK; c.font = `500 ${Math.round(34 * k)}px ${SANS}`; c.fillText('on a full-length digital SAT Math mock exam', cx, y);
-  y += 46 * k; c.fillStyle = MUTED; c.font = `400 ${Math.round(28 * k)}px ${SANS}`; c.fillText(`${r.correct} of ${r.total} questions correct · two adaptive modules`, cx, y);
+  y += (story ? 80 : 62); c.fillStyle = INK; c.font = `500 ${Math.round(34 * k)}px ${SANS}`; c.fillText(r.tour ? `and placed ${ordinal(r.tour.place)} of ${r.tour.of} students` : 'on a full-length digital SAT Math mock exam', cx, y);
+  y += 46 * k; c.fillStyle = MUTED; c.font = `400 ${Math.round(28 * k)}px ${SANS}`; c.fillText(r.tour ? 'in the New Year SAT Math Tournament · full adaptive mock' : `${r.correct} of ${r.total} questions correct · two adaptive modules`, cx, y);
+  if (r.centre && r.centre.name) { y += 46 * k; c.fillStyle = GOLD; const ct = 'Student of ' + r.centre.name; fitFont(c, ct, 700, Math.round(28 * k), SANS, pw - 200); c.fillText(ct, cx, y); }
   // seal
   const sy = py + ph - (story ? 250 : 196), sr = story ? 92 : 74, sx = cx;
   c.fillStyle = GOLD; c.beginPath(); for (let i = 0; i < 48; i++) { const a = (i / 48) * Math.PI * 2, rr = i % 2 ? sr : sr + 9; c.lineTo(sx + Math.cos(a) * rr, sy + Math.sin(a) * rr); } c.closePath(); c.fill();
   const sg = c.createRadialGradient(sx - 20, sy - 25, 5, sx, sy, sr); sg.addColorStop(0, '#f3d670'); sg.addColorStop(1, '#c9a227'); c.beginPath(); c.arc(sx, sy, sr - 6, 0, Math.PI * 2); c.fillStyle = sg; c.fill();
   c.strokeStyle = 'rgba(255,255,255,0.75)'; c.lineWidth = 2; c.beginPath(); c.arc(sx, sy, sr - 16, 0, Math.PI * 2); c.stroke();
-  c.fillStyle = NAVY; c.font = `800 ${Math.round(26 * k)}px ${SANS}`; c.fillText(r.score >= 700 ? '700+' : r.score >= 600 ? '600+' : '500+', sx, sy - 2);
-  c.font = `700 ${Math.round(15 * k)}px ${SANS}`; spaced(c, 'SAT MATH', sx, sy + 24 * k, 3);
+  c.fillStyle = NAVY; c.font = `800 ${Math.round(26 * k)}px ${SANS}`; c.fillText(r.tour ? ordinal(r.tour.place) : r.score >= 700 ? '700+' : r.score >= 600 ? '600+' : '500+', sx, sy - 2);
+  c.font = `700 ${Math.round(15 * k)}px ${SANS}`; spaced(c, r.tour ? 'PLACE' : 'SAT MATH', sx, sy + 24 * k, 3);
   // date and code either side of the seal
   const fy = sy - 6; c.fillStyle = MUTED; c.font = `600 ${Math.round(22 * k)}px ${SANS}`;
   spaced(c, 'DATE', px + 210, fy - 30 * k, 3); spaced(c, 'CERTIFICATE NO.', px + pw - 210, fy - 30 * k, 3);
@@ -1638,12 +1691,14 @@ function drawCertificate(r, fmt, siteHost) {
   c.fillStyle = 'rgba(255,255,255,0.72)'; c.font = `500 ${Math.round(28 * k)}px ${SANS}`; c.fillText('Check this certificate at ' + host + '/verify', cx, by + 50 * k);
   return cv;
 }
-let CERT_FMT = 'story';
-function shareCertificate(fmt) {
-  const r = RESULT; if (!r || !r.cert) return; if (fmt) CERT_FMT = fmt;
-  const cv = drawCertificate(r, CERT_FMT), url = cv.toDataURL('image/png'), fname = `sat-math-certificate-${r.score}-${CERT_FMT}.png`;
+let CERT_FMT = 'story', CERT_R = null;
+function shareCertificate(fmt, rr) {
+  if (rr) CERT_R = rr; else if (!fmt || !CERT_R) CERT_R = RESULT;
+  const r = CERT_R; if (!r || !r.cert) return; if (fmt) CERT_FMT = fmt;
+  const cv = drawCertificate(r, CERT_FMT), url = cv.toDataURL('image/png'), fname = `sat-math-certificate-${r.tour ? 'tournament-' : ''}${r.score}-${CERT_FMT}.png`;
   const verify = `${location.origin}/verify/${r.cert.code}`;
-  const text = `I scored ${r.score} on a full SAT Math mock and earned a practice certificate. Check it: ${verify}`;
+  const text = r.tour ? `I placed ${ordinal(r.tour.place)} of ${r.tour.of} in the New Year SAT Math Tournament with ${r.score} / 800. Check it: ${verify}`
+    : `I scored ${r.score} on a full SAT Math mock and earned a practice certificate. Check it: ${verify}`;
   const tab = (f, label) => `<button class="${CERT_FMT === f ? 'on' : ''}" onclick="shareCertificate('${f}')">${label}</button>`;
   modal(`<div class="mh"><h2>Your certificate</h2>${closeBtn()}</div>
     <div class="seg certseg">${tab('story', 'Story 9:16')}${tab('post', 'Post 4:5')}</div>
@@ -2056,7 +2111,9 @@ async function viewResult(id) {
   const pct = (c, n) => (n ? Math.round((c / n) * 100) : 0);
   const all = r.modules[0].map((q, i) => ({ ...q, mod: 1, no: i + 1 })).concat(r.modules[1].map((q, i) => ({ ...q, mod: 2, no: i + 1 })));
   $('#app').innerHTML = `<div class="wrap">
-    <div class="row" style="justify-content:space-between"><h1>Your mock results</h1><span class="muted">${fmtDate(r.done)}</span></div>
+    <div class="row" style="justify-content:space-between"><h1>${r.tour ? 'Your tournament results' : 'Your mock results'}</h1><span class="muted">${fmtDate(r.done)}</span></div>
+    ${r.tour ? `<div class="tourbanner">${ic('trophy')}<span class="grow"><b>${esc(r.tour.title)}</b><br>${r.tour.counted ? `You are <b>${ordinal(r.tour.place)}</b> of ${r.tour.count} so far.` : 'This mock was finished after the 2 AM cutoff, so it is not on the leaderboard.'}</span><button class="btn small" onclick="go('tour')">Leaderboard</button></div>` : ''}
+    ${r.centre ? `<div class="centrebadge">${r.centre.logo ? `<img src="${esc(r.centre.logo)}" alt="" class="clogo">` : ic('users')}<span>Your scores are shared with <b>${esc(r.centre.name)}</b>.</span></div>` : ''}
     <div class="grid g3" style="margin:14px 0">
       <div class="card scorebox"><div class="muted" style="font-weight:700">Estimated SAT Math score</div><div class="ringwrap">${scoreRing(r.score)}<div class="big">${r.score}</div></div><div class="of">out of 800</div>${pctBadge(r.score)}
         ${r.cert ? `<button class="btn small certbtn" style="margin-top:12px" onclick="shareCertificate()">${ic('award', 'sm')} Get my certificate</button>` : ''}
@@ -2535,6 +2592,175 @@ async function challengeBanner() {
     box.prepend(b); authTab('up');
   } catch (e) {}
 }
+// ====================== invites, learning centres and the New Year tournament (update 13) ======================
+function ordinal(n) { const s = ['th', 'st', 'nd', 'rd'], v = n % 100; return n + (s[(v - 20) % 10] || s[v] || s[0]); }
+function copyText(t) { try { navigator.clipboard.writeText(t); } catch (e) {} toast('Link copied'); }
+// an invite link (#inv/username) or a centre link (#c/CODE) is kept on this device until the student signs up or signs in
+function stashLinks() {
+  const h = location.hash; let m;
+  try {
+    if ((m = h.match(/^#inv\/([A-Za-z0-9._]{3,24})$/))) localStorage.setItem('satm-inv', m[1].toLowerCase());
+    else if ((m = h.match(/^#c\/([A-Za-z0-9]{3,8})$/))) localStorage.setItem('satm-centre', m[1].toUpperCase());
+    else return;
+  } catch (e) { return; }
+  history.replaceState(null, '', location.pathname + location.search);
+}
+function pendingLink(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+function clearLink(k) { try { localStorage.removeItem(k); } catch (e) {} }
+async function peekJson(u) { try { const r = await fetch(u); return r.ok ? await r.json() : null; } catch (e) { return null; } }
+async function linkBanners() {
+  const box = $('#signbox'); if (!box) return;
+  const cc = pendingLink('satm-centre'), inv = pendingLink('satm-inv');
+  if (cc) {
+    const c = await peekJson('/api/centre/peek?code=' + encodeURIComponent(cc));
+    if (!c) clearLink('satm-centre');
+    else if (!$('#cbanner')) {
+      const b = document.createElement('div'); b.id = 'cbanner'; b.className = 'chbanner cbanner';
+      b.innerHTML = `${c.logo ? `<img src="${esc(c.logo)}" alt="" class="clogo">` : ic('users')}<span><b>${esc(c.name)}</b> invited you to SAT math mock. Create a free account, and ${esc(c.name)} will see your mock scores to help you prepare.</span>`;
+      box.prepend(b); authTab('up');
+    }
+  }
+  if (inv) {
+    const r = await peekJson('/api/invite/peek?u=' + encodeURIComponent(inv));
+    if (!r) clearLink('satm-inv');
+    else if (!$('#ibanner')) {
+      const b = document.createElement('div'); b.id = 'ibanner'; b.className = 'chbanner';
+      b.innerHTML = `${ic('gift')}<span><b>${esc(r.name)} invited you</b> to practice SAT Math. Create a free account to take full mocks scored out of 800.</span>`;
+      box.prepend(b); authTab('up');
+    }
+  }
+}
+async function afterBootLinks() {
+  // invites only count for new accounts; a student who is already signed in can still join a centre
+  if (pendingLink('satm-inv')) clearLink('satm-inv');
+  const cc = pendingLink('satm-centre'); if (!cc) return;
+  clearLink('satm-centre');
+  if (ME.centre && ME.centre.code === cc) return;
+  const c = await peekJson('/api/centre/peek?code=' + encodeURIComponent(cc));
+  if (!c) return toast('That learning centre link is not valid any more.', 3500);
+  modal(`<div class="mh"><h2>Join ${esc(c.name)}?</h2>${closeBtn()}</div>
+    <div class="row" style="gap:14px;align-items:center;flex-wrap:nowrap;margin-bottom:12px">${c.logo ? `<img src="${esc(c.logo)}" alt="" class="clogo big">` : ''}<p style="margin:0">${esc(c.name)} will see your name, your mock scores and how much you practice. You can leave any time from Your progress.</p></div>
+    ${ME.centre ? `<p class="muted small">This takes the place of ${esc(ME.centre.name)}.</p>` : ''}
+    <div class="row"><button class="btn primary" onclick="joinCentre('${esc(c.code)}')">Join ${esc(c.name)}</button><button class="btn ghost" onclick="closeModal()">Not now</button></div>`);
+}
+async function joinCentre(code) {
+  try { const r = await api('/api/centre/join', { code }); ME.centre = r.centre; closeModal(); toast('You joined ' + r.centre.name); if (VIEW === 'progress') go('progress'); } catch (e) { toast(e.message, 3500); }
+}
+async function leaveCentre() {
+  if (!ME.centre || !confirm(`Leave ${ME.centre.name}? They will stop seeing your scores.`)) return;
+  try { await api('/api/centre/leave', {}); ME.centre = null; toast('You left the learning centre'); go('progress'); } catch (e) { toast(e.message); }
+}
+function centreCard() {
+  const c = ME.centre; if (!c) return '';
+  return `<div class="card centrecard">${c.logo ? `<img src="${esc(c.logo)}" alt="" class="clogo">` : `<span class="cbox">${ic('users')}</span>`}
+    <div class="grow"><div class="muted small">Your learning centre</div><b>${esc(c.name)}</b><div class="muted small">They see your name, mock scores and practice${c.since ? ' since ' + fmtDate(c.since) : ''}.</div></div>
+    <button class="btn small ghost" onclick="leaveCentre()">Leave</button></div>`;
+}
+
+// ---- invite friends: 3 new accounts from your link give 7 days of Pro ----
+async function viewInvite() {
+  $('#app').innerHTML = '<div class="wrap"><div class="spinner"></div></div>';
+  let v; try { v = await api('/api/invite'); } catch (e) { toast(e.message); return go('home'); }
+  const link = `${location.origin}/#inv/${encodeURIComponent(v.code)}`;
+  const inRound = v.n % v.need, maxed = v.rewards >= v.max;
+  const text = 'I practice SAT Math on SAT math mock: full digital SAT mocks scored out of 800, free. Join with my link:';
+  const title = maxed ? 'You have earned every Pro reward' : inRound ? `${inRound} of ${v.need} friends joined` : v.n ? `${v.need} more friends for your next ${v.days} days of Pro` : `Invite ${v.need} friends to get ${v.days} days of Pro`;
+  $('#app').innerHTML = `<div class="wrap narrow">
+    <h1>Invite friends</h1>
+    <p class="sub">Every ${v.need} friends who create an account with your link give you ${v.days} days of Pro for free.</p>
+    <div class="card invitecard">
+      <div class="invdots">${Array.from({ length: v.need }, (_, i) => `<span class="${i < inRound || maxed ? 'on' : ''}">${i < inRound || maxed ? ic('check') : i + 1}</span>`).join('<i></i>')}<b>${ic('crown')}</b></div>
+      <h2>${title}</h2>
+      <div class="muted small">${v.n} friend${v.n === 1 ? '' : 's'} joined so far${v.rewards ? ` · ${v.rewards * v.days} days of Pro earned` : ''}</div>
+      <div class="linkbox"><input type="text" readonly value="${esc(link)}" id="invlink" onclick="this.select()" aria-label="Your invite link"><button class="btn small" onclick="copyText($('#invlink').value)">Copy</button></div>
+      <div class="grid g2" style="gap:8px;margin-top:10px">
+        <a class="btn primary block" href="https://t.me/share/url?url=${encodeURIComponent(link)}&text=${encodeURIComponent(text)}" target="_blank" rel="noopener">${ic('send')}<span class="grow">Share on Telegram</span></a>
+        <button class="btn block" id="invnative">${ic('share')}<span class="grow">Share another way</span></button>
+      </div>
+    </div>
+    <div class="card"><h3>Friends who joined</h3>${v.friends.length ? `<ul class="flist">${v.friends.map((f) => `<li><span class="avatar">${esc((f.name || '?')[0].toUpperCase())}</span><span class="grow"><b>${esc(f.name)}</b> <span class="muted small">@${esc(f.username)}</span></span><span class="muted small">${fmtDate(f.at)}</span></li>`).join('')}</ul>`
+      : '<p class="muted" style="margin:0">No one yet. A friend counts when they create a new account from your link.</p>'}</div>
+    <p class="muted small">Only new accounts count, up to ${v.max * v.need} friends. If you already have Pro, the new days are added to the end.</p>
+  </div>`;
+  const nb = $('#invnative');
+  nb.onclick = navigator.share ? () => navigator.share({ title: 'SAT math mock', text, url: link }).catch(() => {}) : () => copyText(link);
+}
+function inviteRow() {
+  const v = ME.invite; if (!v || v.rewards >= v.max) return '';
+  const inRound = v.n % v.need;
+  return `<li><span class="ico">${ic('gift')}</span><span class="t"><b>Invite ${v.need} friends, get ${v.days} days of Pro</b><span>${inRound ? `${inRound} of ${v.need} joined` : v.rewards ? `${v.rewards * v.days} days earned so far` : 'Share your link on Telegram'}</span></span><button class="btn small" onclick="go('invite')">Invite</button></li>`;
+}
+
+// ---- New Year tournament: one free mock on December 31, the same questions for everyone ----
+let TOUR_DATA = null;
+const tourDayText = (t) => new Date(t.start + 12 * 3600e3).toLocaleDateString('en-US', { month: 'long', day: 'numeric', timeZone: 'Asia/Tashkent' });
+const fmtMins = (s) => `${Math.floor(s / 60)} min ${String(s % 60).padStart(2, '0')} s`;
+function tourHomeCard() {
+  const t = ME.tour; if (!t || t.phase === 'gone') return '';
+  const day = tourDayText(t);
+  const line = { soon: `One free full mock on ${day}, with the same questions for everyone. The top 10 get certificates.`,
+    open: t.used ? 'You have played. See where you stand on the leaderboard.' : 'Open today until midnight, Tashkent time. One try, and the top 10 get certificates.',
+    finishing: 'Starting time is over. The last mocks are being finished.', over: 'See the final leaderboard and the top 10.' }[t.phase];
+  return `<section class="card tourcard" onclick="go('tour')"><span class="tico">${ic('trophy')}</span>
+    <div class="grow"><div class="eyebrow">${t.phase === 'open' && !t.used ? 'Open now' : t.phase === 'soon' ? day : 'Tournament'}</div><b>${esc(t.title)}</b><div class="small">${line}</div></div>${ic('arrow')}</section>`;
+}
+async function viewTour() {
+  $('#app').innerHTML = '<div class="wrap"><div class="spinner"></div></div>';
+  let t; try { t = await api('/api/tour'); } catch (e) { toast(e.message); return go('home'); }
+  TOUR_DATA = t;
+  const day = tourDayText(t);
+  const state = t.phase === 'soon' ? `Opens in <b id="tourcd">…</b>`
+    : t.phase === 'open' ? (t.playing ? 'Your tournament mock is open.' : t.used ? 'You have used your try. The board updates as students finish.' : 'Open now, until midnight in Tashkent.')
+    : t.phase === 'finishing' ? 'Starting time is over. Students who started can finish until 2 AM.' : 'The tournament is over. These are the final places.';
+  const action = t.phase === 'open' && !t.used ? `<button class="btn light big" onclick="startTourMock()">${ic('play', 'sm')} Start my tournament mock</button>`
+    : t.playing ? `<button class="btn light big" onclick="doStartTour()">${ic('play', 'sm')} Continue my tournament mock</button>`
+    : t.cert ? `<button class="btn light big" onclick="tourCertificate()">${ic('award', 'sm')} Get my certificate</button>` : '';
+  const me = t.me ? `<div class="tourme">You are <b>${ordinal(t.me.place)}</b> of ${t.count} with <b>${t.me.score}</b>${t.phase === 'over' ? (t.me.place <= t.top ? '. You earned a certificate.' : '.') : ' so far.'}</div>` : '';
+  const board = t.board.length ? `<table class="hist tourboard"><thead><tr><th>Place</th><th>Student</th><th>Score</th><th>Time</th></tr></thead><tbody>
+      ${t.board.map((r) => `<tr class="${r.me ? 'me' : ''} ${r.place <= 3 ? 'p' + r.place : ''}"><td><span class="place">${r.place <= 3 ? ic('award', 'sm') : ''}${ordinal(r.place)}</span></td><td>${esc(r.name)}${r.me ? ' <span class="chip">You</span>' : ''}</td><td><b>${r.score}</b></td><td class="muted small">${fmtMins(r.t)}</td></tr>`).join('')}</tbody></table>`
+    : `<p class="muted" style="margin:0">${t.phase === 'soon' ? 'The leaderboard opens with the tournament.' : 'No finished mocks yet. Be the first on the board.'}</p>`;
+  $('#app').innerHTML = `<div class="wrap">
+    <section class="tourhero"><div class="snowline"></div>
+      <div class="eyebrow">${day} · Tashkent time</div>
+      <h1>${esc(t.title)}</h1>
+      <p>${state}</p>
+      ${action}
+      ${me}
+    </section>
+    <div class="grid g2" style="margin-top:14px">
+      <div class="card"><h3>How it works</h3><ul class="rules">
+        <li>${ic('calendar', 'sm')}<span>Open from midnight to midnight on ${day}, Tashkent time.</span></li>
+        <li>${ic('gift', 'sm')}<span>Free for everyone, and it doesn't use your weekly free mock.</span></li>
+        <li>${ic('layers', 'sm')}<span>A full adaptive mock: 2 modules, 44 questions, 70 minutes. Everyone gets the same questions.</span></li>
+        <li>${ic('flag', 'sm')}<span>One try. Leaving the mock still uses it. Finish by 2 AM for your score to count.</span></li>
+        <li>${ic('clock', 'sm')}<span>Higher score ranks first. With the same score, the faster time wins.</span></li>
+        <li>${ic('award', 'sm')}<span>The top ${t.top} get a New Year certificate that anyone can check.</span></li></ul></div>
+      <div class="card"><div class="card-h"><h3>Leaderboard</h3><span class="muted small">${t.count} student${t.count === 1 ? '' : 's'}</span></div>${board}</div>
+    </div>
+  </div>`;
+  if (t.phase === 'soon') {
+    const tick = () => { const el = $('#tourcd'); if (!el) return clearInterval(iv); const s = Math.max(0, Math.round((t.start - Date.now()) / 1000));
+      if (!s) { clearInterval(iv); return go('tour'); }
+      const d = Math.floor(s / 86400), h = Math.floor((s % 86400) / 3600), m = Math.floor((s % 3600) / 60);
+      el.textContent = d ? `${d} day${d === 1 ? '' : 's'} ${h} h ${m} min` : `${h} h ${m} min ${s % 60} s`; };
+    const iv = setInterval(tick, 1000); tick();
+  }
+}
+function startTourMock() {
+  modal(`<div class="mh"><h2>Start your tournament mock?</h2>${closeBtn()}</div>
+    <p>You get one try: 2 modules, 44 questions and 70 minutes. If you leave the mock, the try is still used. Finish by 2 AM Tashkent time for your score to count.</p>
+    <div class="row"><button class="btn primary" onclick="doStartTour()">${ic('play', 'sm')} Start now</button><button class="btn ghost" onclick="closeModal()">Not yet</button></div>`);
+}
+async function doStartTour() {
+  closeModal(); $('#app').innerHTML = '<div class="spinner"></div>';
+  try { const m = await api('/api/mock/start', { tour: true }); enterModule(m); }
+  catch (e) { toast(e.message, 4500); go(e.data && e.data.code === 'active' ? 'home' : 'tour'); }
+}
+function tourCertificate() {
+  const t = TOUR_DATA; if (!t || !t.cert) return;
+  shareCertificate(undefined, { score: t.cert.score, done: t.start + 12 * 3600e3, cert: { code: t.cert.code, name: t.cert.name }, tour: { place: t.cert.place, of: t.cert.of, title: t.cert.title } });
+}
+
 function masteryToast(m) {
   const old = $('.mtoast'); if (old) old.remove();
   const t = document.createElement('div'); t.className = 'mtoast';
@@ -2635,6 +2861,8 @@ async function viewProgress() {
       <button class="btn block" onclick="go('saved')">${ic('bookmark')}<span class="grow">Saved questions</span><span class="chip">${(ME.saved || []).length}</span></button>
       <button class="btn block" onclick="go('quick')">${ic('clock')}<span class="grow">20-minute quick check</span>${ME.diag ? `<span class="chip">${ME.diag.low} to ${ME.diag.high}</span>` : ic('arrow', 'sm')}</button>
       <button class="btn block" onclick="go('ch')">${ic('trophy')}<span class="grow">Challenge a friend</span>${ic('arrow', 'sm')}</button>
+      <button class="btn block" onclick="go('invite')">${ic('gift')}<span class="grow">Invite friends, get Pro</span>${ME.invite && ME.invite.n ? `<span class="chip">${ME.invite.n} joined</span>` : ic('arrow', 'sm')}</button>
+      ${ME.tour && ME.tour.phase !== 'gone' ? `<button class="btn block" onclick="go('tour')">${ic('award')}<span class="grow">New Year tournament</span>${ic('arrow', 'sm')}</button>` : ''}
     </div>
     <div class="note" style="margin-top:12px">${ic('info', 'sm')}<span>Each question is labeled <b>Easy</b>, <b>Medium</b> or <b>Hard</b>, the same three levels the SAT uses.</span></div></div>`;
   const tgCard = ME.telegram && ME.telegram.bot && !ME.telegram.linked ? `<div class="card tgcard">${ic('send')}<div class="grow"><b>Get a question and your countdown on Telegram</b><div class="muted small">Each evening, from @${esc(ME.telegram.bot)}.</div></div><button class="btn small primary" onclick="connectTelegram()">Connect</button></div>` : '';
@@ -2646,6 +2874,7 @@ async function viewProgress() {
       <div class="card stat"><div class="k">Practice questions</div><div class="v">${ME.practiced}</div><div class="d">Daily 5 and practice</div></div>
       <div class="card stat"><div class="k">Study streak</div><div class="v">${st.current}</div><div class="d">${st.current === 1 ? 'day' : 'days'} in a row · ${st.week} of the last 7</div></div>
     </div>
+    ${centreCard()}
     ${treeCard()}
     ${masteryCard()}
     <div id="plancard" style="margin-bottom:14px"></div>
@@ -2948,6 +3177,7 @@ async function drawPlan() {
 
 // ====================== start ======================
 async function boot() {
+  stashLinks();
   try { CFG = CFG || (await api('/api/config')); } catch (e) { $('#app').innerHTML = '<div class="wrap empty">Could not reach the server. Refresh in a moment.</div>'; return; }
   try { ME = await api('/api/me'); } catch (e) { ME = null; }
   if (!ME) return showSignIn();
@@ -2960,7 +3190,8 @@ async function boot() {
   // otherwise open the page they were on last time
   let [v, arg] = location.hash.slice(1).split('/');
   if (!v) [v, arg] = (localStorage.getItem('satm-view') || 'home').split('/');
-  go(['home', 'practice', 'mistakes', 'notes', 'progress', 'result', 'pro', 'santa', 'saved', 'cards', 'quick', 'ch'].includes(v) && (v !== 'result' || arg) ? v : 'home', arg);
+  go(['home', 'practice', 'mistakes', 'notes', 'progress', 'result', 'pro', 'santa', 'saved', 'cards', 'quick', 'ch', 'invite', 'tour'].includes(v) && (v !== 'result' || arg) ? v : 'home', arg);
+  afterBootLinks().catch(() => {});
 }
 window.addEventListener('beforeunload', () => { if (EXAM && !EXAM.submitting && $('#tm')) { clockStop(); persist(); syncExam(true); } });
 document.addEventListener('DOMContentLoaded', boot);

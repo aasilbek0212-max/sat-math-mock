@@ -60,6 +60,12 @@
   .pill.on { background: #fff4d6; color: #7a5600; border-color: #f0d27a; }
   button.sec { background: transparent; color: var(--brand); }
   code.c { font-size: 14px; font-weight: 700; letter-spacing: .5px; }
+  .cencard .clogo { width: 30px; height: 30px; object-fit: contain; border-radius: 6px; background: #fff; border: 1px solid var(--line); vertical-align: middle; }
+  .cencard .row .clogo { width: 48px; height: 48px; }
+  .cencard .cname { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; }
+  .cencard input.file { width: auto; flex: none; min-width: 0; padding: 6px; }
+  button.tiny { padding: 4px 9px; font-size: 13px; }
+  button.danger { color: #c0392b; border-color: #c0392b; }
   @media (max-width: 560px) {
     main { padding: 12px; }
     .card { padding: 12px; }
@@ -87,7 +93,7 @@ const dayName = (d) => new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { 
 let LAST = null, LAST_AT = 0, TIMER = null, TICK = null, BUSY = false, OFFLINE = false;
 const paused = () => localStorage.getItem(PAUSE_STORE) === '1';
 function getKey() { return localStorage.getItem(KEY_STORE) || sessionStorage.getItem(KEY_STORE) || ''; }
-function forget() { PRO_NODE = PRO_DATA = null; sessionStorage.removeItem(KEY_STORE); localStorage.removeItem(KEY_STORE); stopTimers(); LAST = null; showLogin(); }
+function forget() { PRO_NODE = PRO_DATA = CEN_NODE = CEN_DATA = null; sessionStorage.removeItem(KEY_STORE); localStorage.removeItem(KEY_STORE); stopTimers(); LAST = null; showLogin(); }
 function stopTimers() { clearInterval(TIMER); clearInterval(TICK); TIMER = TICK = null; }
 function showLogin(msg) {
   stopTimers();
@@ -181,13 +187,96 @@ function fillPro() {
   lists.replaceChildren(
     el('h3', { style: 'margin:16px 0 4px;font-size:15px' }, `Students with Pro (${d.pro.length})`),
     el('div', { class: 'scroll' }, el('table', {}, el('thead', {}, el('tr', {}, el('th', {}, 'Username'), el('th', {}, 'Name'), el('th', {}, 'Pro until'), el('th', {}, 'From'))),
-      el('tbody', {}, ...(d.pro.length ? d.pro.map((u) => el('tr', {}, el('td', {}, u.username), el('td', {}, u.name), el('td', {}, fmt(u.until)), el('td', {}, u.src === 'code' ? 'Code' : 'You')))
+      el('tbody', {}, ...(d.pro.length ? d.pro.map((u) => el('tr', {}, el('td', {}, u.username), el('td', {}, u.name), el('td', {}, fmt(u.until)), el('td', {}, u.src === 'code' ? 'Code' : u.src === 'invite' ? 'Invites' : 'You')))
         : [el('tr', {}, el('td', { colspan: '4', class: 'mute' }, 'No Pro students yet.'))])))),
     el('h3', { style: 'margin:16px 0 4px;font-size:15px' }, `Unused codes (${d.codesUnused}) · used codes (${d.codesUsed})`),
     d.unused && d.unused.length ? el('div', { class: 'scroll' }, el('table', {}, el('tbody', {}, ...d.unused.map((c) => el('tr', {}, el('td', {}, el('code', { class: 'c' }, c.code)), el('td', {}, c.days + ' days'), el('td', { class: 'mute' }, 'made ' + fmt(c.made)))))))
       : el('p', { class: 'mute' }, 'No unused codes.'));
 }
 function stat(v, l, hi, prevV) { return el('div', { class: 'stat' + (hi ? ' hi' : '') }, el('div', { class: 'v' + (prevV != null && String(prevV) !== String(v) ? ' up' : '') }, v), el('div', { class: 'l' }, l)); }
+// ---------- learning centres: a link per centre, its logo on its students' results, and its students' scores ----------
+let CEN_NODE = null, CEN_DATA = null, CEN_LOGO = null;
+async function cenCall(body, msgBox) {
+  const key = getKey(); if (!key) return showLogin();
+  try {
+    const r = await fetch('/api/admin/centres', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ key, ...body }), cache: 'no-store' });
+    const d = await r.json().catch(() => ({}));
+    if (r.status === 403) { forget(); return; }
+    if (!r.ok && !d.centres) throw new Error(d.error || 'Something went wrong.');
+    CEN_DATA = d; fillCentres();
+    if (msgBox) { msgBox.className = 'msg' + (d.error ? ' bad' : ''); msgBox.textContent = d.error || d.msg || ''; }
+    return d;
+  } catch (e) { if (msgBox) { msgBox.className = 'msg bad'; msgBox.textContent = e.message; } }
+}
+// shrink a picture to at most 256 px so it stays small, and keep it as a data URL
+function readLogo(file) {
+  return new Promise((ok, no) => {
+    if (!file) return ok(null);
+    if (!/^image\/(png|jpeg|webp)$/.test(file.type)) return no(new Error('Please pick a PNG, JPG or WebP picture.'));
+    const img = new Image(), url = URL.createObjectURL(file);
+    img.onload = () => {
+      const k = Math.min(1, 256 / Math.max(img.width, img.height)), w = Math.max(1, Math.round(img.width * k)), h = Math.max(1, Math.round(img.height * k));
+      const cv = document.createElement('canvas'); cv.width = w; cv.height = h; cv.getContext('2d').drawImage(img, 0, 0, w, h); URL.revokeObjectURL(url);
+      let d = cv.toDataURL('image/png'); if (d.length > 140000) d = cv.toDataURL('image/jpeg', 0.85);
+      ok(d);
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); no(new Error('That picture could not be opened.')); };
+    img.src = url;
+  });
+}
+function centreCard() {
+  if (CEN_NODE) return CEN_NODE;
+  const name = el('input', { placeholder: 'Centre name, for example Global School', maxlength: '60', autocomplete: 'off' });
+  const prev = el('img', { class: 'clogo', alt: '', style: 'display:none' });
+  const file = el('input', { type: 'file', accept: 'image/png,image/jpeg,image/webp', class: 'file' });
+  const msg = el('div', { class: 'msg' });
+  file.onchange = async () => { try { CEN_LOGO = await readLogo(file.files[0]); prev.src = CEN_LOGO || ''; prev.style.display = CEN_LOGO ? '' : 'none'; } catch (e) { CEN_LOGO = null; prev.style.display = 'none'; msg.className = 'msg bad'; msg.textContent = e.message; } };
+  CEN_NODE = el('div', { class: 'card procard cencard' },
+    el('h2', {}, 'Learning centres'),
+    el('p', { class: 'mute', style: 'margin:0' }, 'Make a link for a learning centre. Students who sign up with it, or open it while signed in and agree, show the centre\'s name and logo on their results, and you can see their scores here.'),
+    el('h3', { style: 'margin:16px 0 4px;font-size:15px' }, 'Add a centre'),
+    el('div', { class: 'row' }, name),
+    el('div', { class: 'row' }, el('label', { class: 'mute' }, 'Logo (optional) ', file), prev),
+    el('div', { class: 'row' }, el('button', { onclick: async () => { const d = await cenCall({ action: 'create', name: name.value, logo: CEN_LOGO }, msg); if (d && !d.error) { name.value = ''; file.value = ''; CEN_LOGO = null; prev.style.display = 'none'; } } }, 'Make the centre link')),
+    msg,
+    el('div', { id: 'cenlist' }),
+    el('div', { id: 'censtudents' }));
+  cenCall({ action: 'list' });
+  return CEN_NODE;
+}
+function fillCentres() {
+  const d = CEN_DATA; if (!d || !CEN_NODE) return;
+  const fmt = (t) => t ? new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '—';
+  const list = CEN_NODE.querySelector('#cenlist'), msg = CEN_NODE.querySelector('.msg');
+  list.replaceChildren(
+    el('h3', { style: 'margin:16px 0 4px;font-size:15px' }, `Centres (${d.centres.length})`),
+    d.centres.length ? el('div', { class: 'scroll' }, el('table', {},
+      el('thead', {}, el('tr', {}, el('th', {}, 'Centre'), el('th', {}, 'Link'), el('th', { class: 'n' }, 'Students'), el('th', { class: 'n' }, 'Mocks'), el('th', { class: 'n' }, 'Avg best'), el('th', {}, ''))),
+      el('tbody', {}, ...d.centres.map((c) => {
+        const link = location.origin + '/#c/' + c.code;
+        return el('tr', {},
+          el('td', {}, el('span', { class: 'cname' }, c.logo ? el('img', { class: 'clogo', src: c.logo, alt: '' }) : '', c.name)),
+          el('td', {}, el('code', { class: 'c' }, '/#c/' + c.code), ' ', el('button', { class: 'sec tiny', onclick: () => { try { navigator.clipboard.writeText(link); } catch (e) {} msg.className = 'msg'; msg.textContent = 'Copied ' + link; } }, 'Copy')),
+          el('td', { class: 'n' }, String(c.students)), el('td', { class: 'n' }, String(c.mocks)), el('td', { class: 'n' }, c.avgBest ? String(c.avgBest) : '—'),
+          el('td', {}, el('button', { class: 'sec tiny', onclick: () => cenCall({ action: 'students', code: c.code }) }, 'Students'), ' ',
+            el('button', { class: 'sec tiny', onclick: () => { const n = prompt('New name for ' + c.name, c.name); if (n && n.trim()) cenCall({ action: 'edit', code: c.code, name: n }, msg); } }, 'Rename'), ' ',
+            el('button', { class: 'sec tiny', onclick: async () => { const f = el('input', { type: 'file', accept: 'image/png,image/jpeg,image/webp' }); f.onchange = async () => { try { const lg = await readLogo(f.files[0]); if (lg) cenCall({ action: 'edit', code: c.code, logo: lg }, msg); } catch (e) { msg.className = 'msg bad'; msg.textContent = e.message; } }; f.click(); } }, 'Logo'), ' ',
+            el('button', { class: 'sec tiny danger', onclick: () => { if (confirm(`Delete ${c.name}? Its link stops working. Its students keep their accounts and scores.`)) cenCall({ action: 'delete', code: c.code }, msg); } }, 'Delete')));
+      })))) : el('p', { class: 'mute' }, 'No centres yet.'));
+  const st = CEN_NODE.querySelector('#censtudents');
+  if (!d.students) { if (!d.centres.some((c) => st.dataset.code === c.code)) st.replaceChildren(); return; }
+  st.dataset.code = d.centre.code;
+  st.replaceChildren(
+    el('h3', { style: 'margin:16px 0 4px;font-size:15px' }, `${d.centre.name}: students (${d.students.length})`),
+    d.students.length ? el('div', { class: 'scroll' }, el('table', {},
+      el('thead', {}, el('tr', {}, el('th', {}, 'Student'), el('th', { class: 'n' }, 'Best'), el('th', { class: 'n' }, 'Last mock'), el('th', { class: 'n' }, 'Mocks'), el('th', { class: 'n' }, 'Target'), el('th', { class: 'n' }, 'Practiced'), el('th', {}, 'Last seen'))),
+      el('tbody', {}, ...d.students.map((u) => el('tr', {},
+        el('td', {}, u.name || '—', ' ', el('span', { class: 'mute' }, '@' + u.username)),
+        el('td', { class: 'n' }, u.best ? String(u.best) : '—'), el('td', { class: 'n' }, u.last ? `${u.last.score} · ${fmt(u.last.at)}` : '—'),
+        el('td', { class: 'n' }, String(u.mocks)), el('td', { class: 'n' }, u.target ? String(u.target) : '—'), el('td', { class: 'n' }, String(u.practiced)), el('td', {}, fmt(u.seen))))))) 
+      : el('p', { class: 'mute' }, 'No students yet. Share the centre link with them.'),
+    el('div', { class: 'row' }, el('button', { class: 'sec', onclick: () => { st.replaceChildren(); delete st.dataset.code; } }, 'Hide students')));
+}
 function draw(s, p) {
   p = p || {};
   const pv = (k, f) => (p[k] === undefined ? null : (f ? f(p[k]) : num(p[k])));
@@ -228,6 +317,7 @@ function draw(s, p) {
     el('div', { class: 'card' }, el('h2', {}, 'Last 7 days (Tashkent time)'), el('div', { class: 'scroll' }, week)),
     el('div', { class: 'card' }, el('h2', {}, 'Newest students'), el('div', { class: 'scroll' }, recent)),
     proCard(),
+    centreCard(),
     el('p', { class: 'mute' }, 'Tip: on your phone, add this page to the home screen to open it like an app.'));
   liveLine();
 }

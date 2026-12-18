@@ -225,13 +225,15 @@ const publicQ = (q) => Object.assign(bank.publicQ(q), { ref: undefined });
 
 // ---------- mocks ----------
 const mockKey = (id) => 'mock:' + id;
-async function startMock(u) {
-  const seed = randSeed();
+async function startMock(u, opt = {}) {
+  // a tournament mock uses the same seed and no memory of seen questions, so every student gets the same questions
+  const seed = opt.tour ? TOUR_SEED : randSeed();
   await ensureMem(u);
-  const m1 = bank.buildModule(seed, 'm1', memOpts(u));
+  const m1 = bank.buildModule(seed, 'm1', opt.tour ? undefined : memOpts(u));
   remember(u, m1);
   const mock = { id: newId(), uid: u.uid, seed, created: Date.now(), stage: 1, route: null,
     m1: m1.map((q) => q.ref), a1: [], m2: null, a2: [], start1: Date.now(), start2: null, used1: 0, used2: 0, prog1: null, prog2: null, done: null };
+  if (opt.tour) mock.tour = opt.tour;
   mock.rq = 1;
   await store.set(mockKey(mock.id), mock);
   await store.set('rq:' + u.uid, mock.id);
@@ -286,6 +288,10 @@ function certCode(mockId) {
 }
 const certKey = (code) => 'cert:' + code;
 async function withCert(u, mock, rv) {
+  try { rv.centre = await centreOf(u); } catch (e) { rv.centre = null; }
+  if (mock.tour) {
+    try { const rows = await tourRows(), mine = rows.find((r) => r.uid === u.uid); rv.tour = { title: TOUR.title, day: TOUR.day, place: mine ? mine.place : null, count: rows.length, counted: !!mine }; } catch (e) { rv.tour = { title: TOUR.title }; }
+  }
   if (!mock.done || !(mock.score >= CERT_MIN)) return rv;
   const code = certCode(mock.id);
   try {
@@ -297,7 +303,11 @@ async function withCert(u, mock, rv) {
 const escHtml = (t) => String(t).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 function verifyPage(code, cert) {
   const date = cert ? new Date(cert.d).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'Asia/Tashkent' }) : '';
-  const body = cert
+  const body = cert && cert.k === 't'
+    ? `<div class="ok">Valid certificate</div><h1>${escHtml(cert.n)}</h1><p class="sc"><b>${escHtml(ordinal(cert.p))}</b> place</p>
+       <p>of ${cert.of} students in the <b>${escHtml(cert.title || 'New Year SAT Math Tournament')}</b> on <b>${escHtml(date)}</b>, with a score of <b>${cert.s}</b> / 800${cert.u ? ` (username ${escHtml(cert.u)})` : ''}.</p>
+       <p class="code">Certificate ${escHtml(code)}</p>`
+    : cert
     ? `<div class="ok">Valid certificate</div><h1>${escHtml(cert.n)}</h1><p class="sc"><b>${cert.s}</b> / 800</p>
        <p>scored on a full-length digital SAT Math mock exam on <b>${escHtml(date)}</b>${cert.u ? ` (username ${escHtml(cert.u)})` : ''}.</p>
        <p class="code">Certificate ${escHtml(code)}</p>`
@@ -541,6 +551,146 @@ async function ownerStats(fresh) {
   return data;
 }
 
+// ---------- invite friends: 3 friends who sign up with a student's link give that student 7 days of Pro ----------
+const INVITE_NEED = 3, INVITE_DAYS = 7, INVITE_MAX_REWARDS = 10;
+const ipHash = (req) => crypto.createHmac('sha256', SECRET).update((req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim()).digest('hex').slice(0, 16);
+async function creditInvite(req, nu, inv) {
+  const rname = String(inv || '').trim().toLowerCase().replace(/^@/, '');
+  if (!/^[a-z0-9_.]{3,24}$/.test(rname) || rname === nu.username) return;
+  const ruid = await store.get(loginKey(rname)); if (!ruid || ruid === nu.uid) return;
+  const r = await getUser(ruid); if (!r) return;
+  nu.by = r.uid;
+  const iv = r.inv = r.inv || { list: [], ips: {}, rewards: 0 };
+  const ip = ipHash(req), seen = iv.ips[ip] || 0;
+  if (seen >= 2) return; // the same phone or network counts for at most 2 friends of the same student
+  iv.ips[ip] = seen + 1;
+  const ipKeys = Object.keys(iv.ips); if (ipKeys.length > 300) delete iv.ips[ipKeys[0]];
+  iv.list.unshift({ n: nu.name, u: nu.username, at: Date.now() }); if (iv.list.length > 200) iv.list.length = 200;
+  iv.count = (iv.count || 0) + 1;
+  if (Math.floor(iv.count / INVITE_NEED) > iv.rewards && iv.rewards < INVITE_MAX_REWARDS) { iv.rewards++; grantPro(r, INVITE_DAYS, 'invite'); iv.last = Date.now(); }
+  await saveUser(r);
+}
+function inviteView(u) {
+  const iv = u.inv || { list: [], rewards: 0 }, n = iv.count || 0;
+  return { code: u.username || '', n, need: INVITE_NEED, days: INVITE_DAYS, rewards: iv.rewards || 0, max: INVITE_MAX_REWARDS, toNext: INVITE_NEED - (n % INVITE_NEED),
+    last: iv.last || null, friends: (iv.list || []).slice(0, 30).map((f) => ({ name: f.n, username: f.u, at: f.at })) };
+}
+
+// ---------- learning centres: a centre's link puts its students' results under that centre ----------
+const centreKey = (c) => 'centre:' + c, centreMemKey = (c) => 'centrem:' + c, centreLogoKey = (c) => 'centrelogo:' + c;
+const cleanCentre = (c) => String(c || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
+async function centreOf(u) {
+  if (!u.centre) return null;
+  const c = await store.get(centreKey(u.centre.code));
+  return c ? { code: c.code, name: c.name, logo: c.logo ? `/centre-logo/${c.code}?v=${c.logo}` : null, since: u.centre.at } : null;
+}
+async function joinCentre(u, code) {
+  code = cleanCentre(code); if (!code) return null;
+  const c = await store.get(centreKey(code)); if (!c) return null;
+  if (u.centre && u.centre.code === code) return c;
+  if (u.centre) await leaveCentre(u);
+  u.centre = { code, at: Date.now() };
+  const mem = (await store.get(centreMemKey(code))) || [];
+  if (!mem.includes(u.uid)) { mem.push(u.uid); await store.set(centreMemKey(code), mem); }
+  return c;
+}
+async function leaveCentre(u) {
+  if (!u.centre) return;
+  const code = u.centre.code; u.centre = null;
+  const mem = await store.get(centreMemKey(code));
+  if (Array.isArray(mem) && mem.includes(u.uid)) await store.set(centreMemKey(code), mem.filter((x) => x !== u.uid));
+}
+const LOGO_RE = /^data:image\/(png|jpeg|webp);base64,([A-Za-z0-9+/=]+)$/;
+async function adminCentres(b) {
+  const name = String(b.name || '').replace(/[<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 60);
+  const logo = typeof b.logo === 'string' && b.logo ? b.logo : null;
+  if (logo && (!LOGO_RE.test(logo) || logo.length > 150000)) return { error: 'The logo must be a PNG, JPG or WebP picture under about 100 KB.', ...(await centreList()) };
+  let msg = null;
+  if (b.action === 'create') {
+    if (!name) return { error: 'Type the centre\'s name.', ...(await centreList()) };
+    let code; do { code = Array.from(crypto.randomBytes(6), (x) => B32[x % 32]).join(''); } while (await store.get(centreKey(code)));
+    const c = { code, name, made: Date.now(), logo: logo ? Date.now() : null };
+    if (logo) await store.set(centreLogoKey(code), logo);
+    await store.set(centreKey(code), c); await store.set(centreMemKey(code), []);
+    msg = `${name} is ready. Its link is below.`;
+  }
+  if (b.action === 'edit' || b.action === 'delete' || b.action === 'students') {
+    const code = cleanCentre(b.code), c = await store.get(centreKey(code));
+    if (!c) return { error: 'That centre was not found.', ...(await centreList()) };
+    if (b.action === 'edit') {
+      if (name) c.name = name;
+      if (logo) { await store.set(centreLogoKey(code), logo); c.logo = Date.now(); }
+      if (b.removeLogo) { await store.del(centreLogoKey(code)); c.logo = null; }
+      await store.set(centreKey(code), c); msg = `${c.name} is updated.`;
+    }
+    if (b.action === 'delete') {
+      await store.del(centreKey(code)); await store.del(centreLogoKey(code)); await store.del(centreMemKey(code));
+      msg = `${c.name} is deleted. Its students keep their accounts and scores.`;
+    }
+    if (b.action === 'students') return { centre: { code, name: c.name }, students: await centreStudents(code), ...(await centreList()) };
+  }
+  return { msg, ...(await centreList()) };
+}
+async function centreMembers(code) {
+  const mem = (await store.get(centreMemKey(code))) || [];
+  return (await store.getMany(mem.map(userKey))).filter((x) => x && x.centre && x.centre.code === code);
+}
+async function centreStudents(code) {
+  return (await centreMembers(code)).map((u) => {
+    const best = u.history.reduce((m, h) => Math.max(m, h.score), 0);
+    return { name: u.name || '', username: u.username || '', joined: u.centre.at, seen: u.seen || u.created, mocks: u.history.length, best: best || null,
+      last: u.history[0] ? { score: u.history[0].score, at: u.history[0].at } : null, target: u.goal ? u.goal.target : null, practiced: u.practiced || 0 };
+  }).sort((a, b) => (b.best || 0) - (a.best || 0) || (b.seen || 0) - (a.seen || 0));
+}
+async function centreList() {
+  const keys = (await store.keys('centre:')).filter((k) => !k.startsWith('centrem:') && !k.startsWith('centrelogo:'));
+  const cs = (await store.getMany(keys)).filter(Boolean).sort((a, b) => b.made - a.made);
+  const out = [];
+  for (const c of cs) {
+    const us = await centreMembers(c.code), bests = us.map((u) => u.history.reduce((m, h) => Math.max(m, h.score), 0)).filter(Boolean);
+    out.push({ code: c.code, name: c.name, made: c.made, logo: c.logo ? `/centre-logo/${c.code}?v=${c.logo}` : null, students: us.length,
+      mocks: us.reduce((s, u) => s + u.history.length, 0), avgBest: bests.length ? Math.round(bests.reduce((s, x) => s + x, 0) / bests.length / 10) * 10 : null });
+  }
+  return { centres: out };
+}
+
+// ---------- New Year tournament: one free mock on one day, the same questions for everyone, its own board and certificates for the top 10 ----------
+const TOUR = (() => {
+  const day = /^\d{4}-\d{2}-\d{2}$/.test(env.TOURNEY_DAY || '') ? env.TOURNEY_DAY : '2026-12-31';
+  const start = Date.parse(day + 'T00:00:00+05:00'); // Tashkent time
+  return { id: 'ny-' + day, day, start, end: start + 864e5, finish: start + 864e5 + 2 * 3600e3, until: start + 8 * 864e5, title: 'New Year SAT Math Tournament', top: 10 };
+})();
+const TOUR_SEED = (() => { let h = 2166136261; for (const ch of TOUR.id) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0; return h; })();
+const tourKey = () => 'tour:' + TOUR.id;
+function tourPhase(now = Date.now()) { return now < TOUR.start ? 'soon' : now < TOUR.end ? 'open' : now < TOUR.finish ? 'finishing' : now < TOUR.until ? 'over' : 'gone'; }
+async function tourRows() {
+  const b = (await store.get(tourKey())) || {};
+  return Object.entries(b).map(([uid, v]) => ({ uid, name: v.n, score: v.s, t: v.t, at: v.at })).sort((a, c) => c.score - a.score || a.t - c.t || a.at - c.at).map((r, i) => Object.assign(r, { place: i + 1 }));
+}
+async function tourAdd(u, mock) {
+  if (mock.tour !== TOUR.id || !(mock.start1 < TOUR.end) || mock.done > TOUR.finish) return;
+  const b = (await store.get(tourKey())) || {};
+  if (b[u.uid]) return;
+  b[u.uid] = { n: u.username || u.name, s: mock.score, t: Math.min(2 * MODULE_SECONDS, (mock.used1 || 0) + (mock.used2 || 0)), at: mock.done };
+  await store.set(tourKey(), b, 60 * 864e5);
+}
+const ordinal = (n) => n + (n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
+async function tourView(u) {
+  const phase = tourPhase(), rows = phase === 'soon' ? [] : await tourRows(), mine = rows.find((r) => r.uid === u.uid);
+  const used = !!(u.tour && u.tour.id === TOUR.id);
+  let playing = null;
+  if (used && !mine && u.active && u.active === u.tour.mock) playing = u.active;
+  let cert = null;
+  if (phase === 'over' && mine && mine.place <= TOUR.top) {
+    const code = certCode('tour:' + TOUR.id + ':' + u.uid);
+    try { if (!(await store.get(certKey(code)))) await store.set(certKey(code), { n: u.name || u.username || 'Student', u: u.username || '', s: mine.score, d: TOUR.start + 12 * 3600e3, k: 't', p: mine.place, of: rows.length, title: TOUR.title }); } catch (e) { console.warn('tour certificate', e.message); }
+    cert = { code, name: u.name || u.username || 'Student', place: mine.place, of: rows.length, score: mine.score, day: TOUR.day, title: TOUR.title };
+  }
+  return { id: TOUR.id, title: TOUR.title, day: TOUR.day, start: TOUR.start, end: TOUR.end, finish: TOUR.finish, until: TOUR.until, top: TOUR.top, phase, used, playing,
+    count: rows.length, board: rows.slice(0, 20).map((r) => ({ place: r.place, name: r.name, score: r.score, t: r.t, me: r.uid === u.uid })),
+    me: mine ? { place: mine.place, score: mine.score, t: mine.t } : null, cert };
+}
+
 // ---------- owner's Pro tools: give or take Pro by username, and make one-time Pro codes ----------
 const codeFails = new Map();
 async function findByUsername(name) {
@@ -608,6 +758,13 @@ async function handle(req, res) {
     const cert = code ? await store.get(certKey(code)) : null;
     return send(res, 200, verifyPage(code, cert), { 'X-Robots-Tag': 'noindex' });
   }
+  if (req.method === 'GET' && p.startsWith('/centre-logo/')) {
+    const lg = await store.get(centreLogoKey(cleanCentre(p.slice(13))));
+    const m2 = lg && LOGO_RE.exec(lg);
+    if (!m2) return send(res, 404, 'Not found');
+    res.writeHead(200, { 'Content-Type': 'image/' + m2[1], 'Cache-Control': 'public, max-age=604800', 'X-Content-Type-Options': 'nosniff' });
+    return res.end(Buffer.from(m2[2], 'base64'));
+  }
   if (!p.startsWith('/api/')) return send(res, 404, '<h1>Not found</h1>');
   if (limited(req)) return fail(res, 429, 'Too many requests. Please wait a minute.');
 
@@ -625,6 +782,31 @@ async function handle(req, res) {
     return send(res, 200, await ownerStats(url.searchParams.get('fresh') === '1'));
   }
 
+  if (req.method === 'POST' && p === '/api/admin/centres') {
+    if (!env.ADMIN_KEY) return fail(res, 503, 'Add ADMIN_KEY on Render first.');
+    const ip = (req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
+    const bad = adminFails.get(ip);
+    if (bad && Date.now() - bad.t < 10 * 60e3 && bad.n >= 10) return fail(res, 429, 'Too many wrong keys. Please wait a few minutes.');
+    const body = await readBody(req).catch(() => null);
+    if (!body) return fail(res, 413, 'That picture is too big. Please use one under about 100 KB.');
+    if (!sameKey(String(body.key || ''), env.ADMIN_KEY)) {
+      const h = bad && Date.now() - bad.t < 10 * 60e3 ? bad : { t: Date.now(), n: 0 }; h.n++; adminFails.set(ip, h); if (adminFails.size > 2000) adminFails.clear();
+      return fail(res, 403, 'Wrong key.');
+    }
+    return send(res, 200, await adminCentres(body));
+  }
+  if (req.method === 'GET' && p === '/api/centre/peek') {
+    const c = await store.get(centreKey(cleanCentre(url.searchParams.get('code'))));
+    if (!c) return fail(res, 404, 'That centre link is not valid any more.');
+    return send(res, 200, { code: c.code, name: c.name, logo: c.logo ? `/centre-logo/${c.code}?v=${c.logo}` : null });
+  }
+  if (req.method === 'GET' && p === '/api/invite/peek') {
+    const uname = String(url.searchParams.get('u') || '').trim().toLowerCase();
+    const uid = /^[a-z0-9_.]{3,24}$/.test(uname) ? await store.get(loginKey(uname)) : null;
+    const r = uid && (await getUser(uid));
+    if (!r) return fail(res, 404, 'Invite not found.');
+    return send(res, 200, { name: r.name || r.username, username: r.username, need: INVITE_NEED, days: INVITE_DAYS });
+  }
   if (req.method === 'POST' && p === '/api/admin/pro') {
     if (!env.ADMIN_KEY) return fail(res, 503, 'Add ADMIN_KEY on Render first.');
     const ip = (req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
@@ -657,6 +839,8 @@ async function handle(req, res) {
       const uid = 'u' + crypto.randomBytes(8).toString('hex');
       if (!(await store.add(loginKey(username), uid))) return fail(res, 409, 'That username is taken. Please pick another one.');
       const u = blankUser({ uid, name, username, pass: await hashPassword(password) });
+      try { if (body.inv) await creditInvite(req, u, body.inv); } catch (e) { console.warn('invite', e.message); }
+      try { if (body.centre) await joinCentre(u, body.centre); } catch (e) { console.warn('centre', e.message); }
       await saveUser(u);
       setSession(req, res, { uid });
       return send(res, 200, { ok: true });
@@ -691,7 +875,8 @@ async function handle(req, res) {
       goal: u.goal || null, act: (u.act || []).slice(-120), joined: u.created, daily: dailyStreak(u), santa: santaInfo(u), streak: studyStreak(u), pro: proView(u), lbHide: !!u.lbHide,
       telegram: { bot: BOT && BOT.username ? BOT.username : null, linked: !!(u.tg && u.tg.chat), on: !!(u.tg && u.tg.on) },
       practiced: u.practiced || 0, mistakes: u.mistakes.length, topics: weakTopics(u), mastery: MASTERY,
-      saved: (u.saved || []).map((x) => x.ref.t + ':' + x.ref.s), diag: u.diag || null, domains: bank.DOMAINS, levels: bank.LEVELS, bands: bank.BANDS });
+      saved: (u.saved || []).map((x) => x.ref.t + ':' + x.ref.s), diag: u.diag || null, invite: inviteView(u), centre: await centreOf(u).catch(() => null),
+      tour: { phase: tourPhase(), day: TOUR.day, start: TOUR.start, end: TOUR.end, used: !!(u.tour && u.tour.id === TOUR.id), title: TOUR.title }, domains: bank.DOMAINS, levels: bank.LEVELS, bands: bank.BANDS });
   }
   if (req.method === 'GET' && p === '/api/plan') {
     if (!hasPro(u)) return send(res, 200, { locked: true, weeks: u.goal ? Math.max(1, Math.ceil((Date.parse(u.goal.examDate) - Date.now()) / WEEK)) : null });
@@ -751,6 +936,22 @@ async function handle(req, res) {
 
   // ---- mock exam ----
   if (req.method === 'POST' && p === '/api/mock/start') {
+    const sb = await readBody(req).catch(() => ({}));
+    if (sb.tour) {
+      const ph = tourPhase();
+      if (ph === 'soon') return fail(res, 400, 'The tournament opens on December 31 at midnight, Tashkent time.');
+      if (u.tour && u.tour.id === TOUR.id) {
+        const old = u.active === u.tour.mock ? await store.get(mockKey(u.active)) : null;
+        if (old && !old.done) return send(res, 200, moduleView(old));
+        return fail(res, 409, 'You have already used your tournament try.');
+      }
+      if (ph !== 'open') return fail(res, 400, 'The tournament is closed. The results are on the tournament page.');
+      if (u.active) { const old = await store.get(mockKey(u.active)); if (old && !old.done) return send(res, 409, { error: 'Finish or leave the mock you have open, then start the tournament.', code: 'active' }); }
+      const mock = await startMock(u, { tour: TOUR.id });
+      u.tour = { id: TOUR.id, mock: mock.id, at: Date.now() }; await saveUser(u);
+      try { await store.incr('count:started'); await store.incr('count:started:' + dayOf(Date.now())); } catch (e) { console.warn('count failed', e.message); }
+      return send(res, 200, moduleView(mock));
+    }
     if (u.active) { const old = await store.get(mockKey(u.active)); if (old && !old.done) return send(res, 200, moduleView(old)); }
     if (!hasPro(u)) {
       const fm = freeMocks(u);
@@ -785,7 +986,7 @@ async function handle(req, res) {
       mock.route = bank.routeFromModule1(items);
       const avoid = new Set(mock.m1.map((r) => r.t));
       await ensureMem(u);
-      const m2q = bank.buildModule((mock.seed ^ 0x9e3779b9) >>> 0, mock.route, memOpts(u, avoid));
+      const m2q = bank.buildModule((mock.seed ^ 0x9e3779b9) >>> 0, mock.route, mock.tour ? undefined : memOpts(u, avoid));
       mock.m2 = m2q.map((q) => q.ref);
       mock.stage = 2; mock.start2 = Date.now(); mock.used2 = 0;
       await store.set(mockKey(mock.id), mock);
@@ -809,6 +1010,7 @@ async function handle(req, res) {
     if (u.history.length > MAX_HISTORY) u.history.length = MAX_HISTORY;
     u.active = null; addActivity(u); await saveUser(u);
     try { await lbAdd(u, mock.score, mock.done); } catch (e) { console.warn('leaderboard', e.message); }
+    if (mock.tour) { try { await tourAdd(u, mock); } catch (e) { console.warn('tournament', e.message); } }
     return send(res, 200, { finished: true, result: await withCert(u, mock, rv) });
   }
   if (req.method === 'POST' && (m = /^\/api\/mock\/([\w-]+)\/save$/.exec(p))) {
@@ -936,6 +1138,15 @@ async function handle(req, res) {
   }
 
   // ---- hints in practice: the first step of the worked solution ----
+  if (req.method === 'GET' && p === '/api/invite') return send(res, 200, inviteView(u));
+  if (req.method === 'POST' && p === '/api/centre/join') {
+    const b = await readBody(req);
+    const c = await joinCentre(u, b.code);
+    if (!c) return fail(res, 404, 'That centre link is not valid any more.');
+    await saveUser(u); return send(res, 200, { centre: await centreOf(u) });
+  }
+  if (req.method === 'POST' && p === '/api/centre/leave') { await leaveCentre(u); await saveUser(u); return send(res, 200, { centre: null }); }
+  if (req.method === 'GET' && p === '/api/tour') return send(res, 200, await tourView(u));
   if (req.method === 'POST' && p === '/api/practice/hint') {
     const body = await readBody(req);
     const ref = readTok(body.token); if (!ref || !bank.BY_ID[ref.t]) return fail(res, 400, 'Bad question');
