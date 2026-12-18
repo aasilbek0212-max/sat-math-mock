@@ -62,3 +62,15 @@ Not affiliated with College Board. SAT is a trademark of College Board.
 - **Santa's hard question**: one extra-hard question a day at `#santa`, one try, and a right answer adds a gold gift (`u.gifts`). Wrong answers go to the mistake notebook. API: `GET /api/santa`, `POST /api/santa/answer`.
 - **Festive bot**: from Dec 1 to Jan 10 (Tashkent time) the bot adds a holiday greeting, and the evening message adds "Your gift is ready" with an "Open today's gift" button for students who haven't tried Santa's question that day. `/countdown` shows the same nudge.
 - Tests: `node test-holiday.js`.
+
+## Study update (update 12)
+- **Percentile:** every score shows "higher than about X% of SAT takers", from College Board's published SAT Math percentile table.
+- **Topic mastery:** each of the 21 topics moves from Started to Familiar to Proficient to Mastered, based on the last 10 answers. Shown on the Progress tab, with a note when a topic levels up.
+- **Step-by-step solutions:** explanations open one step at a time ("Show step 2 of 4" or "Show all steps"); the trap and tip appear after the last step.
+- **Save any question:** a Save button on every reviewed question, with an optional note in the student's own words. All saved questions are on the Saved questions page (up to 200).
+- **Hints in practice:** up to two hints before answering: a topic tip, then the first step of the solution.
+- **10-question topic sets:** practice any topic as a set of 10 and get a summary at the end. Home suggests a set on the weakest topic.
+- **Formula flashcards:** 36 cards that come back on a spaced schedule (again in 1, 3, 7 or 14 days), kept on each device.
+- **20-minute quick check:** 16 questions, 4 per content area, that give a starting score range without a full mock. Missed questions go into the mistake notebook.
+- **Challenge a friend:** a student makes 10 questions (mixed or one topic), shares a link, and everyone who opens it gets the same questions, one try each, in 25 minutes. A board ranks right answers, then time. Links last 30 days; up to 20 new challenges a day per student.
+- Nothing new is needed on Render.

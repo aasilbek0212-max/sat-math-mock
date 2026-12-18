@@ -618,6 +618,64 @@ canvas.sparkle { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer
 .santacard { border-top: 3px solid #c9a227; }
 @media (max-width: 760px) { .treecard { grid-template-columns: 1fr; gap: 12px; } .tree { max-width: 380px; } }
 @media (prefers-reduced-motion: reduce) { .tree .bulb, .tree .fairy, .tree .bauble, .tree .rays, .tree .rays2, .tree .halo2, .tree .starbody, .tree .glint, .tree .me .halo { animation: none; } .tree .flake { display: none; } .tree .glint { opacity: .8; } }
+/* ---- update 12 ---- */
+.pctl { display: inline-flex; align-items: center; gap: 6px; margin-top: 8px; font-size: 13px; font-weight: 600; color: var(--brand2); background: color-mix(in srgb, var(--brand2) 10%, transparent); padding: 4px 10px; border-radius: 999px; }
+.pctl svg { width: 14px; height: 14px; }
+.stat .pctsm { font-size: 12px; color: var(--brand2); font-weight: 600; margin-top: 2px; }
+.mpill { display: inline-block; font-size: 11.5px; font-weight: 700; padding: 2px 8px; border-radius: 999px; white-space: nowrap; background: var(--surface2); color: var(--ink2); }
+.mpill.l1 { background: color-mix(in srgb, var(--med) 12%, transparent); color: var(--med); }
+.mpill.l2 { background: color-mix(in srgb, var(--brand2) 12%, transparent); color: var(--brand2); }
+.mpill.l3 { background: color-mix(in srgb, var(--good) 14%, transparent); color: var(--good); }
+.mpill.l4 { background: linear-gradient(90deg, #f6c445, #e8a317); color: #3a2800; }
+.mbar { display: inline-grid; grid-template-columns: repeat(4, 1fr); gap: 3px; width: 92px; vertical-align: middle; }
+.mbar i { height: 6px; border-radius: 3px; background: var(--line); }
+.mbar.l1 i.f { background: var(--med); } .mbar.l2 i.f { background: var(--brand2); } .mbar.l3 i.f { background: var(--good); } .mbar.l4 i.f { background: #e8a317; }
+.mgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+.mrow { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; background: none; border: 0; border-bottom: 1px solid var(--line); padding: 8px 2px; cursor: pointer; color: var(--ink); font: inherit; }
+.mrow:hover { background: var(--surface2); }
+.mrow .lbl { display: block; font-weight: 600; font-size: 14px; margin-bottom: 4px; }
+.stepnext { color: var(--brand2); border-color: var(--brand2); font-weight: 700; }
+.stepbar { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+.explain li.hid, .aftersteps.hid { display: none; }
+.explain li.stepin { animation: stepIn .35s ease both; }
+@keyframes stepIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.btn.saved { color: var(--brand2); border-color: var(--brand2); }
+.hintbox { display: grid; gap: 8px; margin: 12px 0 0; }
+.hint { display: flex; gap: 8px; align-items: flex-start; background: color-mix(in srgb, #f6c445 14%, transparent); border: 1px solid color-mix(in srgb, #e8a317 35%, transparent); border-radius: 8px; padding: 10px 12px; font-size: 15px; }
+.hint svg { flex: none; margin-top: 2px; color: #c78a00; }
+.sethead { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 12px; margin: -4px 0 12px; border-radius: 8px; background: var(--surface2); }
+.setdots { display: inline-flex; gap: 4px; flex: 1; min-width: 120px; }
+.setdots i { flex: 1; max-width: 22px; height: 8px; border-radius: 4px; background: var(--line); }
+.setdots i.y { background: var(--good); } .setdots i.n { background: var(--bad); } .setdots i.cur { background: var(--brand2); }
+.setdots.big { margin: 10px 0; } .setdots.big i { height: 12px; max-width: 30px; }
+.setdone h2 { margin: 4px 0; }
+.snote { display: flex; gap: 8px; align-items: flex-start; padding: 10px 12px; border-radius: 8px; background: var(--surface2); margin-bottom: 8px; font-size: 15px; }
+.snote svg { flex: none; margin-top: 2px; }
+.savedq { margin-bottom: 12px; }
+.savedq details summary { cursor: pointer; padding: 4px 0; }
+.fcard { position: relative; display: block; width: 100%; max-width: 560px; height: 260px; margin: 0 auto; perspective: 1200px; border: 0; background: none; padding: 0; cursor: pointer; font: inherit; color: var(--ink); }
+.fcard .face { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 22px; border-radius: 16px; border: 1px solid var(--line); background: var(--surface); box-shadow: var(--shadow); backface-visibility: hidden; transition: transform .5s cubic-bezier(.2,.7,.2,1); text-align: center; }
+.fcard .back { transform: rotateY(180deg); background: linear-gradient(160deg, var(--surface), color-mix(in srgb, var(--brand2) 8%, var(--surface))); }
+.fcard.flip .front { transform: rotateY(-180deg); } .fcard.flip .back { transform: rotateY(0); }
+.fcard .fq { font-size: 21px; font-weight: 700; line-height: 1.35; }
+.fcard .fa { font-size: 24px; }
+.fcacts { justify-content: center; margin-top: 16px; }
+.tsclock { text-align: right; } .tsclock b { display: block; font-size: 24px; font-variant-numeric: tabular-nums; } .tsclock b.low { color: var(--bad); }
+.tsdots { flex-wrap: wrap; } .ddots .dd.a { background: color-mix(in srgb, var(--brand2) 14%, transparent); border-color: var(--brand2); color: var(--brand2); }
+.chboard { width: 100%; border-collapse: collapse; }
+.chboard th, .chboard td { padding: 8px 6px; border-bottom: 1px solid var(--line); text-align: left; font-size: 14.5px; }
+.chboard tr.me td { background: color-mix(in srgb, var(--brand2) 8%, transparent); }
+.chboard td svg { color: #e0a400; }
+.chrow { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.chbanner { display: flex; gap: 10px; align-items: flex-start; padding: 12px; border-radius: 10px; margin-bottom: 14px; background: color-mix(in srgb, #f6c445 16%, transparent); border: 1px solid color-mix(in srgb, #e8a317 40%, transparent); font-size: 14.5px; }
+.chbanner svg { flex: none; color: #c78a00; }
+.toolgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.tool { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); text-align: left; cursor: pointer; font: inherit; }
+.tool:hover { border-color: var(--brand2); }
+.tool svg { color: var(--brand2); } .tool b { font-size: 15px; } .tool span { font-size: 12.5px; color: var(--ink2); }
+.mtoast { position: fixed; left: 50%; bottom: 90px; transform: translateX(-50%); z-index: 99; display: flex; align-items: center; gap: 10px; padding: 12px 18px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); box-shadow: 0 10px 30px rgba(0,0,0,.18); font-weight: 600; animation: mIn .45s cubic-bezier(.2,.8,.2,1) both; }
+@keyframes mIn { from { opacity: 0; transform: translate(-50%, 16px) scale(.96); } to { opacity: 1; transform: translate(-50%, 0) scale(1); } }
+@media (prefers-reduced-motion: reduce) { .fcard .face { transition: none; } .explain li.stepin, .mtoast { animation: none; } }
 </style>
 </head>
 <body>
@@ -800,7 +858,11 @@ function toggleMenu() {
     <button onclick="go('pro')">${ic('crown')} ${ME.pro && ME.pro.active ? 'Your Pro plan' : 'SAT math mock Pro'}</button>
     <button onclick="openGoal()">${ic('target')} Target score and test date</button>
     <button onclick="go('mistakes')">${ic('book')} Mistake notebook</button>
+    <button onclick="go('saved')">${ic('bookmark')} Saved questions</button>
     <button onclick="go('notes')">${ic('notes')} Formulas and strategies</button>
+    <button onclick="go('cards')">${ic('layers')} Formula flashcards</button>
+    <button onclick="go('quick')">${ic('clock')} 20-minute quick check</button>
+    <button onclick="go('ch')">${ic('trophy')} Challenge a friend</button>
     ${ME.telegram && ME.telegram.bot ? `<button onclick="connectTelegram()">${ic('send')} ${ME.telegram.linked ? 'Telegram connected' : 'Connect Telegram'}</button>` : ''}
     <button onclick="setLbHide(${!ME.lbHide})">${ic('trophy')} ${ME.lbHide ? 'Show me on the leaderboard' : 'Hide me from the leaderboard'}</button>
     ${pushSupported() || (isIOS() && !isStandalone()) ? `<button onclick="reminderMenu()">${ic('bell')} Mock reminders</button>` : ''}
@@ -815,8 +877,8 @@ function go(v, arg) {
   const menu = $('#menu'); if (menu) menu.remove();
   VIEW = v; markTab(); window.scrollTo(0, 0); if (v !== 'home') homeSnowOff(); FX.want = true; const fxc = $('#fxc'); if (fxc) fxc.remove();
   const h = '#' + v + (arg ? '/' + arg : ''); if (location.hash !== h) history.pushState(null, '', h);
-  try { localStorage.setItem('satm-view', v + (arg && v === 'result' ? '/' + arg : '')); } catch (e) {}
-  ({ home: viewHome, daily: viewDaily, leaders: viewLeaders, practice: viewPractice, mistakes: viewMistakes, notes: viewNotes, progress: viewProgress, result: viewResult, pro: viewPro, santa: viewSanta }[v] || viewHome)(arg);
+  try { localStorage.setItem('satm-view', v + (arg && (v === 'result' || v === 'ch') ? '/' + arg : '')); } catch (e) {}
+  ({ saved: viewSaved, cards: viewCards, quick: viewQuick, ch: viewChallenge, home: viewHome, daily: viewDaily, leaders: viewLeaders, practice: viewPractice, mistakes: viewMistakes, notes: viewNotes, progress: viewProgress, result: viewResult, pro: viewPro, santa: viewSanta }[v] || viewHome)(arg);
 }
 window.addEventListener('popstate', () => { if (!ME || EXAM) return; const [v, a] = location.hash.slice(1).split('/'); if (v && v !== VIEW) go(v, a); else if (!v) go('home'); });
 
@@ -1163,6 +1225,7 @@ function showSignIn() {
       ${isStandalone() ? '' : `<button class="btn ghost small" style="margin-top:10px" onclick="installApp()">${ic('download', 'sm')} Install the app on your phone</button>`}
     </div>
   </section></div>`;
+  challengeBanner();
 }
 let AUTH_MODE = 'in';
 function authTab(m) {
@@ -1279,13 +1342,13 @@ async function viewHome() {
   const pct = (v) => Math.max(0, Math.min(100, ((v - 200) / 600) * 100));
   const coach = `<section class="coach">
     <div class="count">${g && days >= 0 ? `<div class="num">${days}</div><div class="lbl">${days === 1 ? 'day' : 'days'} to your SAT<br>${longDate(g.examDate)}</div>`
-      : `<div class="num">${best || '—'}</div><div class="lbl">${best ? 'your best score' : 'no score yet'}</div>`}</div>
+      : `<div class="num">${best || '—'}</div><div class="lbl">${best ? 'your best score<br>' + pctLine(best, true).toLowerCase() : ME.diag ? 'quick check: ' + ME.diag.low + ' to ' + ME.diag.high : 'no score yet'}</div>`}</div>
     <div style="position:relative">
       <div class="eyebrow">${hello}, ${esc(ME.name.split(' ')[0])}</div>
       <div class="msg">${esc(coachMessage())}</div>
       ${g ? `<div class="goalbar"><div class="track"><div class="fill" style="width:${pct(best || 200)}%"></div>
           <div style="position:absolute;top:-5px;bottom:-5px;width:2px;background:#fff;left:calc(${pct(g.target)}% - 1px)" title="Target"></div></div>
-        <div class="legend2"><span>Best ${best || '—'}${ME.first && best > ME.first ? ` · up ${best - ME.first} since your first mock` : ''}</span><span>Target ${g.target}</span></div></div>`
+        <div class="legend2"><span>Best ${best || '—'}${ME.first && best > ME.first ? ` · up ${best - ME.first} since your first mock` : best ? ' · ' + pctLine(best, true).toLowerCase() : ''}</span><span>Target ${g.target}</span></div></div>`
       : ''}
       <div class="row">${g ? `<button class="btn outline-light small" onclick="openGoal()">${ic('edit', 'sm')} Change target or date</button>`
         : `<button class="btn light" onclick="openGoal()">${ic('target', 'sm')} Set my target and test date</button>`}
@@ -1301,17 +1364,18 @@ async function viewHome() {
       <div class="acts"><button class="btn primary big" onclick="go('pro')">${ic('crown', 'sm')} Unlimited mocks with Pro</button><button class="btn ghost small" onclick="go('practice','weak')">Practice my weak topics</button></div></section>`
     : `<section class="card nextup"><div class="t"><div class="eyebrow">${ME.mocks ? 'Full practice test' : 'Your first step'}</div><h2>${ME.mocks ? 'Take a full mock' : 'Take your first full mock'}</h2>
       <div class="muted small">2 modules · 44 questions · 70 minutes · scored out of 800${ME.pro && ME.pro.freeMocks ? ' · 1 free mock a week' : ''}</div></div>
-      <div class="acts"><button class="btn primary big" onclick="startMock()">${ic('play', 'sm')} Start mock</button></div></section>`;
+      <div class="acts"><button class="btn primary big" onclick="startMock()">${ic('play', 'sm')} Start mock</button>${ME.mocks || ME.diag ? '' : `<button class="btn ghost small" onclick="go('quick')">${ic('clock', 'sm')} Or a 20-minute quick check first</button>`}</div></section>`;
   // today: Daily 5 and one topic to improve, nothing more
   const ds = ME.daily || { doneToday: false };
   const weak = ME.topics.filter((t) => t.n >= 2).map((t) => ({ ...t, p: t.c / t.n })).sort((x, y) => x.p - y.p)[0];
   const rows = [
     `<li class="${ds.doneToday ? 'done' : ''}"><span class="ico">${ds.doneToday ? ic('check') : ic('flame')}</span><span class="t"><b>Daily 5</b><span>${ds.doneToday ? 'Done for today. New questions tomorrow.' : 'Five quick questions, about 8 minutes'}</span></span>
       <button class="btn small ${ds.doneToday ? 'ghost' : 'primary'}" onclick="go('daily')">${ds.doneToday ? 'Review' : 'Start'}</button></li>`,
-    weak ? `<li><span class="ico">${ic('target')}</span><span class="t"><b>Practice ${esc(weak.topic)}</b><span>The topic with the most room to grow</span></span>
-      <button class="btn small" onclick="practiceTopic('${weak.domain}','${esc(weak.topic)}')">Practice</button></li>`
+    weak ? `<li><span class="ico">${ic('target')}</span><span class="t"><b>10 questions on ${esc(weak.topic)}</b><span>The topic with the most room to grow · ${MASTERY_NAMES[weak.lv || 0]}</span></span>
+      <button class="btn small" onclick="startSet('${weak.domain}','${esc(weak.topic)}')">Start</button></li>`
       : `<li><span class="ico">${ic('target')}</span><span class="t"><b>Practice 10 questions</b><span>Mixed topics, with explanations</span></span><button class="btn small" onclick="go('practice')">Practice</button></li>`,
-    santaRow()];
+    santaRow(),
+    cardsDueCount() ? `<li><span class="ico">${ic('layers')}</span><span class="t"><b>Formula flashcards</b><span>${cardsDueCount()} cards to review, about ${Math.max(1, Math.round(cardsDueCount() / 6))} min</span></span><button class="btn small" onclick="go('cards')">Review</button></li>` : ''];
   const today = `<section class="card today"><div class="card-h"><h2>Today</h2><span class="muted small">${new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' })}</span></div>
     <ul class="todo">${rows.join('')}</ul>
     <button class="morelink" onclick="go('progress')">${ic('chart', 'sm')} Scores, focus areas, SAT dates and study tools ${ic('arrow', 'sm')}</button></section>`;
@@ -1994,7 +2058,7 @@ async function viewResult(id) {
   $('#app').innerHTML = `<div class="wrap">
     <div class="row" style="justify-content:space-between"><h1>Your mock results</h1><span class="muted">${fmtDate(r.done)}</span></div>
     <div class="grid g3" style="margin:14px 0">
-      <div class="card scorebox"><div class="muted" style="font-weight:700">Estimated SAT Math score</div><div class="ringwrap">${scoreRing(r.score)}<div class="big">${r.score}</div></div><div class="of">out of 800</div>
+      <div class="card scorebox"><div class="muted" style="font-weight:700">Estimated SAT Math score</div><div class="ringwrap">${scoreRing(r.score)}<div class="big">${r.score}</div></div><div class="of">out of 800</div>${pctBadge(r.score)}
         ${r.cert ? `<button class="btn small certbtn" style="margin-top:12px" onclick="shareCertificate()">${ic('award', 'sm')} Get my certificate</button>` : ''}
         <button class="btn small ${r.cert ? '' : 'primary'}" style="margin-top:${r.cert ? 8 : 12}px" onclick="shareScore()">${ic('share', 'sm')} Share my score card</button>
         ${r.cert ? '' : `<div class="small muted" style="margin-top:8px">Score 500 or more on a full mock to earn a practice certificate.</div>`}</div>
@@ -2028,11 +2092,11 @@ function reviewBody(q, opts = {}) {
   if (q.type === 'mc') choices = `<div class="choices">${q.choices.map((c, k) => `<div class="choice ${k === q.key ? 'right' : ''} ${String(k) === String(q.resp) && k !== q.key ? 'wrong' : ''}"><div class="opt"><span class="letter">${LET[k]}</span><span class="ctext">${qhtml(c)}</span></div></div>`).join('')}</div>`;
   else choices = `<p class="qtext" style="font-family:var(--font);font-size:15px;margin-top:12px">Your answer: <b>${answerText(q, q.resp)}</b> · Correct answer: <b>${esc(q.keyLabel)}</b></p>`;
   return `<div class="qtext" style="margin-top:12px"><div>${qhtml(q.stem)}</div>${q.fig ? `<div class="figwrap">${q.fig}</div>` : ''}${q.table ? tableHtml(q.table) : ''}${choices}</div>
-    <div class="explain"><b>Explanation</b><ol>${q.explain.map((s) => `<li class="qtext" style="font-size:16px">${qhtml(s)}</li>`).join('')}</ol></div>
+    <div class="solution">${stepsHtml(q)}
     ${q.lockedSteps ? `<div class="prolock">${ic('lock', 'sm')}<span class="grow">The full step-by-step solution, with the common trap and a tip, comes with Pro.</span><button class="btn small" onclick="go('pro')">See Pro</button></div>` : ''}
-    ${q.trap ? `<div class="trap">${ic('alert', 'sm')} <b>Common trap:</b> ${qhtml(q.trap)}</div>` : ''}
-    ${q.tip ? `<div class="tip">${ic('bulb', 'sm')} <b>Tip:</b> ${qhtml(q.tip)}</div>` : ''}
-    ${opts.actions === false ? '' : `<div class="row" style="margin-top:12px"><button class="btn small" onclick="practiceSimilar('${q.ref.t}')">Practice a similar question</button></div>`}`;
+    ${q.trap || q.tip ? `<div class="aftersteps ${(q.explain || []).length >= 2 ? 'hid' : ''}">${q.trap ? `<div class="trap">${ic('alert', 'sm')} <b>Common trap:</b> ${qhtml(q.trap)}</div>` : ''}
+    ${q.tip ? `<div class="tip">${ic('bulb', 'sm')} <b>Tip:</b> ${qhtml(q.tip)}</div>` : ''}</div>` : ''}</div>
+    ${(() => { const sv = opts.noSave ? '' : saveBtn(q, opts.from); return opts.actions === false ? (sv ? `<div class="row" style="margin-top:12px">${sv}</div>` : '') : `<div class="row" style="margin-top:12px"><button class="btn small" onclick="practiceSimilar('${q.ref.t}')">Practice a similar question</button>${sv}</div>`; })()}`;
 }
 function reviewCard(q, label) {
   const st = q.resp == null || q.resp === '' ? ['s', 'Blank'] : q.correct ? ['y', ic('check', 'sm') + 'Correct'] : ['n', ic('x', 'sm') + 'Wrong'];
@@ -2056,19 +2120,22 @@ async function viewPractice(arg) {
       <select id="ftop" aria-label="Topic"><option value="">All topics</option>${topicsFor(f.domain).map((t) => `<option ${f.topic === t.topic ? 'selected' : ''}>${esc(t.topic)}</option>`).join('')}</select>
       <select id="flev" aria-label="Difficulty"><option value="">Any difficulty</option>${['E', 'M', 'H'].map((l) => `<option value="${l}" ${f.level === l ? 'selected' : ''}>${LEVEL_NAME[l]}</option>`).join('')}</select>
       <button class="btn ${f.weak ? 'primary' : ''}" id="fweak">${ic('target', 'sm')} Weak areas</button>
+      <button class="btn ${PR.set ? 'primary' : ''}" id="fset">${ic('layers', 'sm')} 10-question set</button>
       <span class="spacer"></span><span class="muted small" id="pscore"></span>
     </div>${f.tid ? '<p class="small muted" style="margin:8px 0 0">Showing questions like the one you picked. Change a filter to see others.</p>' : ''}${f.weak ? '<p class="small muted" style="margin:8px 0 0">Questions come from the topics where your accuracy is lowest so far.</p>' : ''}</div>
     <div class="card" id="pq"><div class="spinner"></div></div>
   </div>`;
-  const apply = () => { PR.f = { domain: $('#fdom').value, topic: $('#ftop').value, level: $('#flev').value }; nextPractice(); };
+  const apply = () => { PR.f = { domain: $('#fdom').value, topic: $('#ftop').value, level: $('#flev').value }; PR.set = null; $('#fset').classList.remove('primary'); nextPractice(); };
   $('#fdom').onchange = () => { $('#ftop').innerHTML = '<option value="">All topics</option>' + topicsFor($('#fdom').value).map((t) => `<option>${esc(t.topic)}</option>`).join(''); apply(); };
   $('#ftop').onchange = apply; $('#flev').onchange = apply;
-  $('#fweak').onclick = () => { PR.f = { weak: true }; viewPractice(); };
+  $('#fweak').onclick = () => { PR.f = { weak: true }; PR.set = null; viewPractice(); };
+  $('#fset').onclick = () => { PR.set = { n: 10, i: 0, right: 0, items: [], topic: PR.f.topic || '', domain: PR.f.domain || '' }; viewPractice(); };
   nextPractice();
 }
 async function nextPractice() {
   const box = $('#pq'); box.innerHTML = '<div class="spinner"></div>';
-  try { const r = await api('/api/practice/next', PR.f); PR.cur = r; PR.checked = null; PR.resp = null; drawPractice(); }
+  if (PR.set && PR.set.items.length >= PR.set.n) return setSummary();
+  try { const r = await api('/api/practice/next', PR.f); PR.cur = r; PR.checked = null; PR.resp = null; PR.hints = []; drawPractice(); }
   catch (e) { box.innerHTML = `<div class="empty">${esc(e.message)}</div>`; }
 }
 function drawPractice() {
@@ -2080,11 +2147,11 @@ function drawPractice() {
   else if (q.type === 'mc') ans = `<div class="choices">${q.choices.map((c, k) => `<div class="choice ${PR.resp === String(k) ? 'sel' : ''}"><button class="opt" onclick="PR.resp='${k}';drawPractice()"><span class="letter">${LET[k]}</span><span class="ctext">${qhtml(c)}</span></button></div>`).join('')}</div>`;
   else ans = `<div class="spr"><input id="pin" maxlength="6" autocomplete="off" value="${esc(PR.resp || '')}" aria-label="Your answer" oninput="pTyped(this)" onkeydown="if(event.key==='Enter')checkPractice()"><div class="preview" id="pprev"></div>
     <details class="sprdir"><summary>How to enter your answer</summary><ul>${SPR_RULES.map((r) => `<li>${esc(r)}</li>`).join('')}</ul></details></div>`;
-  box.innerHTML = `<div class="row" style="margin-bottom:10px">${levelChip(q.level, true)}<span class="chip">${esc(q.topic)}</span><span class="muted small">${esc(q.domainName)}</span>
+  box.innerHTML = `${setHead()}<div class="row" style="margin-bottom:10px">${levelChip(q.level, true)}<span class="chip">${esc(q.topic)}</span><span class="muted small">${esc(q.domainName)}</span>
       <span class="spacer"></span><button class="btn small ghost" onclick="showReference()">${ic('sheet', 'sm')} Reference</button><button class="btn small ghost" onclick="practiceCalc()">${ic('calc', 'sm')} Calculator</button></div>
     ${chk ? `<div class="verdict ${chk.correct ? 'y' : 'n'}">${chk.correct ? ic('check') + ' Correct.' + (PR.streak > 2 ? ' ' + PR.streak + ' in a row.' : '') : ic('x') + ' Not quite. The correct answer is ' + esc(chk.keyLabel) + '.'}</div>` : ''}
-    ${chk ? ans : `<div class="qtext"><div>${qhtml(q.stem)}</div>${q.fig ? `<div class="figwrap">${q.fig}</div>` : ''}${q.table ? tableHtml(q.table) : ''}${ans}</div>`}
-    <div class="row" style="margin-top:16px">${chk ? `<button class="btn primary" onclick="nextPractice()">Next question ${ic('arrow', 'sm')}</button>` : `<button class="btn primary" onclick="checkPractice()" ${PR.resp == null || PR.resp === '' ? 'disabled' : ''}>Check answer</button><button class="btn ghost" onclick="nextPractice()">Skip</button>`}</div>`;
+    ${chk ? ans : `<div class="qtext"><div>${qhtml(q.stem)}</div>${q.fig ? `<div class="figwrap">${q.fig}</div>` : ''}${q.table ? tableHtml(q.table) : ''}${hintBox()}${ans}</div>`}
+    <div class="row" style="margin-top:16px">${chk ? `<button class="btn primary" onclick="nextPractice()">${PR.set && PR.set.items.length >= PR.set.n ? 'See my set results' : 'Next question'} ${ic('arrow', 'sm')}</button>` : `<button class="btn primary" onclick="checkPractice()" ${PR.resp == null || PR.resp === '' ? 'disabled' : ''}>Check answer</button>${(PR.hints || []).length < 2 ? `<button class="btn" onclick="practiceHint()">${ic('bulb', 'sm')} ${(PR.hints || []).length ? 'Another hint' : 'Hint'}</button>` : ''}${PR.set ? '' : '<button class="btn ghost" onclick="nextPractice()">Skip</button>'}`}</div>`;
   mathIn(box);
   const inp = $('#pin'); if (inp) { inp.focus(); previewSpr(inp.value, 'pprev'); }
 }
@@ -2093,13 +2160,387 @@ async function checkPractice() {
   if (PR.resp == null || PR.resp === '') return;
   const r = await api('/api/practice/check', { token: PR.cur.token, answer: PR.resp });
   PR.checked = r; PR.done++; if (r.correct) { PR.right++; PR.streak++; } else PR.streak = 0;
+  if (PR.set) { PR.set.items.push({ ok: r.correct }); if (r.correct) PR.set.right++; PR.set.i++; }
+  if (r.mastery) { const t = (ME.topics || []).find((x) => x.topic === r.mastery.topic); if (t) t.lv = r.mastery.to; }
   drawPractice(); fxVerdict();
+  if (r.mastery && r.mastery.to > r.mastery.from) masteryToast(r.mastery);
   if (r.correct && PR.streak > 0 && PR.streak % 5 === 0) celebrate({ count: 70 });
 }
 function practiceCalc() {
   modal(`<div class="mh"><h2>Desmos calculator</h2>${closeBtn()}</div><div id="pdesmos" style="height:min(70vh,520px)"><div class="spinner"></div></div>`);
   loadDesmos().then(() => { const el = $('#pdesmos'); if (!el) return; el.innerHTML = ''; Desmos.GraphingCalculator(el, { keypad: true, invertedColors: theme() === 'dark', border: false }); })
     .catch(() => { const el = $('#pdesmos'); if (el) el.innerHTML = '<p class="note">The calculator could not load.</p>'; });
+}
+
+// ====================== update 12: percentile, mastery, steps, hints, sets, saved, flashcards, quick check, challenges ======================
+// College Board's user percentiles for the Math section (the share of test takers who scored at or below each score)
+const PERCENTILE = { 800: 99, 790: 99, 780: 98, 770: 97, 760: 96, 750: 95, 740: 95, 730: 94, 720: 93, 710: 92, 700: 91, 690: 90, 680: 88, 670: 87, 660: 85, 650: 84, 640: 82, 630: 81, 620: 79, 610: 77,
+  600: 75, 590: 73, 580: 71, 570: 69, 560: 66, 550: 64, 540: 61, 530: 59, 520: 56, 510: 53, 500: 50, 490: 48, 480: 45, 470: 42, 460: 40, 450: 37, 440: 34, 430: 31, 420: 28, 410: 24,
+  400: 21, 390: 18, 380: 15, 370: 12, 360: 10, 350: 8, 340: 6, 330: 5, 320: 4, 310: 3, 300: 2, 290: 2, 280: 2, 270: 1, 260: 1, 250: 1, 240: 1, 230: 1, 220: 1, 210: 1, 200: 1 };
+function percentileOf(score) { const s = Math.max(200, Math.min(800, Math.round((score || 0) / 10) * 10)); return PERCENTILE[s] || 1; }
+function pctLine(score, short) {
+  if (!score) return '';
+  const p = percentileOf(score);
+  if (score >= 800) return short ? 'Top 1% of test takers' : 'A perfect score puts you in the top 1% of SAT test takers';
+  return short ? `Higher than about ${p}% of test takers` : `As high as or higher than about ${p}% of SAT test takers`;
+}
+function pctBadge(score) { return score ? `<div class="pctl" title="From College Board's SAT percentiles for the Math section">${ic('chart', 'sm')}<span>${pctLine(score)}</span></div>` : ''; }
+
+// ---- topic mastery ----
+const MASTERY_NAMES = ['Not started', 'Started', 'Familiar', 'Proficient', 'Mastered'];
+function masteryPill(lv) { return `<span class="mpill l${lv}">${MASTERY_NAMES[lv]}</span>`; }
+function masteryBar(lv) { return `<span class="mbar l${lv}" aria-label="${MASTERY_NAMES[lv]}">${[1, 2, 3, 4].map((k) => `<i class="${k <= lv ? 'f' : ''}"></i>`).join('')}</span>`; }
+function masteryCard() {
+  const topics = ME.topics || []; const n = topics.length;
+  const mastered = topics.filter((t) => t.lv === 4).length, prof = topics.filter((t) => t.lv >= 3).length;
+  const byDom = {};
+  for (const t of topics) (byDom[t.domain] = byDom[t.domain] || { name: t.domainName, list: [] }).list.push(t);
+  return `<div class="card mastery" style="margin-bottom:14px"><div class="card-h"><h2>Topic mastery</h2><span class="muted small"><b>${mastered}</b> of ${n} mastered · ${prof} proficient or better</span></div>
+    <p class="muted small" style="margin:0 0 10px">Each topic levels up as you practice: Started, Familiar, Proficient, then Mastered when 9 of your last 10 answers are right. Tap a topic for a 10-question set.</p>
+    <div class="mgrid">${Object.entries(byDom).map(([d, g]) => `<div class="mdom"><div class="flabel">${esc(g.name)}</div>
+      ${g.list.map((t) => `<button class="mrow" onclick="startSet('${d}','${esc(t.topic)}')"><span class="grow"><span class="lbl">${esc(t.topic)}</span>${masteryBar(t.lv)}</span>${masteryPill(t.lv)}</button>`).join('')}</div>`).join('')}</div></div>`;
+}
+
+// ---- step-by-step solutions ----
+function stepsHtml(q) {
+  const steps = q.explain || [];
+  const reveal = steps.length >= 2;
+  return `<div class="explain ${reveal ? 'stepwise' : ''}"><b>Solution${reveal ? ', step by step' : ''}</b><ol>${steps.map((s, k) => `<li class="qtext ${reveal && k > 0 ? 'hid' : ''}" style="font-size:16px">${qhtml(s)}</li>`).join('')}</ol>
+    ${reveal ? `<div class="stepbar"><button class="btn small stepnext" onclick="nextStep(this)">Show step 2 of ${steps.length}</button><button class="btn small ghost" onclick="nextStep(this,true)">Show all steps</button></div>` : ''}</div>`;
+}
+function nextStep(b, all) {
+  const box = b.closest('.explain'); const hid = [...box.querySelectorAll('li.hid')];
+  (all ? hid : hid.slice(0, 1)).forEach((li) => { li.classList.remove('hid'); li.classList.add('stepin'); });
+  const left = box.querySelectorAll('li.hid').length, total = box.querySelectorAll('li').length;
+  const sol = box.parentElement; if (!left) { box.querySelector('.stepbar').remove(); sol.querySelectorAll('.aftersteps').forEach((x) => x.classList.remove('hid')); }
+  else box.querySelector('.stepbar .stepnext').textContent = `Show step ${total - left + 1} of ${total}`;
+}
+
+// ---- saved questions ----
+function qKey(q) {
+  if (q.ref && q.ref.t) return q.ref.t + ':' + q.ref.s;
+  try { const r = JSON.parse(atob(String(q.token).split('.')[0].replace(/-/g, '+').replace(/_/g, '/'))); return r.t + ':' + r.s; } catch (e) { return ''; }
+}
+const SAVE_CACHE = {};
+function saveBtn(q, from) {
+  if (!q.token || !ME) return '';
+  const k = qKey(q); SAVE_CACHE[k] = { token: q.token, resp: q.resp, from: from || '' };
+  const on = (ME.saved || []).includes(k);
+  return `<button class="btn small ${on ? 'saved' : ''}" data-savek="${esc(k)}" onclick="openSave('${esc(k)}')">${ic('bookmark', 'sm')} ${on ? 'Saved' : 'Save with a note'}</button>`;
+}
+function openSave(k) {
+  const c = SAVE_CACHE[k]; if (!c) return;
+  const on = (ME.saved || []).includes(k);
+  modal(`<div class="mh"><h2>${on ? 'Saved question' : 'Save this question'}</h2>${closeBtn()}</div>
+    <p class="muted small" style="margin-top:0">Add a note in your own words, like the trick that cracks it. Find it later under Saved questions.</p>
+    <textarea id="snote" maxlength="300" rows="4" style="width:100%" placeholder="Example: factor first, then the x terms cancel">${esc((SAVED_NOTES[k]) || '')}</textarea>
+    <div class="row" style="margin-top:12px"><button class="btn primary" id="sgo">${on ? 'Save note' : 'Save question'}</button>${on ? `<button class="btn ghost" id="sdel">Remove from saved</button>` : ''}</div>`);
+  $('#snote').focus();
+  $('#sgo').onclick = async () => {
+    const note = $('#snote').value.trim();
+    try { await api('/api/saved/add', { token: c.token, note, resp: c.resp == null ? null : c.resp, from: c.from }); } catch (e) { return toast(e.message); }
+    SAVED_NOTES[k] = note; if (!ME.saved.includes(k)) ME.saved.push(k); closeModal(); markSaved(k, true); toast('Saved. Find it under Saved questions.');
+  };
+  const del = $('#sdel'); if (del) del.onclick = async () => { await api('/api/saved/remove', { token: c.token }); ME.saved = ME.saved.filter((x) => x !== k); closeModal(); markSaved(k, false); toast('Removed from saved'); };
+}
+const SAVED_NOTES = {};
+function markSaved(k, on) { $$(`[data-savek="${k}"]`).forEach((b) => { b.classList.toggle('saved', on); b.innerHTML = `${ic('bookmark', 'sm')} ${on ? 'Saved' : 'Save with a note'}`; }); }
+async function viewSaved() {
+  $('#app').innerHTML = '<div class="wrap"><h1>Saved questions</h1><div class="spinner"></div></div>';
+  const { saved } = await api('/api/saved');
+  saved.forEach((q) => { SAVED_NOTES[qKey(q)] = q.note; });
+  $('#app').innerHTML = `<div class="wrap"><h1>Saved questions</h1><p class="sub">Questions you kept, with your own notes. Save any question from practice, reviews or your mistake notebook.</p>
+    ${saved.length ? saved.map((q, i) => `<div class="card savedq" id="sv${i}"><div class="row" style="margin-bottom:8px">${levelChip(q.level, false)}<span class="chip">${esc(q.topic)}</span><span class="muted small">${esc(q.domainName)}${q.from ? ' · from ' + esc(q.from) : ''} · ${fmtDate(q.at)}</span></div>
+      <div class="snote">${q.note ? `${ic('edit', 'sm')}<span>${esc(q.note)}</span>` : '<span class="muted">No note yet.</span>'}</div>
+      <details><summary class="small"><b>Show the question and solution</b></summary>${reviewBody(q, { actions: false, noSave: true })}</details>
+      <div class="row" style="margin-top:10px">${saveBtnFor(q)}<button class="btn small" onclick="practiceSimilar('${q.ref.t}')">Practice a similar question</button><button class="btn small ghost" onclick="unsave(${i},'${esc(q.token)}')">Remove</button></div></div>`).join('')
+      : `<div class="card empty">${ic('bookmark')}<p>Nothing saved yet. After you answer a practice question, tap <b>Save with a note</b> to keep it here.</p><button class="btn primary" onclick="go('practice')">Go to practice</button></div>`}</div>`;
+  mathIn($('#app'));
+}
+function saveBtnFor(q) { const k = qKey(q); SAVE_CACHE[k] = { token: q.token, resp: q.resp, from: q.from }; return `<button class="btn small" onclick="openSave('${esc(k)}')">${ic('edit', 'sm')} Edit note</button>`; }
+async function unsave(i, token) { await api('/api/saved/remove', { token }); const el = $('#sv' + i); if (el) el.remove(); refreshMe(); toast('Removed from saved'); }
+
+// ---- hints in practice ----
+async function practiceHint() {
+  const q = PR.cur && PR.cur.question; if (!q) return;
+  PR.hints = PR.hints || [];
+  if (PR.hints.length === 0) {
+    const n = (NOTES[q.domain] || {})[q.topic];
+    PR.hints.push(n && n.tips && n.tips.length ? n.tips[0] : 'Write down what the question asks for before you start.');
+  } else if (PR.hints.length === 1) {
+    try { const r = await api('/api/practice/hint', { token: PR.cur.token }); PR.hints.push(r.hint || 'Try working backward from the answer choices.'); } catch (e) { return toast(e.message); }
+  }
+  drawPractice();
+}
+function hintBox() {
+  if (!PR.hints || !PR.hints.length || PR.checked) return '';
+  return `<div class="hintbox">${PR.hints.map((h, k) => `<div class="hint">${ic('bulb', 'sm')}<span><b>Hint ${k + 1}${k === 1 ? ', the first step' : ''}:</b> ${qhtml(h)}</span></div>`).join('')}</div>`;
+}
+
+// ---- 10-question topic sets ----
+function startSet(d, t) { PR.f = d ? { domain: d, topic: t || '', level: '' } : PR.f; PR.set = { n: 10, i: 0, right: 0, items: [], topic: t || '', domain: d || '' }; go('practice'); }
+function setHead() {
+  const s = PR.set; if (!s) return '';
+  return `<div class="sethead"><b>${s.topic ? esc(s.topic) + ' set' : '10-question set'}</b><span class="muted small">Question ${Math.min(s.i + 1, s.n)} of ${s.n} · ${s.right} right</span>
+    <span class="setdots">${Array.from({ length: s.n }, (_, k) => `<i class="${k < s.items.length ? (s.items[k].ok ? 'y' : 'n') : k === s.i ? 'cur' : ''}"></i>`).join('')}</span>
+    <button class="btn small ghost" onclick="PR.set=null;drawPractice()">End set</button></div>`;
+}
+function setSummary() {
+  const s = PR.set; const t = s.topic ? (ME.topics || []).find((x) => x.topic === s.topic && (!s.domain || x.domain === s.domain)) : null;
+  const pct = Math.round((s.right / s.n) * 100);
+  $('#pq').innerHTML = `<div class="setdone"><div class="eyebrow">Set complete</div><h2>${s.right} of ${s.n} right${s.topic ? ' in ' + esc(s.topic) : ''}</h2>
+    <div class="setdots big">${s.items.map((x) => `<i class="${x.ok ? 'y' : 'n'}"></i>`).join('')}</div>
+    ${t ? `<p style="margin:10px 0 4px">Your level in this topic: ${masteryPill(t.lv)} ${masteryBar(t.lv)}</p>${t.lv < 4 ? `<p class="muted small" style="margin:0">${t.lv === 3 ? 'Get 9 of your next 10 right to reach Mastered.' : 'Keep going: each set moves the level.'}</p>` : '<p class="muted small" style="margin:0">Mastered. Nice work.</p>'}` : ''}
+    <p class="muted" style="margin-top:10px">${pct >= 90 ? 'Excellent set.' : pct >= 70 ? 'Solid. A couple more sets and this topic is yours.' : 'The mistakes are in your notebook, so you can retry them later.'}</p>
+    <div class="row" style="margin-top:14px"><button class="btn primary" onclick="startSet('${s.domain}','${esc(s.topic)}')">Another set</button><button class="btn" onclick="go('mistakes')">${ic('book', 'sm')} Mistake notebook</button><button class="btn ghost" onclick="PR.set=null;nextPractice()">Back to practice</button></div></div>`;
+  if (pct >= 70) celebrate({ count: pct >= 90 ? 90 : 50 });
+}
+async function refreshTopicsQuiet() { try { const m = await api('/api/me'); ME.topics = m.topics; } catch (e) {} }
+
+// ---- formula flashcards (Leitner boxes kept on this device) ----
+const FLASH = [
+  { id: 'slope', d: 'alg', f: 'Slope between two points', b: 'm = \\frac{y_2 - y_1}{x_2 - x_1}' },
+  { id: 'slopeint', d: 'alg', f: 'Slope-intercept form of a line', b: 'y = mx + b' },
+  { id: 'pointslope', d: 'alg', f: 'Point-slope form of a line', b: 'y - y_1 = m(x - x_1)' },
+  { id: 'perp', d: 'alg', f: 'Slopes of perpendicular lines', b: 'm_1 \\cdot m_2 = -1' },
+  { id: 'parallel', d: 'alg', f: 'Slopes of parallel lines', b: 'm_1 = m_2' },
+  { id: 'nosol', d: 'alg', f: 'When does a linear system have no solution?', b: '\\text{same slope, different } y\\text{-intercepts}' },
+  { id: 'inf', d: 'alg', f: 'When does a linear system have infinitely many solutions?', b: '\\text{both equations describe the same line}' },
+  { id: 'ineqflip', d: 'alg', f: 'Multiplying an inequality by a negative number', b: '\\text{flip the inequality sign}' },
+  { id: 'quad', d: 'adv', f: 'Quadratic formula', b: 'x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}' },
+  { id: 'disc', d: 'adv', f: 'Discriminant and number of real solutions', b: 'b^2 - 4ac > 0: 2,\\; = 0: 1,\\; < 0: 0' },
+  { id: 'vertex', d: 'adv', f: 'Vertex form of a parabola', b: 'y = a(x - h)^2 + k,\\; \\text{vertex } (h, k)' },
+  { id: 'axis', d: 'adv', f: 'x-coordinate of the vertex of \\(y = ax^2 + bx + c\\)', b: 'x = -\\frac{b}{2a}' },
+  { id: 'sumroots', d: 'adv', f: 'Sum and product of the roots of \\(ax^2 + bx + c = 0\\)', b: '\\text{sum} = -\\frac{b}{a},\\; \\text{product} = \\frac{c}{a}' },
+  { id: 'diffsq', d: 'adv', f: 'Difference of squares', b: 'a^2 - b^2 = (a - b)(a + b)' },
+  { id: 'sqsum', d: 'adv', f: 'Square of a sum', b: '(a + b)^2 = a^2 + 2ab + b^2' },
+  { id: 'expmul', d: 'adv', f: 'Exponent rules: multiplying and dividing', b: 'x^a x^b = x^{a+b},\\; \\frac{x^a}{x^b} = x^{a-b}' },
+  { id: 'exppow', d: 'adv', f: 'Power of a power, and a fractional exponent', b: '(x^a)^b = x^{ab},\\; x^{\\frac{m}{n}} = \\sqrt[n]{x^m}' },
+  { id: 'growth', d: 'adv', f: 'Exponential growth or decay', b: 'y = a(1 \\pm r)^t' },
+  { id: 'pctchange', d: 'psda', f: 'Percent change', b: '\\frac{\\text{new} - \\text{old}}{\\text{old}} \\times 100\\%' },
+  { id: 'mean', d: 'psda', f: 'Mean (average)', b: '\\text{mean} = \\frac{\\text{sum of values}}{\\text{number of values}}' },
+  { id: 'median', d: 'psda', f: 'Median of an even number of values', b: '\\text{average of the two middle values}' },
+  { id: 'prob', d: 'psda', f: 'Probability of an event', b: 'P = \\frac{\\text{favorable outcomes}}{\\text{total outcomes}}' },
+  { id: 'cond', d: 'psda', f: 'Probability from a two-way table, given a group', b: '\\frac{\\text{cell}}{\\text{row or column total of that group}}' },
+  { id: 'margin', d: 'psda', f: 'A larger random sample makes the margin of error...', b: '\\text{smaller}' },
+  { id: 'pyth', d: 'geo', f: 'Pythagorean theorem', b: 'a^2 + b^2 = c^2' },
+  { id: 'tri3060', d: 'geo', f: 'Sides of a 30-60-90 triangle', b: 'x,\\; x\\sqrt{3},\\; 2x' },
+  { id: 'tri45', d: 'geo', f: 'Sides of a 45-45-90 triangle', b: 'x,\\; x,\\; x\\sqrt{2}' },
+  { id: 'soh', d: 'geo', f: 'Sine, cosine and tangent', b: '\\sin = \\frac{\\text{opp}}{\\text{hyp}},\\; \\cos = \\frac{\\text{adj}}{\\text{hyp}},\\; \\tan = \\frac{\\text{opp}}{\\text{adj}}' },
+  { id: 'cofunc', d: 'geo', f: 'Complementary angles: sine and cosine', b: '\\sin x^\\circ = \\cos(90 - x)^\\circ' },
+  { id: 'circle', d: 'geo', f: 'Equation of a circle', b: '(x - h)^2 + (y - k)^2 = r^2' },
+  { id: 'arc', d: 'geo', f: 'Arc length for a central angle of \\(\\theta\\) degrees', b: '\\frac{\\theta}{360} \\cdot 2\\pi r' },
+  { id: 'rad', d: 'geo', f: 'Degrees to radians', b: '180^\\circ = \\pi \\text{ radians}' },
+  { id: 'trisum', d: 'geo', f: 'Angles of a triangle add up to', b: '180^\\circ' },
+  { id: 'cyl', d: 'geo', f: 'Volume of a cylinder', b: 'V = \\pi r^2 h' },
+  { id: 'sphere', d: 'geo', f: 'Volume of a sphere', b: 'V = \\frac{4}{3}\\pi r^3' },
+  { id: 'cone', d: 'geo', f: 'Volume of a cone', b: 'V = \\frac{1}{3}\\pi r^2 h' }
+];
+const BOX_DAYS = [0, 1, 3, 7, 14];
+function cardsKey() { return 'satm-cards-' + (ME && ME.username || 'me'); }
+function cardsState() { try { return JSON.parse(localStorage.getItem(cardsKey()) || '{}'); } catch (e) { return {}; } }
+function cardsSave(st) { try { localStorage.setItem(cardsKey(), JSON.stringify(st)); } catch (e) {} }
+function cardsDue(st, dom) { const now = Date.now(); return FLASH.filter((c) => (!dom || c.d === dom) && (!st[c.id] || st[c.id].due <= now)); }
+const FC = { queue: [], i: 0, flipped: false, dom: '', seen: 0 };
+function viewCards() {
+  const st = cardsState(); const learned = FLASH.filter((c) => st[c.id] && st[c.id].box >= 3).length;
+  FC.queue = cardsDue(st, FC.dom).sort(() => Math.random() - 0.5); FC.i = 0; FC.flipped = false; FC.seen = 0;
+  const doms = { '': 'All', alg: 'Algebra', adv: 'Advanced Math', psda: 'Data', geo: 'Geometry' };
+  $('#app').innerHTML = `<div class="wrap"><h1>Formula flashcards</h1><p class="sub">${FLASH.length} cards. Cards you know come back less often, cards you miss come back soon.</p>
+    <div class="row" style="margin-bottom:12px">${Object.entries(doms).map(([k, v]) => `<button class="btn small ${FC.dom === k ? 'primary' : ''}" onclick="FC.dom='${k}';viewCards()">${v}</button>`).join('')}
+      <span class="spacer"></span><span class="muted small">${learned} of ${FLASH.length} learned</span></div>
+    <div id="fcbox"></div></div>`;
+  drawCard();
+}
+function drawCard() {
+  const box = $('#fcbox'); if (!box) return;
+  const c = FC.queue[FC.i];
+  if (!c) {
+    const st = cardsState(); const next = FLASH.filter((x) => st[x.id]).map((x) => st[x.id].due).filter((t) => t > Date.now()).sort((a, b) => a - b)[0];
+    box.innerHTML = `<div class="card empty">${ic('check')}<h2 style="margin:6px 0">All caught up</h2><p class="muted">${FC.seen ? `You reviewed ${FC.seen} card${FC.seen > 1 ? 's' : ''}. ` : ''}${next ? 'The next cards come back ' + fmtWhen(next) + '.' : ''}</p>
+      <div class="row" style="justify-content:center"><button class="btn" onclick="cardsAll()">Review every card anyway</button><button class="btn ghost" onclick="go('notes')">Formulas and strategies</button></div></div>`;
+    return;
+  }
+  const left = FC.queue.length - FC.i;
+  box.innerHTML = `<div class="muted small" style="margin-bottom:8px">${left} card${left > 1 ? 's' : ''} to go</div>
+    <button class="fcard ${FC.flipped ? 'flip' : ''}" onclick="FC.flipped=!FC.flipped;drawCard()" aria-label="Flip the card">
+      <span class="face front"><span class="eyebrow">${{ alg: 'Algebra', adv: 'Advanced Math', psda: 'Data', geo: 'Geometry' }[c.d]}</span><span class="fq">${qhtml(c.f)}</span><span class="muted small">Tap to see the answer</span></span>
+      <span class="face back"><span class="eyebrow">Answer</span><span class="fa">${tex(c.b)}</span></span></button>
+    ${FC.flipped ? `<div class="row fcacts"><button class="btn big" onclick="rateCard(false)">${ic('x', 'sm')} Again</button><button class="btn primary big" onclick="rateCard(true)">${ic('check', 'sm')} Got it</button></div>`
+      : '<div class="row fcacts"><button class="btn primary big" onclick="FC.flipped=true;drawCard()">Show answer</button></div>'}`;
+  mathIn(box);
+}
+function rateCard(ok) {
+  const c = FC.queue[FC.i]; const st = cardsState(); const cur = st[c.id] || { box: 0 };
+  const box = ok ? Math.min(4, cur.box + 1) : 0;
+  st[c.id] = { box, due: Date.now() + BOX_DAYS[box] * 864e5 - (ok ? 3600e3 : 0) }; cardsSave(st);
+  if (!ok) FC.queue.push(c); // missed cards come back before the end of this round
+  FC.i++; FC.flipped = false; FC.seen++; drawCard();
+}
+function cardsAll() { FC.queue = FLASH.filter((c) => !FC.dom || c.d === FC.dom).sort(() => Math.random() - 0.5); FC.i = 0; FC.flipped = false; drawCard(); }
+function cardsDueCount() { return cardsDue(cardsState()).length; }
+
+// ---- a timed set of questions: shared by the quick check and challenges ----
+const TS = { qs: [], ans: [], i: 0, start: 0, seconds: 0, timer: null, title: '', onSubmit: null, countUp: false, busy: false };
+function tsRun(cfg) {
+  Object.assign(TS, { qs: cfg.questions, ans: cfg.answers || cfg.questions.map(() => null), i: 0, start: cfg.start || Date.now(), seconds: cfg.seconds, title: cfg.title, onSubmit: cfg.onSubmit, countUp: !!cfg.countUp, busy: false, key: cfg.key });
+  try { const saved = JSON.parse(localStorage.getItem(TS.key) || 'null'); if (saved && saved.length === TS.qs.length) TS.ans = saved; } catch (e) {}
+  clearInterval(TS.timer); TS.timer = setInterval(tsTick, 1000);
+  tsDraw();
+}
+function tsLeft() { return Math.max(0, TS.seconds - Math.floor((Date.now() - TS.start) / 1000)); }
+function tsClock() { const s = TS.countUp ? Math.min(TS.seconds, Math.floor((Date.now() - TS.start) / 1000)) : tsLeft(); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
+function tsTick() {
+  const el = $('#tsclock'); if (!el) { clearInterval(TS.timer); return; }
+  el.textContent = tsClock(); if (!TS.countUp && tsLeft() <= 60) el.classList.add('low');
+  if (tsLeft() <= 0) { clearInterval(TS.timer); tsSubmit(true); }
+}
+function tsDraw() {
+  const q = TS.qs[TS.i]; const a = TS.ans[TS.i];
+  const answered = TS.ans.filter((x) => x != null && x !== '').length;
+  let body;
+  if (q.type === 'mc') body = `<div class="choices">${q.choices.map((c, k) => `<div class="choice ${a === String(k) ? 'sel' : ''}"><button class="opt" onclick="tsPick('${k}')"><span class="letter">${LET[k]}</span><span class="ctext">${qhtml(c)}</span></button></div>`).join('')}</div>`;
+  else body = `<div class="spr"><input id="tsin" maxlength="6" autocomplete="off" value="${esc(a || '')}" aria-label="Your answer" oninput="tsTyped(this)"><div class="preview" id="tsprev"></div>
+    <details class="sprdir"><summary>How to enter your answer</summary><ul>${SPR_RULES.map((r) => `<li>${esc(r)}</li>`).join('')}</ul></details></div>`;
+  $('#app').innerHTML = `<div class="wrap tsrun"><div class="row" style="justify-content:space-between;align-items:center;margin-bottom:10px"><div><div class="eyebrow">${esc(TS.title)}</div><h2 style="margin:2px 0">Question ${TS.i + 1} of ${TS.qs.length}</h2></div>
+      <div class="tsclock"><span class="muted small">${TS.countUp ? 'Time' : 'Time left'}</span><b id="tsclock">${tsClock()}</b></div></div>
+    <div class="ddots tsdots">${TS.qs.map((x, k) => `<button class="dd ${TS.ans[k] != null && TS.ans[k] !== '' ? 'a' : ''} ${k === TS.i ? 'cur' : ''}" onclick="TS.i=${k};tsDraw()" aria-label="Question ${k + 1}">${k + 1}</button>`).join('')}</div>
+    <div class="card"><div class="row" style="margin-bottom:10px">${levelChip(q.level, false)}<span class="chip">${esc(q.topic)}</span><span class="spacer"></span>
+      <button class="btn small ghost" onclick="showReference()">${ic('sheet', 'sm')} Reference</button><button class="btn small ghost" onclick="practiceCalc()">${ic('calc', 'sm')} Calculator</button></div>
+      <div class="qtext"><div>${qhtml(q.stem)}</div>${q.fig ? `<div class="figwrap">${q.fig}</div>` : ''}${q.table ? tableHtml(q.table) : ''}${body}</div>
+      <div class="row" style="margin-top:16px"><button class="btn" onclick="TS.i=Math.max(0,TS.i-1);tsDraw()" ${TS.i ? '' : 'disabled'}>Back</button>
+        ${TS.i < TS.qs.length - 1 ? `<button class="btn primary" onclick="TS.i++;tsDraw()">Next ${ic('arrow', 'sm')}</button>` : ''}
+        <span class="spacer"></span><span class="muted small">${answered} of ${TS.qs.length} answered</span>
+        <button class="btn ${TS.i === TS.qs.length - 1 ? 'primary' : ''}" onclick="tsSubmit()">Submit</button></div></div></div>`;
+  mathIn($('#app'));
+  const inp = $('#tsin'); if (inp) previewSpr(inp.value, 'tsprev');
+}
+function tsSave() { try { localStorage.setItem(TS.key, JSON.stringify(TS.ans)); } catch (e) {} }
+function tsPick(k) { TS.ans[TS.i] = k; tsSave(); setTimeout(() => { if (TS.i < TS.qs.length - 1) TS.i++; tsDraw(); }, 160); tsDraw(); }
+function tsTyped(inp) { const v = cleanTyped(inp.value); if (v !== inp.value) inp.value = v; TS.ans[TS.i] = v; tsSave(); previewSpr(v, 'tsprev'); }
+async function tsSubmit(auto) {
+  if (TS.busy) return;
+  const blank = TS.ans.filter((x) => x == null || x === '').length;
+  if (!auto && blank && !confirm(`${blank} question${blank > 1 ? 's are' : ' is'} still blank. Submit anyway?`)) return;
+  TS.busy = true; clearInterval(TS.timer);
+  $('#app').innerHTML = '<div class="wrap"><div class="spinner"></div></div>';
+  try { await TS.onSubmit(TS.ans.slice()); try { localStorage.removeItem(TS.key); } catch (e) {} }
+  catch (e) { TS.busy = false; toast(e.message); tsDraw(); TS.timer = setInterval(tsTick, 1000); }
+}
+function reviewList(items) { return items.map((q, i) => reviewCard(q, 'Q' + (i + 1))).join(''); }
+
+// ---- quick check ----
+async function viewQuick(arg) {
+  if (!ME) await refreshMe();
+  const d = ME.diag;
+  if (arg !== 'go') {
+    $('#app').innerHTML = `<div class="wrap"><div class="card quickintro"><div class="eyebrow">Quick check</div><h1 style="margin:4px 0 6px">Find your starting score in 20 minutes</h1>
+      <p class="sub" style="margin:0 0 14px">16 questions, 4 from each content area, from Easy to Hard. You get a score range and the topics to start with. It does not count as a mock.</p>
+      ${d ? `<div class="note" style="margin-bottom:14px">${ic('info', 'sm')}<span>Your last quick check on ${fmtDate(d.at)}: <b>${d.low} to ${d.high}</b>. A full mock gives a sharper score.</span></div>` : ''}
+      <div class="row"><button class="btn primary big" onclick="go('quick','go')">${ic('play', 'sm')} ${d ? 'Take it again' : 'Start the quick check'}</button><button class="btn ghost" onclick="startMock()">Take a full mock instead</button></div></div></div>`;
+    return;
+  }
+  $('#app').innerHTML = '<div class="wrap"><div class="spinner"></div></div>';
+  let r; try { r = await api('/api/diag/start', {}); } catch (e) { toast(e.message); return go('home'); }
+  const start = Date.now() - Math.max(0, r.now - r.start);
+  tsRun({ questions: r.questions, seconds: r.seconds, start, title: 'Quick check', key: 'satm-qc-' + r.start, onSubmit: async (answers) => {
+    const res = await api('/api/diag/submit', { answers }); await refreshMe(); quickResult(res);
+  } });
+}
+function quickResult(r) {
+  const doms = Object.values(r.byDomain || {});
+  const weakest = (ME.topics || []).filter((t) => t.n).map((t) => ({ ...t, p: t.c / t.n })).sort((a, b) => a.p - b.p)[0];
+  $('#app').innerHTML = `<div class="wrap"><h1>Your quick check</h1>
+    <div class="grid g2" style="margin:14px 0">
+      <div class="card scorebox"><div class="muted" style="font-weight:700">Starting score estimate</div><div class="ringwrap">${scoreRing(r.score)}<div class="big">${r.score}</div></div>
+        <div class="of">likely between ${r.low} and ${r.high}</div>${pctBadge(r.score)}<div class="small muted" style="margin-top:6px">${r.right} of ${r.n} right</div></div>
+      <div class="card"><h3>By content area</h3>${doms.map((d) => `<div class="domrow"><div><div class="lbl">${esc(d.name)}</div><div class="bar"><i style="width:${Math.round((d.c / d.n) * 100)}%"></i></div></div><div class="small muted" style="text-align:right">${d.c} / ${d.n}</div></div>`).join('')}
+        <p class="small muted" style="margin:10px 0 0">16 questions give a rough range. A full mock of 44 questions gives a sharper score.</p></div>
+    </div>
+    <div class="row" style="margin-bottom:14px"><button class="btn primary" onclick="startMock()">${ic('play', 'sm')} Take a full mock</button>${weakest ? `<button class="btn" onclick="startSet('${weakest.domain}','${esc(weakest.topic)}')">10 questions on ${esc(weakest.topic)}</button>` : ''}<button class="btn ghost" onclick="go('home')">Home</button></div>
+    <div class="card"><h3>Review your answers</h3>${reviewList(r.review)}</div></div>`;
+  mathIn($('#app')); celebrate({ count: 40 });
+}
+
+// ---- challenge a friend ----
+function chLink(code) { return location.origin + '/#ch/' + code; }
+function fmtMs(ms) { const s = Math.round(ms / 1000); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
+function chBoardHtml(c) {
+  if (!c.board.length) return '<p class="muted">Nobody has played yet. Send the link to a friend.</p>';
+  return `<table class="chboard"><thead><tr><th></th><th>Name</th><th>Right</th><th>Time</th></tr></thead><tbody>${c.board.map((r) => `<tr class="${r.me ? 'me' : ''}"><td>${r.rank === 1 ? ic('trophy', 'sm') : r.rank}</td><td>${esc(r.name)}${r.me ? ' <span class="tag blue">You</span>' : ''}</td><td><b>${r.right}</b> / ${c.n}</td><td>${fmtMs(r.ms)}</td></tr>`).join('')}</tbody></table>`;
+}
+function chShare(code, byName, right, n) {
+  const link = chLink(code);
+  const text = right != null ? `I got ${right} of ${n} on this SAT Math challenge. Can you beat me?` : `I challenge you to 10 SAT Math questions. Can you beat me?`;
+  if (navigator.share) return navigator.share({ title: 'SAT math mock challenge', text, url: link }).catch(() => {});
+  modal(`<div class="mh"><h2>Send your challenge</h2>${closeBtn()}</div><p class="muted small" style="margin-top:0">Anyone with this link can play after they sign in.</p>
+    <div class="row"><input id="chlink" value="${esc(link)}" readonly style="flex:1"><button class="btn" onclick="copyLink()">Copy</button></div>
+    <a class="btn block" style="margin-top:10px" href="https://t.me/share/url?url=${encodeURIComponent(link)}&text=${encodeURIComponent(text)}" target="_blank" rel="noopener">${ic('send')}<span class="grow">Send on Telegram</span></a>`);
+}
+function copyLink() { const i = $('#chlink'); i.select(); try { navigator.clipboard.writeText(i.value); } catch (e) { document.execCommand('copy'); } toast('Link copied'); }
+async function viewChallenge(code) {
+  if (code) return viewOneChallenge(code);
+  $('#app').innerHTML = '<div class="wrap"><h1>Challenge a friend</h1><div class="spinner"></div></div>';
+  if (!ME) await refreshMe();
+  let list = []; try { list = (await api('/api/challenges')).challenges; } catch (e) {}
+  const topicOpts = (ME.topics || []).map((t) => `<option value="${t.domain}|${esc(t.topic)}">${esc(t.topic)}</option>`).join('');
+  $('#app').innerHTML = `<div class="wrap"><h1>Challenge a friend</h1><p class="sub">Send 10 questions. Everyone gets the same ones, and the most right answers wins. A tie goes to the faster time.</p>
+    <div class="card" style="margin-bottom:14px"><h3>New challenge</h3><div class="row"><select id="chtopic" aria-label="Topic"><option value="">Mixed topics, Easy to Hard</option>${topicOpts}</select>
+      <button class="btn primary" id="chnew">${ic('trophy', 'sm')} Create and send</button></div></div>
+    <div class="card"><h3>Your challenges</h3>${list.length ? list.map((c) => `<div class="chrow"><div class="grow"><b>${c.mineIsCreator ? 'Your challenge' : esc(c.byName) + '\'s challenge'}</b>${c.topic ? ' · ' + esc(c.topic) : ''}<div class="muted small">${c.players} player${c.players === 1 ? '' : 's'}${c.mine ? ` · you: ${c.mine.right} of ${c.n}, place ${c.mine.rank}` : ' · not played yet'}</div></div>
+      <button class="btn small" onclick="go('ch','${c.code}')">${c.played ? 'Results' : 'Play'}</button></div>`).join('') : '<p class="muted">No challenges yet.</p>'}</div></div>`;
+  $('#chnew').onclick = async () => {
+    const v = $('#chtopic').value; const [domain, topic] = v ? v.split('|') : [null, null];
+    let c; try { c = await api('/api/challenge/create', { domain, topic }); } catch (e) { return toast(e.message); }
+    go('ch', c.code);
+  };
+}
+async function viewOneChallenge(code) {
+  $('#app').innerHTML = '<div class="wrap"><div class="spinner"></div></div>';
+  let c; try { c = await api('/api/challenge?code=' + encodeURIComponent(code)); } catch (e) { $('#app').innerHTML = `<div class="wrap"><div class="card empty">${esc(e.message)}<div style="margin-top:12px"><button class="btn" onclick="go('ch')">Make your own challenge</button></div></div></div>`; return; }
+  if (c.played) return chResults(c);
+  $('#app').innerHTML = `<div class="wrap"><div class="card chintro"><div class="eyebrow">Challenge</div>
+    <h1 style="margin:4px 0 6px">${c.mineIsCreator ? 'Your challenge is ready' : esc(c.byName) + ' challenges you'}</h1>
+    <p class="sub" style="margin:0 0 12px">${c.n} SAT Math questions${c.topic ? ' on ' + esc(c.topic) : ', Easy to Hard'}. You have up to ${Math.round(c.seconds / 60)} minutes. Most right answers wins, and a tie goes to the faster time. You get one try.</p>
+    ${c.mineIsCreator ? `<div class="row" style="margin-bottom:12px"><button class="btn" onclick="chShare('${c.code}')">${ic('share', 'sm')} Send to a friend</button><span class="muted small">Code ${c.code}</span></div>` : ''}
+    <div class="row"><button class="btn primary big" onclick="chPlay('${c.code}')">${ic('play', 'sm')} Start now</button></div>
+    ${c.board.length ? `<h3 style="margin-top:18px">Scores so far</h3>${chBoardHtml(c)}` : ''}</div></div>`;
+}
+async function chPlay(code) {
+  $('#app').innerHTML = '<div class="wrap"><div class="spinner"></div></div>';
+  let r; try { r = await api('/api/challenge/start', { code }); } catch (e) { toast(e.message); return go('ch'); }
+  if (r.played) return chResults(r);
+  tsRun({ questions: r.questions, seconds: r.seconds, start: r.started, countUp: true, title: (r.mineIsCreator ? 'Your challenge' : r.byName + '\'s challenge'), key: 'satm-ch-' + code, onSubmit: async (answers) => {
+    const res = await api('/api/challenge/submit', { code, answers }); chResults(res);
+  } });
+}
+function chResults(c) {
+  const m = c.mine;
+  $('#app').innerHTML = `<div class="wrap"><div class="card chres"><div class="eyebrow">${c.mineIsCreator ? 'Your challenge' : esc(c.byName) + '\'s challenge'}${c.topic ? ' · ' + esc(c.topic) : ''}</div>
+    <h1 style="margin:4px 0">${m ? (m.rank === 1 ? 'You are in first place' : 'You are in place ' + m.rank + ' of ' + c.players) : 'Results'}</h1>
+    ${m ? `<p class="sub" style="margin:0 0 12px">${m.right} of ${c.n} right in ${fmtMs(m.ms)}.</p>` : ''}
+    <div class="row" style="margin-bottom:14px"><button class="btn primary" onclick="chShare('${c.code}',null,${m ? m.right : 'null'},${c.n})">${ic('share', 'sm')} ${c.mineIsCreator ? 'Send to friends' : 'Challenge more friends'}</button><button class="btn" onclick="go('ch')">Make a new challenge</button></div>
+    ${chBoardHtml(c)}</div>
+    ${c.review ? `<div class="card" style="margin-top:14px"><h3>Review your answers</h3>${reviewList(c.review)}</div>` : ''}</div>`;
+  mathIn($('#app'));
+  if (m && m.rank === 1 && c.review) celebrate({ count: 80 });
+}
+async function challengeBanner() {
+  const m = location.hash.match(/^#ch\/([A-Za-z0-9]{6})/); if (!m) return;
+  try {
+    const r = await fetch('/api/challenge/peek?code=' + m[1]).then((x) => (x.ok ? x.json() : null)); if (!r) return;
+    const box = $('#signbox'); if (!box || $('#chbanner')) return;
+    const b = document.createElement('div'); b.id = 'chbanner'; b.className = 'chbanner';
+    b.innerHTML = `${ic('trophy')}<span><b>${esc(r.byName)} challenged you</b> to ${r.n} SAT Math questions${r.topic ? ' on ' + esc(r.topic) : ''}. Create a free account or sign in to play.</span>`;
+    box.prepend(b); authTab('up');
+  } catch (e) {}
+}
+function masteryToast(m) {
+  const old = $('.mtoast'); if (old) old.remove();
+  const t = document.createElement('div'); t.className = 'mtoast';
+  t.innerHTML = `${masteryBar(m.to)}<span>${esc(m.topic)}: now <b>${esc(m.name)}</b></span>`;
+  document.body.appendChild(t); setTimeout(() => t.remove(), 3600);
+  if (m.to === 4) celebrate({ count: 90 });
 }
 
 // ====================== mistake notebook ======================
@@ -2190,18 +2631,23 @@ async function viewProgress() {
       <button class="btn block" onclick="go('mistakes')">${ic('book')}<span class="grow">Mistake notebook</span><span class="chip">${ME.mistakes}</span></button>
       <button class="btn block" onclick="go('practice')">${ic('target')}<span class="grow">Practice by topic and level</span>${ic('arrow', 'sm')}</button>
       <button class="btn block" onclick="go('notes')">${ic('notes')}<span class="grow">Formulas and strategies</span>${ic('arrow', 'sm')}</button>
+      <button class="btn block" onclick="go('cards')">${ic('layers')}<span class="grow">Formula flashcards</span>${cardsDueCount() ? `<span class="chip">${cardsDueCount()} due</span>` : ic('arrow', 'sm')}</button>
+      <button class="btn block" onclick="go('saved')">${ic('bookmark')}<span class="grow">Saved questions</span><span class="chip">${(ME.saved || []).length}</span></button>
+      <button class="btn block" onclick="go('quick')">${ic('clock')}<span class="grow">20-minute quick check</span>${ME.diag ? `<span class="chip">${ME.diag.low} to ${ME.diag.high}</span>` : ic('arrow', 'sm')}</button>
+      <button class="btn block" onclick="go('ch')">${ic('trophy')}<span class="grow">Challenge a friend</span>${ic('arrow', 'sm')}</button>
     </div>
     <div class="note" style="margin-top:12px">${ic('info', 'sm')}<span>Each question is labeled <b>Easy</b>, <b>Medium</b> or <b>Hard</b>, the same three levels the SAT uses.</span></div></div>`;
   const tgCard = ME.telegram && ME.telegram.bot && !ME.telegram.linked ? `<div class="card tgcard">${ic('send')}<div class="grow"><b>Get a question and your countdown on Telegram</b><div class="muted small">Each evening, from @${esc(ME.telegram.bot)}.</div></div><button class="btn small primary" onclick="connectTelegram()">Connect</button></div>` : '';
   $('#app').innerHTML = `<div class="wrap">
     <h1>Your progress</h1><p class="sub">${history.length ? `${history.length} mock${history.length > 1 ? 's' : ''} so far.` : 'Take a mock to start your score history.'}</p>
     <div class="grid g4" style="margin-bottom:14px">
-      <div class="card stat"><div class="k">Best score</div><div class="v">${best || '—'}</div><div class="d">${g ? (best >= g.target ? 'Target reached' : best ? (g.target - best) + ' to your target of ' + g.target : 'Target ' + g.target) : 'out of 800'}</div></div>
+      <div class="card stat"><div class="k">Best score</div><div class="v">${best || '—'}</div>${best ? `<div class="pctsm">${pctLine(best, true)}</div>` : ''}<div class="d">${g ? (best >= g.target ? 'Target reached' : best ? (g.target - best) + ' to your target of ' + g.target : 'Target ' + g.target) : 'out of 800'}</div></div>
       <div class="card stat"><div class="k">Mocks taken</div><div class="v">${ME.mocks}</div><div class="d">${last ? 'Last on ' + fmtDate(last.at) : 'No mock yet'}</div></div>
       <div class="card stat"><div class="k">Practice questions</div><div class="v">${ME.practiced}</div><div class="d">Daily 5 and practice</div></div>
       <div class="card stat"><div class="k">Study streak</div><div class="v">${st.current}</div><div class="d">${st.current === 1 ? 'day' : 'days'} in a row · ${st.week} of the last 7</div></div>
     </div>
     ${treeCard()}
+    ${masteryCard()}
     <div id="plancard" style="margin-bottom:14px"></div>
     ${h.length ? `<div class="card chart" style="margin-bottom:14px"><h3>Mock scores</h3>${scoreChart(h)}</div>` : ''}
     <div class="grid g2" style="margin-bottom:14px">${focus}${tools}</div>
@@ -2514,7 +2960,7 @@ async function boot() {
   // otherwise open the page they were on last time
   let [v, arg] = location.hash.slice(1).split('/');
   if (!v) [v, arg] = (localStorage.getItem('satm-view') || 'home').split('/');
-  go(['home', 'practice', 'mistakes', 'notes', 'progress', 'result', 'pro', 'santa'].includes(v) && (v !== 'result' || arg) ? v : 'home', arg);
+  go(['home', 'practice', 'mistakes', 'notes', 'progress', 'result', 'pro', 'santa', 'saved', 'cards', 'quick', 'ch'].includes(v) && (v !== 'result' || arg) ? v : 'home', arg);
 }
 window.addEventListener('beforeunload', () => { if (EXAM && !EXAM.submitting && $('#tm')) { clockStop(); persist(); syncExam(true); } });
 document.addEventListener('DOMContentLoaded', boot);

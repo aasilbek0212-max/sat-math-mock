@@ -113,6 +113,18 @@ function cleanGoal(g) {
 function addStat(u, q, ok) {
   const k = q.domain + '|' + q.topic; const s = u.stats[k] || (u.stats[k] = { n: 0, c: 0 });
   s.n++; if (ok) s.c++;
+  s.r = ((s.r || '') + (ok ? '1' : '0')).slice(-10); // the last 10 answers, for mastery levels
+}
+// topic mastery: 0 not started, 1 started, 2 familiar, 3 proficient, 4 mastered (recent answers count most)
+const MASTERY = ['Not started', 'Started', 'Familiar', 'Proficient', 'Mastered'];
+function masteryOf(s) {
+  if (!s || !s.n) return 0;
+  const r = s.r || '';
+  const acc = r.length >= 5 ? r.split('').filter((x) => x === '1').length / r.length : s.c / s.n;
+  if (s.n >= 10 && r.length >= 10 && acc >= 0.9) return 4;
+  if (s.n >= 6 && acc >= 0.7) return 3;
+  if (s.n >= 3 && acc >= 0.5) return 2;
+  return 1;
 }
 function addMistake(u, q, resp, from) {
   u.mistakes = u.mistakes.filter((m) => !(m.ref.t === q.ref.t && m.ref.s === q.ref.s));
@@ -206,7 +218,7 @@ function reviewQ(q, resp) {
     domain: q.domain, domainName: bank.DOMAINS[q.domain], topic: q.topic, skill: q.skill,
     level: q.level, levelName: bank.LEVELS[q.level], band: bank.BANDS[q.level],
     key: q.type === 'mc' ? q.key : null, keyLabel: bank.keyLabel(q), resp: resp == null ? null : resp, correct: ok,
-    explain: q.explain, trap: q.trap, tip: q.tip, ref: q.ref
+    explain: q.explain, trap: q.trap, tip: q.tip, ref: q.ref, token: signTok(q.ref)
   };
 }
 const publicQ = (q) => Object.assign(bank.publicQ(q), { ref: undefined });
@@ -455,8 +467,28 @@ function pickPracticeTemplate(u, f) {
 
 function weakTopics(u) {
   const out = [];
-  for (const [d, topics] of Object.entries(bank.TOPICS)) for (const t of topics) { const s = u.stats[d + '|' + t] || { n: 0, c: 0 }; out.push({ domain: d, domainName: bank.DOMAINS[d], topic: t, n: s.n, c: s.c }); }
+  for (const [d, topics] of Object.entries(bank.TOPICS)) for (const t of topics) { const s = u.stats[d + '|' + t] || { n: 0, c: 0 }; out.push({ domain: d, domainName: bank.DOMAINS[d], topic: t, n: s.n, c: s.c, lv: masteryOf(s) }); }
   return out;
+}
+
+// ---------- saved questions, quick check, challenges ----------
+const MAX_SAVED = 200;
+const DIAG_LEVELS = ['E', 'M', 'M', 'H'], DIAG_SECONDS = 20 * 60;
+function diagView(run) {
+  return { start: run.start, seconds: DIAG_SECONDS, now: Date.now(), questions: run.refs.map((r) => { const q = bank.fromRef(r); return Object.assign(publicQ(q), { topic: q.topic, level: q.level, levelName: bank.LEVELS[q.level], domainName: bank.DOMAINS[q.domain] }); }) };
+}
+const CH_LEVELS = ['E', 'E', 'E', 'M', 'M', 'M', 'M', 'H', 'H', 'H'], CH_SECONDS = 25 * 60, CH_TTL = 30 * 86400;
+const CH_ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const chKey = (c) => 'ch:' + c;
+const chCode = () => Array.from(crypto.randomBytes(6), (b) => CH_ABC[b % CH_ABC.length]).join('');
+const cleanCode = (c) => String(c || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
+function chBoard(ch) { return ch.res.slice().sort((a, b) => b.right - a.right || a.ms - b.ms); }
+function chView(ch, u) {
+  const board = chBoard(ch);
+  const mine = u ? ch.res.find((r) => r.uid === u.uid) : null;
+  return { code: ch.code, byName: ch.byName, mineIsCreator: !!(u && ch.by === u.uid), topic: ch.topic ? ch.topic.topic : null, n: ch.refs.length, seconds: CH_SECONDS,
+    created: ch.created, ends: ch.created + CH_TTL * 1000, played: !!mine, mine: mine ? { right: mine.right, ms: mine.ms, rank: board.indexOf(mine) + 1 } : null,
+    board: board.slice(0, 30).map((r, i) => ({ rank: i + 1, name: r.name, right: r.right, ms: r.ms, me: !!(u && r.uid === u.uid) })), players: board.length };
 }
 
 // ---------- owner's stats ----------
@@ -605,6 +637,11 @@ async function handle(req, res) {
     }
     return send(res, 200, await adminPro(body));
   }
+  if (req.method === 'GET' && p === '/api/challenge/peek') {
+    const ch = await store.get(chKey(cleanCode(url.searchParams.get('code'))));
+    if (!ch) return fail(res, 404, 'That challenge has ended or the code is wrong.');
+    return send(res, 200, { code: ch.code, byName: ch.byName, n: ch.refs.length, topic: ch.topic ? ch.topic.topic : null, players: ch.res.length });
+  }
   if (p === '/api/config') return send(res, 200, { appName: 'SAT math mock', desmosKey: DESMOS_KEY, moduleSeconds: MODULE_SECONDS });
 
   if (req.method === 'POST' && (p === '/api/auth/signup' || p === '/api/auth/login')) {
@@ -653,7 +690,8 @@ async function handle(req, res) {
       first: u.history.length ? u.history[u.history.length - 1].score : null, recent: u.history.slice(0, 5).map((h) => ({ score: h.score, at: h.at })), tree: u.history.slice(0, 20).map((h) => ({ score: h.score, at: h.at })),
       goal: u.goal || null, act: (u.act || []).slice(-120), joined: u.created, daily: dailyStreak(u), santa: santaInfo(u), streak: studyStreak(u), pro: proView(u), lbHide: !!u.lbHide,
       telegram: { bot: BOT && BOT.username ? BOT.username : null, linked: !!(u.tg && u.tg.chat), on: !!(u.tg && u.tg.on) },
-      practiced: u.practiced || 0, mistakes: u.mistakes.length, topics: weakTopics(u), domains: bank.DOMAINS, levels: bank.LEVELS, bands: bank.BANDS });
+      practiced: u.practiced || 0, mistakes: u.mistakes.length, topics: weakTopics(u), mastery: MASTERY,
+      saved: (u.saved || []).map((x) => x.ref.t + ':' + x.ref.s), diag: u.diag || null, domains: bank.DOMAINS, levels: bank.LEVELS, bands: bank.BANDS });
   }
   if (req.method === 'GET' && p === '/api/plan') {
     if (!hasPro(u)) return send(res, 200, { locked: true, weeks: u.goal ? Math.max(1, Math.ceil((Date.parse(u.goal.examDate) - Date.now()) / WEEK)) : null });
@@ -816,7 +854,10 @@ async function handle(req, res) {
     const q = bank.fromRef(ref);
     const resp = body.answer == null ? null : String(body.answer).slice(0, 12);
     const rv = reviewQ(q, resp);
+    const mk = q.domain + '|' + q.topic, lvBefore = masteryOf(u.stats[mk]);
     if (!body.retry) { addStat(u, q, rv.correct); u.practiced = (u.practiced || 0) + 1; }
+    const lvAfter = masteryOf(u.stats[mk]);
+    if (lvAfter !== lvBefore) rv.mastery = { topic: q.topic, from: lvBefore, to: lvAfter, name: MASTERY[lvAfter] };
     addActivity(u);
     if (!rv.correct && !body.retry) addMistake(u, q, resp, 'practice');
     if (rv.correct && body.mistakeId) u.mistakes = u.mistakes.filter((x) => x.id !== body.mistakeId);
@@ -892,6 +933,141 @@ async function handle(req, res) {
     const body = await readBody(req);
     u.mistakes = u.mistakes.filter((x) => x.id !== body.id); await saveUser(u);
     return send(res, 200, { ok: true });
+  }
+
+  // ---- hints in practice: the first step of the worked solution ----
+  if (req.method === 'POST' && p === '/api/practice/hint') {
+    const body = await readBody(req);
+    const ref = readTok(body.token); if (!ref || !bank.BY_ID[ref.t]) return fail(res, 400, 'Bad question');
+    const q = bank.fromRef(ref);
+    const steps = Array.isArray(q.explain) ? q.explain : [];
+    return send(res, 200, { hint: steps.length >= 2 ? steps[0] : null });
+  }
+
+  // ---- saved questions with the student's own note ----
+  if (req.method === 'GET' && p === '/api/saved') {
+    const list = (u.saved || []).map((x) => { const q = bank.fromRef(x.ref); return q ? Object.assign(lockReview(reviewQ(q, x.resp), hasPro(u)), { sid: x.id, note: x.note || '', at: x.at, from: x.from || '' }) : null; }).filter(Boolean);
+    return send(res, 200, { saved: list });
+  }
+  if (req.method === 'POST' && p === '/api/saved/add') {
+    const body = await readBody(req);
+    const ref = readTok(body.token); if (!ref || !bank.BY_ID[ref.t]) return fail(res, 400, 'Bad question');
+    u.saved = u.saved || [];
+    const note = String(body.note || '').replace(/[<>]/g, '').slice(0, 300);
+    let it = u.saved.find((x) => x.ref.t === ref.t && x.ref.s === ref.s);
+    if (it) { if (body.note != null) it.note = note; }
+    else {
+      if (u.saved.length >= MAX_SAVED) return fail(res, 400, 'You have ' + MAX_SAVED + ' saved questions. Remove a few to save more.');
+      it = { id: newId(), ref, note, resp: body.resp == null ? null : String(body.resp).slice(0, 12), from: String(body.from || '').slice(0, 20), at: Date.now() };
+      u.saved.unshift(it);
+    }
+    await saveUser(u);
+    return send(res, 200, { ok: true, id: it.id, key: ref.t + ':' + ref.s });
+  }
+  if (req.method === 'POST' && p === '/api/saved/note') {
+    const body = await readBody(req);
+    const it = (u.saved || []).find((x) => x.id === body.id); if (!it) return fail(res, 404, 'Not found');
+    it.note = String(body.note || '').replace(/[<>]/g, '').slice(0, 300); await saveUser(u);
+    return send(res, 200, { ok: true });
+  }
+  if (req.method === 'POST' && p === '/api/saved/remove') {
+    const body = await readBody(req);
+    let key = null;
+    if (body.token) { const ref = readTok(body.token); if (ref) key = ref.t + ':' + ref.s; }
+    u.saved = (u.saved || []).filter((x) => x.id !== body.id && (x.ref.t + ':' + x.ref.s) !== key); await saveUser(u);
+    return send(res, 200, { ok: true });
+  }
+
+  // ---- quick check: 16 questions in 20 minutes for a starting score ----
+  if (req.method === 'POST' && p === '/api/diag/start') {
+    const run = u.diagRun;
+    if (run && Date.now() - run.start < DIAG_SECONDS * 1000 + 60e3) return send(res, 200, diagView(run));
+    await ensureMem(u);
+    const used = new Set(), qs = [];
+    for (const d of Object.keys(bank.DOMAINS)) for (const lv of DIAG_LEVELS) {
+      let pool = bank.TEMPLATES.filter((t) => t.domain === d && t.level === lv && !used.has(t.id));
+      if (!pool.length) pool = bank.TEMPLATES.filter((t) => t.domain === d && !used.has(t.id));
+      const q = bank.pickFresh(randSeed(), pool, memOpts(u), qs.length % 5 === 3);
+      used.add(q.ref.t); qs.push(q);
+    }
+    remember(u, qs);
+    u.diagRun = { refs: qs.map((q) => q.ref), start: Date.now() }; await saveUser(u);
+    return send(res, 200, diagView(u.diagRun));
+  }
+  if (req.method === 'POST' && p === '/api/diag/submit') {
+    const run = u.diagRun; if (!run) return fail(res, 400, 'Start the quick check first.');
+    const body = await readBody(req); const ans = Array.isArray(body.answers) ? body.answers : [];
+    const qs = run.refs.map((r) => bank.fromRef(r));
+    const items = qs.map((q, i) => { const a = ans[i] == null || ans[i] === '' ? null : String(ans[i]).slice(0, 12); return { q, a, ok: bank.isCorrect(q, a) }; });
+    for (const x of items) { if (x.a !== null) addStat(u, x.q, x.ok); if (!x.ok && x.a !== null) addMistake(u, x.q, x.a, 'quick check'); }
+    const score = bank.scaledScore(items.map((x) => ({ level: x.q.level, correct: x.ok })), 'm2hard');
+    const right = items.filter((x) => x.ok).length;
+    const byDomain = {};
+    for (const x of items) { const d = byDomain[x.q.domain] || (byDomain[x.q.domain] = { name: bank.DOMAINS[x.q.domain], n: 0, c: 0 }); d.n++; if (x.ok) d.c++; }
+    u.diag = { score, low: Math.max(200, score - 50), high: Math.min(800, score + 50), right, n: items.length, at: Date.now(), byDomain };
+    u.diagRun = null; addActivity(u); await saveUser(u);
+    return send(res, 200, Object.assign({}, u.diag, { review: items.map((x) => lockReview(reviewQ(x.q, x.a), hasPro(u))) }));
+  }
+
+  // ---- challenge a friend: the same 10 questions, best score and time wins ----
+  if (req.method === 'POST' && p === '/api/challenge/create') {
+    const body = await readBody(req);
+    const today = dayOf(Date.now());
+    if (!u.chDay || u.chDay.day !== today) u.chDay = { day: today, n: 0 };
+    if (u.chDay.n >= 20) return fail(res, 429, 'That is 20 challenges today. Try again tomorrow.');
+    const topic = body.topic && body.domain && (bank.TOPICS[body.domain] || []).includes(body.topic) ? { domain: body.domain, topic: body.topic } : null;
+    await ensureMem(u);
+    const used = new Set(), qs = [];
+    for (const lv of CH_LEVELS) {
+      let pool = bank.TEMPLATES.filter((t) => t.level === lv && !used.has(t.id) && (!topic || (t.domain === topic.domain && t.topic === topic.topic)));
+      if (!pool.length) pool = bank.TEMPLATES.filter((t) => !used.has(t.id) && (!topic || (t.domain === topic.domain && t.topic === topic.topic)));
+      if (!pool.length) pool = bank.TEMPLATES.filter((t) => t.level === lv);
+      const q = bank.pickFresh(randSeed(), pool, memOpts(u), qs.length === 5);
+      if (topic) used.add(q.ref.t + ':' + q.ref.s); else used.add(q.ref.t);
+      qs.push(q);
+    }
+    let code = '';
+    for (let tries = 0; tries < 8; tries++) { code = chCode(); if (!(await store.get(chKey(code)))) break; }
+    const ch = { code, by: u.uid, byName: u.name, topic, refs: qs.map((q) => q.ref), created: Date.now(), st: {}, res: [] };
+    await store.set(chKey(code), ch, CH_TTL);
+    u.chDay.n++; u.chs = [code].concat((u.chs || []).filter((c) => c !== code)).slice(0, 20); await saveUser(u);
+    return send(res, 200, chView(ch, u));
+  }
+  if (req.method === 'GET' && p === '/api/challenge') {
+    const ch = await store.get(chKey(cleanCode(url.searchParams.get('code'))));
+    if (!ch) return fail(res, 404, 'That challenge has ended or the code is wrong.');
+    return send(res, 200, chView(ch, u));
+  }
+  if (req.method === 'POST' && p === '/api/challenge/start') {
+    const body = await readBody(req);
+    const ch = await store.get(chKey(cleanCode(body.code)));
+    if (!ch) return fail(res, 404, 'That challenge has ended or the code is wrong.');
+    if (ch.res.some((r) => r.uid === u.uid)) return send(res, 200, chView(ch, u));
+    if (!ch.st[u.uid]) { ch.st[u.uid] = Date.now(); await store.set(chKey(ch.code), ch, CH_TTL); }
+    return send(res, 200, Object.assign(chView(ch, u), { questions: ch.refs.map((r) => { const q = bank.fromRef(r); return Object.assign(publicQ(q), { topic: q.topic, level: q.level, levelName: bank.LEVELS[q.level], domainName: bank.DOMAINS[q.domain] }); }), started: ch.st[u.uid] }));
+  }
+  if (req.method === 'POST' && p === '/api/challenge/submit') {
+    const body = await readBody(req);
+    const ch = await store.get(chKey(cleanCode(body.code)));
+    if (!ch) return fail(res, 404, 'That challenge has ended or the code is wrong.');
+    if (ch.res.some((r) => r.uid === u.uid)) return send(res, 200, chView(ch, u));
+    const start = ch.st[u.uid]; if (!start) return fail(res, 400, 'Start the challenge first.');
+    const ans = Array.isArray(body.answers) ? body.answers : [];
+    const qs = ch.refs.map((r) => bank.fromRef(r));
+    const items = qs.map((q, i) => { const a = ans[i] == null || ans[i] === '' ? null : String(ans[i]).slice(0, 12); return { q, a, ok: bank.isCorrect(q, a) }; });
+    const ms = Math.min(Date.now() - start, CH_SECONDS * 1000);
+    ch.res.push({ uid: u.uid, name: u.name, right: items.filter((x) => x.ok).length, ms, at: Date.now() });
+    if (ch.res.length > 200) ch.res = ch.res.slice(0, 200);
+    await store.set(chKey(ch.code), ch, CH_TTL);
+    for (const x of items) { if (x.a !== null) addStat(u, x.q, x.ok); if (!x.ok && x.a !== null) addMistake(u, x.q, x.a, 'challenge'); }
+    if (ch.by !== u.uid) u.chs = [ch.code].concat((u.chs || []).filter((c) => c !== ch.code)).slice(0, 20);
+    addActivity(u); await saveUser(u);
+    return send(res, 200, Object.assign(chView(ch, u), { review: items.map((x) => lockReview(reviewQ(x.q, x.a), hasPro(u))) }));
+  }
+  if (req.method === 'GET' && p === '/api/challenges') {
+    const out = [];
+    for (const code of (u.chs || []).slice(0, 10)) { const ch = await store.get(chKey(code)); if (ch) out.push(chView(ch, u)); }
+    return send(res, 200, { challenges: out });
   }
 
   return fail(res, 404, 'Not found');
