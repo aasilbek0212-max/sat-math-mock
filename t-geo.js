@@ -124,7 +124,7 @@ module.exports = [
     } },
   { id: 'geo-radians', domain: 'geo', topic: 'Circles', skill: 'Convert radians and degrees', level: 'M',
     gen(R) {
-      const n = R.int(1, 11), d = R.pick([2, 3, 4, 6, 12]); if (gcd(n, d) !== 1) return this.gen(R);
+      const n = R.int(1, 17), d = R.pick([2, 3, 4, 5, 6, 8, 9, 10, 12, 18]); if (gcd(n, d) !== 1) return this.gen(R);
       const deg = (180 * n) / d;
       return { stem: L`What is the measure, in degrees, of an angle of ${M(L`\frac{${n === 1 ? '' : n}\pi}{${d}}`)} radians?`,
         answer: num(deg), wrong: [num(round((360 * n) / d, 2)), num(round((90 * n) / d, 2)), num(round((n * d * 180) / 3.14, 0))], nums: true, spr: deg,
@@ -170,7 +170,7 @@ module.exports = [
     } },
   { id: 'geo-isosceles', domain: 'geo', topic: 'Triangles', skill: 'Isosceles triangles', level: 'M',
     gen(R) {
-      const top = R.pick([20, 30, 36, 40, 44, 50, 56, 70, 80, 100, 110, 120]);
+      const top = 2 * R.int(8, 70); if (top === 60 || top === 72 || 180 - top === (180 - top) / 2) return this.gen(R);
       const base = (180 - top) / 2;
       return { stem: L`In isosceles triangle ${M('JKL')}, ${M(L`JK = JL`)} and the measure of angle ${M('J')} is ${M(L`${top}^\circ`)}. What is the measure, in degrees, of angle ${M('K')}?`,
         answer: num(base), wrong: [num(top), num(180 - top), num(90 - top / 4)], nums: true, spr: base,
@@ -178,7 +178,7 @@ module.exports = [
     } },
   { id: 'geo-inscribed', domain: 'geo', topic: 'Circles', skill: 'Central and inscribed angles', level: 'H',
     gen(R) {
-      const c = R.pick([40, 60, 70, 80, 100, 110, 120, 140, 160]);
+      const c = 2 * R.int(15, 85); if (c === 90 || c === 120) return this.gen(R); // even, so half is a whole number
       return { stem: L`Points ${M('A')}, ${M('B')}, and ${M('C')} lie on a circle with center ${M('O')}. The measure of central angle ${M('AOB')} is ${M(L`${c}^\circ`)}, and point ${M('C')} is on the major arc ${M('AB')}. What is the measure, in degrees, of inscribed angle ${M('ACB')}?`,
         answer: num(c / 2), wrong: [num(c), num(180 - c), num(360 - c)], nums: true, spr: c / 2,
         explain: [L`An inscribed angle is half of the central angle that intercepts the same arc.`, L`${M(L`\angle ACB = \frac{${c}}{2} = ${c / 2}^\circ`)}.`] };

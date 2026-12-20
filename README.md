@@ -116,3 +116,12 @@ Not affiliated with College Board. SAT is a trademark of College Board.
 - Home: a "Connect Telegram" button under "Join my classroom" for students who haven't connected the bot.
 - Rate our app: after a full mock, students are asked once to rate the app from 1 to 10 and write feedback. "Not now" asks again after their next full mock. The average, the spread and the feedback are on /admin.
 - Typing boxes follow dark mode everywhere (the classroom code box was white with light text).
+
+## Update 18: steadier AI tutor, cleaner mock, fewer repeats, bot stats and messages
+- AI tutor: tries GEMINI_MODEL if set, then gemini-3.5-flash-lite, then gemini-3.1-flash-lite, and skips a model Google has retired. It gets the correct choice written out and the checked solution, and an explanation that names a different correct answer is hidden. A failed explanation never counts against the student. /admin shows whether the tutor is working, and why not.
+- Reports now show which choice the student picked and what the AI tutor told them (on /admin and in the owner's bot alert).
+- Mock toolbar: smaller Calculator, Reference, Theme and More buttons, without italic labels.
+- Fewer repeats: a new mock skips, where it can, the question types of the student's last mock, and eight question types got many more number versions.
+- /admin: a Telegram bot card (students connected and what share that is, reminders on, who studied this week with and without the bot, reminder times, and the list of connected students).
+- Bot: friendlier messages with emojis, and one friendly line at the top of the daily message (an invitation to a full mock when the last one was more than 5 days ago, or the notebook when questions are due). Still one message a day, at the student's chosen time, and /stop turns it off.
+- /admin announcement card: choose "What's new" or "Tournament". A ready message about the AI tutor (English and Uzbek) is filled in; nothing is sent until the owner presses Send.

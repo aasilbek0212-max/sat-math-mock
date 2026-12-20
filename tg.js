@@ -210,13 +210,13 @@ function makeBot(opts) {
       const r = await opts.tutorExplain(u, bank.fromRef(w.ref), String(w.k));
       if (r.error) return send(chat, esc(r.error));
       const t = String(r.text).replace(/\\\((.+?)\\\)/g, (m0, tex) => { const x = plain('\\(' + tex + '\\)'); return x == null ? tex : x; });
-      return send(chat, '<b>AI tutor</b>\n' + esc(t) + `\n\n<i>${r.left} AI tutor explanation${r.left === 1 ? '' : 's'} left today.</i>`, { reply_markup: { inline_keyboard: [[{ text: 'Another question', callback_data: 'next' }]] } });
+      return send(chat, '\u{1F916} <b>AI tutor</b>\n' + esc(t) + `\n\n\u{1F4A1} <i>${r.left} AI tutor explanation${r.left === 1 ? '' : 's'} left today.</i>`, { reply_markup: { inline_keyboard: [[{ text: 'Another question', callback_data: 'next' }]] } });
     }
     const hm = /^hr:(\d{1,2})$/.exec(data);
     if (hm && HOURS.includes(Number(hm[1]))) {
       u.tg.hour = Number(hm[1]); u.tg.on = true; await saveUser(u);
       try { await api('editMessageReplyMarkup', { chat_id: chat, message_id: cb.message.message_id, reply_markup: hourButtons(u.tg.hour) }); } catch (e) {}
-      return send(chat, `Done. Your daily reminder now comes at <b>${hourText(u.tg.hour)}</b> (Tashkent time).`);
+      return send(chat, `\u{2705} Done! Your daily reminder now comes at <b>${hourText(u.tg.hour)}</b> (Tashkent time). \u{23F0}`);
     }
     const m = /^ans:(\d)$/.exec(data); if (!m) return;
     if (!u.tg.q) return send(chat, 'That question has expired. Send /question for a new one.');
@@ -224,7 +224,7 @@ function makeBot(opts) {
     u.tg.q = null; await saveUser(u);
     try { await api('editMessageReplyMarkup', { chat_id: chat, message_id: cb.message.message_id, reply_markup: { inline_keyboard: [] } }); } catch (e) {}
     const right = k === q.key;
-    const lines = [right ? `Correct, it's <b>${L[q.key]}</b>.` : `Not quite. You chose ${L[k]}; the answer is <b>${L[q.key]}</b>.`, '', ...tq.explain.map(esc)];
+    const lines = [right ? `\u{2705} Correct, it's <b>${L[q.key]}</b>! ${['\u{1F389}', '\u{1F525}', '\u{1F4AA}', '\u{1F31F}'][Date.now() % 4]}` : `\u{274C} Not quite. You chose ${L[k]}; the answer is <b>${L[q.key]}</b>. You'll get the next one! \u{1F4AA}`, '', ...tq.explain.map(esc)];
     const rows = [[{ text: 'Another question', callback_data: 'next' }, { text: 'Daily 5 in the app', url: publicUrl + '/#daily' }]];
     if (!right && opts.tutorExplain && opts.tutorOn && opts.tutorOn()) { u.tg.wrong = { ref: q.ref, k }; await saveUser(u); rows.unshift([{ text: 'Why was my answer wrong? (AI tutor)', callback_data: 'tutor' }]); }
     return send(chat, lines.join('\n'), { reply_markup: { inline_keyboard: rows } });
@@ -252,8 +252,10 @@ function makeBot(opts) {
         if (!u || !u.tg || !u.tg.on || hourOf(u) !== h || u.tg.last === day) continue;
         const fl = festiveLine(now), gl = giftLine(u);
         const tl = opts.tourLine ? opts.tourLine(u, now) : '';
-        const intro = [fl, tl, countdownText(u, true), gl].filter(Boolean).join('\n\n');
-        try { u.tg.last = day; await saveUser(u); await sendQuestion(u, u.tg.chat, intro, gl ? [giftRow()] : null); sent++; }
+        const nd = opts.nudgeLine ? opts.nudgeLine(u, now) : null; // one friendly line: a mock, the notebook, or a hello
+        const intro = [nd && nd.text, fl, tl, countdownText(u, true), gl].filter(Boolean).join('\n\n');
+        const rows = []; if (nd && nd.button) rows.push([{ text: nd.button, url: publicUrl + '/' + nd.hash }]); if (gl) rows.push(giftRow());
+        try { u.tg.last = day; await saveUser(u); await sendQuestion(u, u.tg.chat, intro, rows.length ? rows : null); sent++; }
         catch (e) { if (/blocked|deactivated|not found/i.test(e.message)) { u.tg.on = false; await saveUser(u); } }
         await new Promise((r) => setTimeout(r, 60));
       }

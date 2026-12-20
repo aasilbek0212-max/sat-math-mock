@@ -65,7 +65,15 @@
   .repcard .rep { border-top: 1px solid var(--line); padding: 10px 0; display: grid; gap: 4px; }
   .repcard .rstem { font-family: Georgia, serif; }
   .repcard .rtext { font-style: italic; }
+  .repcard .rtutor { margin-top: 6px; padding: 8px 10px; border-radius: 8px; background: #eef1f6; color: #44516a; font-size: 13.5px; }
+  .tgstats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+  .tgstat { padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; } .tgstat b { display: block; font-size: 22px; } .tgstat span { font-size: 13px; color: #6b778c; }
+  .tgtable { margin-top: 10px; max-height: 360px; overflow: auto; font-size: 13.5px; }
+  .tgtable .tr { display: grid; grid-template-columns: 2.4fr 1fr 1fr .7fr .7fr .9fr; gap: 6px; padding: 6px 4px; border-bottom: 1px solid var(--line); }
+  .tgtable .th { font-weight: 700; color: #6b778c; position: sticky; top: 0; background: var(--card, var(--bg)); }
   .ratavg b { font-size: 34px; }
+  .tutorline { margin-top: 10px; padding: 8px 10px; border-radius: 8px; font-size: 14px; }
+  .tutorline.good { background: #e4f4ec; color: #137a47; } .tutorline.bad { background: #fbeae8; color: #b42318; } .tutorline.off { background: #eef1f6; color: #44516a; }
   .ratbars { display: flex; gap: 6px; align-items: flex-end; height: 110px; margin-top: 8px; }
   .ratbars .rb { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; position: relative; }
   .ratbars .rb i { display: block; width: 100%; background: #1f4fbf; border-radius: 4px 4px 0 0; min-height: 2px; }
@@ -108,7 +116,7 @@ const dayName = (d) => new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { 
 let LAST = null, LAST_AT = 0, TIMER = null, TICK = null, BUSY = false, OFFLINE = false;
 const paused = () => localStorage.getItem(PAUSE_STORE) === '1';
 function getKey() { return localStorage.getItem(KEY_STORE) || sessionStorage.getItem(KEY_STORE) || ''; }
-function forget() { PRO_NODE = PRO_DATA = CEN_NODE = CEN_DATA = ANN_NODE = ANN_DATA = REP_NODE = REP_DATA = TCH_NODE = TCH_DATA = RAT_NODE = null; sessionStorage.removeItem(KEY_STORE); localStorage.removeItem(KEY_STORE); stopTimers(); LAST = null; showLogin(); }
+function forget() { PRO_NODE = PRO_DATA = CEN_NODE = CEN_DATA = ANN_NODE = ANN_DATA = REP_NODE = REP_DATA = TCH_NODE = TCH_DATA = RAT_NODE = TG_NODE = null; sessionStorage.removeItem(KEY_STORE); localStorage.removeItem(KEY_STORE); stopTimers(); LAST = null; showLogin(); }
 function stopTimers() { clearInterval(TIMER); clearInterval(TICK); TIMER = TICK = null; }
 function showLogin(msg) {
   stopTimers();
@@ -282,8 +290,9 @@ let RAT_NODE = null;
 async function ratCard() {
   if (!RAT_NODE) {
     RAT_NODE = el('div', { class: 'card procard ratcard' },
-      el('h2', {}, 'App ratings'),
+      el('h2', {}, 'App ratings and AI tutor'),
       el('p', { class: 'mute', style: 'margin:0' }, 'After a full mock, each student is asked once to rate SAT math mock from 1 to 10 and to write what to add or fix.'),
+      el('div', { id: 'tutorline', class: 'tutorline' }, ''),
       el('div', { id: 'ratbody', class: 'mute', style: 'margin-top:10px' }, 'Loading…'));
   }
   const key = getKey(); if (!key) return RAT_NODE;
@@ -291,6 +300,12 @@ async function ratCard() {
     .then((r) => r.json().then((d) => ({ r, d }))).then(({ r, d }) => {
       const box = RAT_NODE.querySelector('#ratbody');
       if (!r.ok) { box.textContent = d.error || 'Could not load ratings.'; return; }
+      const tbox = RAT_NODE.querySelector('#tutorline'); const t = d.tutor || {};
+      const ago = (x) => x ? new Date(x.at).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '';
+      tbox.className = 'tutorline ' + (!t.on ? 'off' : t.lastError && (!t.lastOk || t.lastError.at > t.lastOk.at) ? 'bad' : 'good');
+      tbox.textContent = !t.on ? 'AI tutor: off. Add GEMINI_API_KEY on Render to turn it on.'
+        : t.lastError && (!t.lastOk || t.lastError.at > t.lastOk.at) ? `AI tutor: not working since ${ago(t.lastError)}. ${t.lastError.msg}`
+        : `AI tutor: working (model ${t.model}). ${t.usedToday} of ${t.cap} explanations used today${t.lastOk ? ', last one ' + ago(t.lastOk) : ''}.`;
       if (!d.count) { box.textContent = 'No ratings yet. They come in as students finish full mocks.'; return; }
       const max = Math.max(...d.dist, 1);
       const when = (t) => new Date(t).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
@@ -340,7 +355,8 @@ function fillRep() {
     el('div', {}, el('b', {}, r.reason), el('span', { class: 'mute' }, ` · @${r.username} · ${when(r.at)} · in ${r.where}`)),
     r.text ? el('div', { class: 'rtext' }, '"' + r.text + '"') : '',
     el('div', { class: 'rstem' }, r.stem),
-    el('div', { class: 'mute' }, `Expected answer: ${r.answer} · ${r.topic} · ${r.level} · template ${r.template}, seed ${r.seed}`),
+    el('div', { class: 'mute' }, `Expected answer: ${r.answer}${r.resp != null ? ' · student chose ' + (/^[0-3]$/.test(String(r.resp)) && /^[A-D]$/.test(r.answer) ? 'ABCD'[Number(r.resp)] : r.resp) : ''} · ${r.topic} · ${r.level} · template ${r.template}, seed ${r.seed}`),
+    r.tutor ? el('div', { class: 'rtutor' }, el('b', {}, 'AI tutor told them: '), r.tutor) : '',
     r.res ? el('div', { class: 'rres' }, `${r.res.status === 'fixed' ? 'Answered: Fixed' : 'Answered: Not a mistake'}${r.res.note ? ' · "' + r.res.note + '"' : ''} · sent ${r.res.via === 'telegram' ? 'in Telegram' : r.res.via === 'app' ? 'in the app' : '(student gone)'} · ${when(r.res.at)}`) : '',
     open ? el('textarea', { id: 'rn-' + r.id, rows: 2, maxlength: 400, placeholder: 'Optional note to the student, for example what you changed or why the answer is right', style: 'width:100%;margin-top:8px' }) : '',
     el('div', { class: 'row' },
@@ -369,19 +385,49 @@ function annCard() {
   if (ANN_NODE) return ANN_NODE;
   const txt = el('textarea', { maxlength: '1500' });
   const msg = el('div', { class: 'msg' });
+  const kind = el('select', {}, el('option', { value: 'news' }, "What's new (opens the app)"), el('option', { value: 'tour' }, 'Tournament (opens the tournament)'));
+  const fillText = () => { if (ANN_DATA && ANN_DATA.texts && ANN_DATA.texts[kind.value]) txt.value = ANN_DATA.texts[kind.value].text; };
+  kind.onchange = fillText;
   ANN_NODE = el('div', { class: 'card procard anncard' },
-    el('h2', {}, 'Tournament announcement in Telegram'),
-    el('p', { class: 'mute', style: 'margin:0' }, 'The bot also sends every connected student a reminder by itself 1 hour before the tournament opens, if the app is awake then. Use this to send an announcement yourself. It goes to every student who connected the bot and has not turned reminders off, with an "Open the tournament" button.'),
+    el('h2', {}, 'Telegram announcement'),
+    el('p', { class: 'mute', style: 'margin:0' }, 'Write to every student who connected the bot and has not turned reminders off. A ready message is filled in for you: read it, change anything, and press Send. Nothing goes out until you do. (The bot also reminds students by itself 1 hour before the tournament opens.)'),
     el('div', { id: 'annhead', class: 'mute', style: 'margin-top:10px' }, 'Loading…'),
+    el('div', { class: 'row' }, kind),
     el('div', { class: 'row' }, txt),
     el('div', { class: 'row' }, el('button', { onclick: () => {
       const n = ANN_DATA ? ANN_DATA.recipients : 0;
       if (!txt.value.trim()) return;
-      if (confirm(`Send this announcement to ${n} student${n === 1 ? '' : 's'} in Telegram now? It can't be taken back.`)) annCall({ action: 'send', text: txt.value }, msg).then(() => setTimeout(() => annCall({ action: 'status' }), 4000));
-    } }, 'Send to all connected students'), el('button', { class: 'sec', onclick: () => { if (ANN_DATA) txt.value = ANN_DATA.text; } }, 'Reset the text')),
+      if (confirm(`Send this announcement to ${n} student${n === 1 ? '' : 's'} in Telegram now? It can't be taken back.`)) annCall({ action: 'send', kind: kind.value, text: txt.value }, msg).then(() => setTimeout(() => annCall({ action: 'status' }), 4000));
+    } }, 'Send to all connected students'), el('button', { class: 'sec', onclick: fillText }, 'Reset the text')),
     msg);
-  annCall({ action: 'status' }).then((d) => { if (d && d.text && !txt.value) txt.value = d.text; });
+  annCall({ action: 'status' }).then((d) => { if (d && !txt.value) fillText(); });
   return ANN_NODE;
+}
+// ---------- Telegram bot: who connected it, and how they use it ----------
+let TG_NODE = null;
+function tgCard() {
+  if (!TG_NODE) TG_NODE = el('div', { class: 'card procard tgcard' }, el('h2', {}, 'Telegram bot'), el('div', { id: 'tgbody', class: 'mute' }, 'Loading…'));
+  const key = getKey(); if (!key) return TG_NODE;
+  fetch('/api/admin/telegram', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ key }), cache: 'no-store' })
+    .then((r) => r.json().then((d) => ({ r, d }))).then(({ r, d }) => {
+      const box = TG_NODE.querySelector('#tgbody');
+      if (!r.ok) { box.textContent = d.error || 'Could not load.'; return; }
+      const when = (t) => t ? new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '';
+      const big = (n, label) => el('div', { class: 'tgstat' }, el('b', {}, n), el('span', {}, label));
+      const hours = Object.entries(d.hours || {}).sort((a, b) => a[0] - b[0]).map(([h, n]) => `${String(h).padStart(2, '0')}:00 (${n})`).join(', ');
+      box.replaceChildren(
+        el('div', { class: 'tgstats' },
+          big(`${d.linked} of ${d.total}`, `students connected (${d.linkedPct}%)`),
+          big(`${d.onPct}%`, `keep daily reminders on (${d.on})`),
+          big(`${d.activeLinkedPct}%`, 'of connected students studied this week'),
+          big(`${d.activeOthersPct}%`, 'of the others studied this week')),
+        el('p', { class: 'mute', style: 'margin:8px 0 0' }, `Mocks per student: ${d.mocksLinked} with the bot, ${d.mocksOthers} without.${hours ? ' Reminder times: ' + hours : ''}`),
+        d.people.length ? el('div', { class: 'tgtable' },
+          el('div', { class: 'tr th' }, el('span', {}, 'Student'), el('span', {}, 'Connected'), el('span', {}, 'Reminder'), el('span', {}, 'Mocks'), el('span', {}, 'Best'), el('span', {}, 'This week')),
+          ...d.people.map((u) => el('div', { class: 'tr' }, el('span', {}, '@' + u.username + (u.name ? ' · ' + u.name : '')), el('span', {}, when(u.at)), el('span', {}, u.on ? String(u.hour).padStart(2, '0') + ':00' : 'off'),
+            el('span', {}, String(u.mocks)), el('span', {}, u.best ? String(u.best) : '–'), el('span', {}, u.active ? 'yes' : 'no')))) : el('p', { class: 'mute' }, 'Nobody has connected the bot yet.'));
+    }).catch(() => { TG_NODE.querySelector('#tgbody').textContent = 'Could not load.'; });
+  return TG_NODE;
 }
 function fillAnn() {
   const d = ANN_DATA; if (!d || !ANN_NODE) return;
@@ -488,6 +534,7 @@ function draw(s, p) {
     tchCard(),
     annCard(),
     repCard(),
+    tgCard(),
     (ratCard(), RAT_NODE),
     el('p', { class: 'mute' }, 'Tip: on your phone, add this page to the home screen to open it like an app.'));
   liveLine();

@@ -258,7 +258,10 @@ async function startMock(u, opt = {}) {
   const seed = opt.tour ? TOUR_SEED : randSeed();
   const numSeed = opt.tour ? randSeed() : undefined;
   await ensureMem(u);
-  const m1 = bank.buildModule(seed, 'm1', opt.tour ? { numSeed } : memOpts(u));
+  // a new mock skips, where it can, the question types of the student's last mock, so two mocks in a row feel different
+  let lastTypes = new Set();
+  if (!opt.tour && u.history && u.history[0]) { try { const last = await store.get(mockKey(u.history[0].id)); if (last) lastTypes = new Set(last.m1.concat(last.m2 || []).map((r) => r.t)); } catch (e) {} }
+  const m1 = bank.buildModule(seed, 'm1', opt.tour ? { numSeed } : memOpts(u, lastTypes));
   remember(u, m1);
   const mock = { id: newId(), uid: u.uid, seed, created: Date.now(), stage: 1, route: null,
     m1: m1.map((q) => q.ref), a1: [], m2: null, a2: [], start1: Date.now(), start2: null, used1: 0, used2: 0, prog1: null, prog2: null, done: null };
@@ -548,6 +551,25 @@ function sameKey(a, b) {
 }
 let STATS_CACHE = null;
 const adminFails = new Map(); // wrong owner keys per address (right keys are never limited, so the page can refresh itself)
+// who connected the Telegram bot, and how they use it (for the owner's /admin page)
+async function telegramStats() {
+  const users = (await store.getMany(await store.keys('user:'))).filter(Boolean).filter((u) => u.role !== 'teacher');
+  const now = Date.now(), wk = now - 7 * 864e5;
+  const active = (u) => (u.act || []).some((t) => t > wk) || (u.seen || 0) > wk;
+  const linked = users.filter((u) => u.tg && u.tg.chat), not = users.filter((u) => !(u.tg && u.tg.chat));
+  const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0);
+  const hours = {}; linked.forEach((u) => { const h = BOT && BOT.hourOf ? BOT.hourOf(u) : 18; hours[h] = (hours[h] || 0) + 1; });
+  const on = linked.filter((u) => u.tg.on !== false).length;
+  const actL = linked.filter(active).length, actN = not.filter(active).length;
+  const mocks = (list) => (list.length ? Math.round((list.reduce((a, u) => a + (u.history || []).length, 0) / list.length) * 10) / 10 : 0);
+  return {
+    total: users.length, linked: linked.length, linkedPct: pct(linked.length, users.length), on, onPct: pct(on, linked.length),
+    activeLinkedPct: pct(actL, linked.length), activeOthersPct: pct(actN, not.length), mocksLinked: mocks(linked), mocksOthers: mocks(not), hours,
+    bot: BOT && BOT.username ? BOT.username : null,
+    people: linked.sort((a, b) => ((b.tg.at || 0) - (a.tg.at || 0))).slice(0, 200).map((u) => ({ username: u.username || '', name: u.name || '', at: u.tg.at || null, on: u.tg.on !== false,
+      hour: BOT && BOT.hourOf ? BOT.hourOf(u) : 18, mocks: (u.history || []).length, best: Math.max(0, ...(u.history || []).map((h) => h.score || 0)), active: active(u) })),
+  };
+}
 async function ownerStats(fresh) {
   if (!fresh && STATS_CACHE && Date.now() - STATS_CACHE.at < 15e3) return STATS_CACHE.data;
   const keys = await store.keys('user:');
@@ -822,7 +844,7 @@ function reportQ(r) {
     const q = bank.fromRef(r.ref);
     const tex = String(q.stem).replace(/<br\s*\/?>/gi, ' ').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim(); // math kept for the app
     const lite = tex.replace(/\\[()]/g, '').replace(/\\circ/g, '\u00B0').replace(/\\cdot/g, '\u00B7').replace(/\\(frac|dfrac)\{([^{}]*)\}\{([^{}]*)\}/g, '($2)/($3)').replace(/\\sqrt\{([^{}]*)\}/g, '\u221A($1)').replace(/\\pi/g, '\u03C0').replace(/\\[a-zA-Z]+/g, '').replace(/[{}]/g, '');
-    return { stem: (tgLib.plain(q.stem) || lite).slice(0, 300), stemTex: tex.slice(0, 300), answer: bank.keyLabel(q), topic: q.topic, level: bank.LEVELS[q.level] };
+    return { stem: (tgLib.plain(q.stem) || lite).slice(0, 300), stemTex: tex.slice(0, 300), answer: bank.keyLabel(q), topic: q.topic, level: bank.LEVELS[q.level], answerOf: (x) => (q.type === 'mc' && /^[0-3]$/.test(String(x)) ? 'ABCD'[Number(x)] : String(x)) };
   } catch (e) { return { stem: '(this question could not be rebuilt)', stemTex: '', answer: '', topic: 'SAT Math', level: '' }; }
 }
 // the owner gets a bot message for each new report (Telegram IDs in ADMIN_TG_IDS)
@@ -830,7 +852,8 @@ async function notifyOwnerReport(r) {
   const ids = OWNER_TG(); if (!ids.length || !BOT || !BOT.ready) return 0;
   const q = reportQ(r);
   const text = [`\u{1F6A9} <b>New problem report</b>`, `${tgEsc(REPORT_REASONS[r.reason] || r.reason)} · from @${tgEsc(r.username || 'student')} · in ${tgEsc(r.where)}`,
-    r.text ? `"${tgEsc(r.text)}"` : '', '', `<b>Question:</b> ${tgEsc(q.stem)}`, `<b>Expected answer:</b> ${tgEsc(q.answer)}`, `${tgEsc(q.topic)} · ${tgEsc(q.level)} · template ${tgEsc(r.ref.t)}, seed ${r.ref.s}`].filter((x) => x !== '').join('\n');
+    r.text ? `"${tgEsc(r.text)}"` : '', '', `<b>Question:</b> ${tgEsc(q.stem)}`, `<b>Expected answer:</b> ${tgEsc(q.answer)}${r.resp != null ? ` · student chose ${tgEsc(q.answerOf ? q.answerOf(r.resp) : r.resp)}` : ''}`,
+    r.tutor ? `<b>AI tutor told them:</b> ${tgEsc(r.tutor.slice(0, 600))}` : '', `${tgEsc(q.topic)} · ${tgEsc(q.level)} · template ${tgEsc(r.ref.t)}, seed ${r.ref.s}`].filter((x) => x !== '').join('\n');
   let n = 0;
   for (const id of ids) { try { await BOT.sendText(Number(id), text, { reply_markup: BOT.appButton('Open reports on /admin', 'admin') }); n++; } catch (e) { console.warn('report alert', e.message); } }
   return n;
@@ -840,13 +863,13 @@ async function answerReport(r, status, note) {
   const u = await getUser(r.uid); if (!u) return 'gone';
   const q = reportQ(r);
   const head = `Thank you for reporting a problem with a ${q.topic} question.`;
-  const body = status === 'fixed' ? "You were right, and it's fixed now. Reports like yours make SAT math mock better for everyone."
-    : 'We checked it, and the question and its answer are correct.';
+  const body = status === 'fixed' ? "You were right, and it's fixed now. \u{1F389} Reports like yours make SAT math mock better for everyone."
+    : 'We checked it, and the question and its answer are correct. \u{1F44D}';
   const extra = note ? (status === 'fixed' ? `Note from SAT math mock: ${note}` : `Here's why: ${note}`) : (status === 'fixed' ? '' : 'Open the step-by-step solution to see how the answer is reached.');
   const plainText = [head, body, extra].filter(Boolean).join(' ');
   if (BOT && BOT.ready && u.tg && u.tg.chat) {
     try {
-      await BOT.sendText(u.tg.chat, [`<b>${status === 'fixed' ? 'Fixed, thank you!' : 'Thanks for checking!'}</b>`, tgEsc(head + ' ' + body), extra ? tgEsc(extra) : '', '', `<i>Your report: ${tgEsc(q.stem.slice(0, 160))}${q.stem.length > 160 ? '…' : ''}</i>`].filter((x) => x !== '').join('\n'),
+      await BOT.sendText(u.tg.chat, [`<b>${status === 'fixed' ? '\u{2705} Fixed, thank you! \u{1F64F}' : '\u{1F50D} Thanks for checking! \u{1F64F}'}</b>`, tgEsc(head + ' ' + body), extra ? tgEsc(extra) : '', '', `<i>Your report: ${tgEsc(q.stem.slice(0, 160))}${q.stem.length > 160 ? '…' : ''}</i>`].filter((x) => x !== '').join('\n'),
         { reply_markup: BOT.appButton('Open SAT math mock') });
       return 'telegram';
     } catch (e) { console.warn('report reply', e.message); }
@@ -876,7 +899,7 @@ async function adminReports(body) {
   const view = (r) => {
     let stem = '', answer = '', topic = '', level = '';
     try { const q = bank.fromRef(r.ref); stem = (tgLib.plain(q.stem) || String(q.stem).replace(/<[^>]+>/g, ' ')).slice(0, 220); answer = bank.keyLabel(q); topic = q.topic; level = bank.LEVELS[q.level]; } catch (e) { stem = '(this question could not be rebuilt)'; }
-    return { id: r.id, at: r.at, username: r.username, reason: REPORT_REASONS[r.reason] || r.reason, text: r.text, where: r.where, open: r.open, template: r.ref.t, seed: r.ref.s, stem, answer, topic, level, res: r.res || null };
+    return { id: r.id, at: r.at, username: r.username, reason: REPORT_REASONS[r.reason] || r.reason, text: r.text, where: r.where, open: r.open, template: r.ref.t, seed: r.ref.s, stem, answer, topic, level, res: r.res || null, resp: r.resp == null ? null : r.resp, tutor: r.tutor || null };
   };
   const open = list.filter((r) => r.open);
   return { open: open.length, total: list.length, reports: open.slice(0, 50).map(view), closed: list.filter((r) => !r.open).slice(0, 10).map(view), msg: body.msg || null, alerts: OWNER_TG().length > 0 && !!(BOT && BOT.ready) };
@@ -998,6 +1021,18 @@ async function handle(req, res) {
     }
     return send(res, 200, await adminAnnounce(body));
   }
+  if (req.method === 'POST' && p === '/api/admin/telegram') {
+    if (!env.ADMIN_KEY) return fail(res, 503, 'Add ADMIN_KEY on Render first.');
+    const ip = (req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
+    const bad = adminFails.get(ip);
+    if (bad && Date.now() - bad.t < 10 * 60e3 && bad.n >= 10) return fail(res, 429, 'Too many wrong keys. Please wait a few minutes.');
+    const body = await readBody(req);
+    if (!sameKey(String(body.key || ''), env.ADMIN_KEY)) {
+      const h = bad && Date.now() - bad.t < 10 * 60e3 ? bad : { t: Date.now(), n: 0 }; h.n++; adminFails.set(ip, h); if (adminFails.size > 2000) adminFails.clear();
+      return fail(res, 403, 'Wrong key.');
+    }
+    return send(res, 200, await telegramStats());
+  }
   if (req.method === 'POST' && p === '/api/admin/ratings') {
     if (!env.ADMIN_KEY) return fail(res, 503, 'Add ADMIN_KEY on Render first.');
     const ip = (req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
@@ -1010,7 +1045,8 @@ async function handle(req, res) {
     }
     const list = (await store.get('ratings')) || [];
     const dist = Array(11).fill(0); list.forEach((x) => dist[x.score]++);
-    return send(res, 200, { count: list.length, avg: list.length ? Math.round((list.reduce((a, x) => a + x.score, 0) / list.length) * 10) / 10 : null, dist: dist.slice(1), latest: list.slice(0, 60) });
+    const tutor = { on: tutorOn(), model: TUTOR_MODEL, usedToday: Number(await store.get('tutor:n:' + dayOf(Date.now()))) || 0, cap: TUTOR_DAILY_CAP, lastOk: TUTOR_STATUS.lastOk, lastError: TUTOR_STATUS.lastError };
+    return send(res, 200, { count: list.length, avg: list.length ? Math.round((list.reduce((a, x) => a + x.score, 0) / list.length) * 10) / 10 : null, dist: dist.slice(1), latest: list.slice(0, 60), tutor });
   }
   if (req.method === 'POST' && p === '/api/admin/teachers') {
     if (!env.ADMIN_KEY) return fail(res, 503, 'Add ADMIN_KEY on Render first.');
@@ -1589,12 +1625,14 @@ async function handle(req, res) {
     if (!ref || !bank.BY_ID[ref.t]) return fail(res, 400, 'That question could not be found.');
     const reason = REPORT_REASONS[body.reason] ? body.reason : 'other';
     const text = String(body.text || '').replace(/[<>]/g, '').trim().slice(0, 500);
+    const resp = body.answer == null || body.answer === '' ? null : String(body.answer).slice(0, 12);
+    let tutorSaid = null; if (resp != null) { try { tutorSaid = await store.get(tutorCacheKey(ref, resp)); } catch (e) {} }
     const day = dayOf(Date.now());
     u.reports = (u.reports || []).filter((t) => t.d === day);
     if (u.reports.length >= 20) return fail(res, 429, 'Thanks for all your reports today. You can send more tomorrow.');
     u.reports.push({ d: day }); await saveUser(u);
     const list = (await store.get('reports')) || [];
-    list.unshift({ id: newId(), at: Date.now(), uid: u.uid, username: u.username || '', ref: { t: ref.t, s: ref.s, p: ref.p ? 1 : 0 }, reason, text, where, open: true });
+    list.unshift({ id: newId(), at: Date.now(), uid: u.uid, username: u.username || '', ref: { t: ref.t, s: ref.s, p: ref.p ? 1 : 0 }, reason, text, where, open: true, resp, tutor: tutorSaid ? String(tutorSaid).slice(0, 1500) : null });
     if (list.length > 300) list.length = 300;
     await store.set('reports', list);
     notifyOwnerReport(list[0]).catch(() => {});
@@ -1771,53 +1809,94 @@ async function remindTick(now) {
 // Turned on by GEMINI_API_KEY on Render. Without it, the tutor button never shows.
 // Only the question, the choices, the solution and the student's answer are sent: no name, username or account details.
 const TUTOR_KEY = env.GEMINI_API_KEY || '';
-const TUTOR_MODEL = /^[\w.-]+$/.test(env.GEMINI_MODEL || '') ? env.GEMINI_MODEL : 'gemini-2.5-flash-lite';
+// models to try in order: GEMINI_MODEL if set, then Google's current Flash-Lite models. A model Google has retired is skipped.
+const TUTOR_MODELS = [...new Set([/^[\w.-]+$/.test(env.GEMINI_MODEL || '') ? env.GEMINI_MODEL : null, 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite'].filter(Boolean))];
+let TUTOR_MODEL = TUTOR_MODELS[0];
+const TUTOR_STATUS = { lastOk: null, lastError: null }; // shown to the owner on /admin
 const TUTOR_PER_DAY = 5, TUTOR_PER_DAY_PRO = 15;
 const TUTOR_DAILY_CAP = Math.max(1, Number(env.TUTOR_DAILY_CAP) || 300); // all students together, to stay inside the free daily limit
 const tutorOn = () => !!TUTOR_KEY;
 function tutorLeft(u) { const t = u.tutor && u.tutor.day === dayOf(Date.now()) ? u.tutor.n : 0; return Math.max(0, (isPro(u) ? TUTOR_PER_DAY_PRO : TUTOR_PER_DAY) - t); }
-const tutorPlain = (h) => String(h || '').replace(/<br\s*\/?>/gi, '\n').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/[ \t]+/g, ' ').trim();
+const TEX_WORDS = [[/\\le(?![a-z])/g, '\u2264'], [/\\ge(?![a-z])/g, '\u2265'], [/\\ne(?![a-z])/g, '\u2260'], [/\\cdot/g, '\u00B7'], [/\\times/g, '\u00D7'], [/\\circ/g, '\u00B0'], [/\\pi/g, '\u03C0'], [/\\left|\\right/g, '']];
+const tutorPlain = (h) => TEX_WORDS.reduce((t, [re, to]) => t.replace(re, to), String(h || '')).replace(/<br\s*\/?>/gi, '\n').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/[ \t]+/g, ' ').trim();
 function tutorPrompt(q, resp) {
   const L = ['A', 'B', 'C', 'D'];
   const lines = ['You are a friendly SAT Math tutor. A student answered this digital SAT question incorrectly.', '', 'Question:', tutorPlain(q.stem)];
   if (q.table) lines.push('Table: ' + JSON.stringify(q.table).slice(0, 800));
   if (q.fig) lines.push('(The question also shows a figure. Rely on the solution below for what it shows.)');
-  if (q.type === 'mc') { lines.push('', 'Choices:'); q.choices.forEach((c, i) => lines.push(L[i] + ') ' + tutorPlain(c))); lines.push('', 'Correct answer: ' + L[q.key], "Student's answer: " + L[Number(resp)] + ') ' + tutorPlain(q.choices[Number(resp)])); }
-  else lines.push('', 'Correct answer: ' + bank.keyLabel(q), "Student's answer: " + resp);
+  if (q.type === 'mc') { lines.push('', 'Choices:'); q.choices.forEach((c, i) => lines.push(L[i] + ') ' + tutorPlain(c))); lines.push('', 'Correct answer: ' + L[q.key] + ') ' + tutorPlain(q.choices[q.key]), "Student's answer (wrong): " + L[Number(resp)] + ') ' + tutorPlain(q.choices[Number(resp)])); }
+  else lines.push('', 'Correct answer: ' + bank.keyLabel(q), "Student's answer (wrong): " + resp);
   lines.push('', 'Official solution:', ...(q.explain || []).map((x, i) => (i + 1) + '. ' + tutorPlain(x)));
   if (q.why && q.type === 'mc' && q.why[Number(resp)]) lines.push('', 'Known reason students pick this answer: ' + tutorPlain(q.why[Number(resp)]));
-  lines.push('', "Explain to the student, in 3 to 5 short sentences, the most likely mistake that leads to their answer, and then how to reach the correct answer. Speak to them as \"you\". Use the same numbers as the question. Do not change the correct answer. Write plain text only: no markdown, no headings, no lists. Write any math inline between \\( and \\), in LaTeX.");
+  lines.push('', "Explain to the student, in 3 to 5 short sentences, the most likely mistake that leads to their answer, and then how to reach the correct answer. Speak to them as \"you\". Use the same numbers as the question. The correct answer and the official solution above are checked and always right: never say the student's answer is right, never name another choice as correct, and follow the official solution. Write plain text only: no markdown, no headings, no lists. Write any math inline between \\( and \\), in LaTeX.");
   return lines.join('\n');
 }
+// a quick guard: an explanation that names a different correct choice, or calls the student's choice right, is not shown
+function tutorContradicts(q, resp, text) {
+  if (q.type !== 'mc') return false;
+  const L = ['A', 'B', 'C', 'D'], key = L[q.key], mine = L[Number(resp)];
+  const said = [...text.matchAll(/(?:correct|right) (?:answer|choice|option) (?:is|would be|should be)\s*\(?([A-D])\b/gi)].map((m) => m[1].toUpperCase());
+  if (said.some((x) => x !== key)) return true;
+  if (new RegExp(`\\b(?:choice|answer|option)\\s*\\(?${mine}\\)?\\s+is\\s+(?:correct|right)`, 'i').test(text)) return true;
+  if (/\byour answer (?:is|was) (?:correct|right)/i.test(text)) return true;
+  return false;
+}
+const tutorCacheKey = (ref, resp) => 'tutor:c:' + crypto.createHash('sha1').update(JSON.stringify([ref, String(resp)])).digest('hex').slice(0, 24);
 async function tutorExplain(u, q, resp) {
   if (!tutorOn()) return { error: 'The AI tutor is not set up yet.', status: 503 };
   if (resp == null || resp === '' || bank.isCorrect(q, resp)) return { error: 'The AI tutor explains wrong answers only.', status: 400 };
   if (q.type === 'mc' && !(Number(resp) >= 0 && Number(resp) <= 3)) return { error: 'Bad answer', status: 400 };
-  const ck = 'tutor:c:' + crypto.createHash('sha1').update(JSON.stringify([q.ref, String(resp), TUTOR_MODEL])).digest('hex').slice(0, 24);
+  const ck = tutorCacheKey(q.ref, resp);
   const cached = await store.get(ck);
   if (cached) return { text: cached, left: tutorLeft(u), cached: true };
   if (!tutorLeft(u)) return { error: `You've used today's ${isPro(u) ? TUTOR_PER_DAY_PRO : TUTOR_PER_DAY} AI tutor explanations. They come back tomorrow.`, status: 429, limit: true };
   const day = dayOf(Date.now());
-  const used = await store.incr('tutor:n:' + day);
-  if (used > TUTOR_DAILY_CAP) return { error: 'The AI tutor is very busy today. Please try again tomorrow.', status: 429 };
+  if (Number(await store.get('tutor:n:' + day)) >= TUTOR_DAILY_CAP) return { error: 'The AI tutor is very busy today. Please try again tomorrow.', status: 429 };
   let text = '';
+  const fail = (status, msg, owner) => { TUTOR_STATUS.lastError = { at: Date.now(), status, model: TUTOR_MODEL, msg: owner }; console.warn('tutor', status, owner); return { error: msg, status: 502 }; };
   try {
-    const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), 20e3);
-    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${TUTOR_MODEL}:generateContent`, {
-      method: 'POST', signal: ctl.signal, headers: { 'Content-Type': 'application/json', 'x-goog-api-key': TUTOR_KEY },
-      body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: tutorPrompt(q, resp) }] }], generationConfig: { temperature: 0.3, maxOutputTokens: 400 } }) });
-    clearTimeout(tm);
-    const j = await r.json().catch(() => ({}));
-    if (!r.ok) { console.warn('tutor', r.status, j.error && j.error.message); return { error: r.status === 429 ? 'The AI tutor is very busy right now. Please try again in a minute.' : 'The AI tutor could not answer just now. Please try again later.', status: 502 }; }
+    let r, j;
+    for (let k = TUTOR_MODELS.indexOf(TUTOR_MODEL); k < TUTOR_MODELS.length; k++) {
+      TUTOR_MODEL = TUTOR_MODELS[Math.max(0, k)];
+      const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), 20e3);
+      r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${TUTOR_MODEL}:generateContent`, {
+        method: 'POST', signal: ctl.signal, headers: { 'Content-Type': 'application/json', 'x-goog-api-key': TUTOR_KEY },
+        body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: tutorPrompt(q, resp) }] }], generationConfig: { temperature: 0.3, maxOutputTokens: 400 } }) });
+      clearTimeout(tm);
+      j = await r.json().catch(() => ({}));
+      if (r.status === 404 && k + 1 < TUTOR_MODELS.length) { console.warn('tutor: model', TUTOR_MODEL, 'not available, trying the next one'); continue; } // a retired model
+      break;
+    }
+    if (!r.ok) {
+      const gm = (j && j.error && j.error.message) || '';
+      if (r.status === 429) return fail(429, 'The AI tutor is very busy right now. Please try again in a minute.', 'Google\'s free limit was reached (429). ' + gm);
+      if (r.status === 400 || r.status === 401 || r.status === 403) return fail(r.status, 'The AI tutor is not working right now. Please try again later.', 'Google refused the key (' + r.status + '). Check GEMINI_API_KEY on Render. ' + gm);
+      if (r.status === 404) return fail(404, 'The AI tutor is not working right now. Please try again later.', 'Google has no model named ' + TUTOR_MODEL + '. Set GEMINI_MODEL on Render to a current model. ' + gm);
+      return fail(r.status, 'The AI tutor could not answer just now. Please try again later.', 'Google answered ' + r.status + '. ' + gm);
+    }
     const parts = (((j.candidates || [])[0] || {}).content || {}).parts || [];
     text = parts.map((x) => x.text || '').join('').replace(/\*\*/g, '').replace(/^#+\s*/gm, '').trim().slice(0, 1500);
-  } catch (e) { console.warn('tutor', e.message); return { error: 'The AI tutor could not answer just now. Please try again later.', status: 502 }; }
-  if (!text) return { error: 'The AI tutor could not answer this one. The step-by-step solution is below.', status: 502 };
+  } catch (e) { return fail(0, 'The AI tutor could not answer just now. Please try again later.', 'No answer from Google: ' + e.message); }
+  if (!text) return fail(200, 'The AI tutor could not answer this one. The step-by-step solution is below.', 'Google sent an empty answer.');
+  if (tutorContradicts(q, resp, text)) { TUTOR_STATUS.lastBad = { at: Date.now(), t: q.ref.t }; console.warn('tutor: answer contradicted the key, hidden', q.ref.t, q.ref.s); return { error: "The AI tutor's explanation didn't match the official solution, so it isn't shown. The step-by-step solution below is checked.", status: 502 }; }
+  await store.incr('tutor:n:' + day); TUTOR_STATUS.lastOk = { at: Date.now(), model: TUTOR_MODEL };
   u.tutor = { day, n: (u.tutor && u.tutor.day === day ? u.tutor.n : 0) + 1 }; await saveUser(u);
   await store.set(ck, text, 60 * 864e5);
   return { text, left: tutorLeft(u) };
 }
 
+// one friendly line for the top of the daily bot message, and the button that goes with it
+function nudgeLine(u, now) {
+  now = now || Date.now();
+  const lastMock = (u.history && u.history[0] && u.history[0].at) || 0;
+  const name = (u.name || '').split(' ')[0];
+  const hi = name ? `Hey ${tgEsc(name)}` : 'Hey my friend';
+  if (!lastMock || now - lastMock > 5 * 864e5) return { text: `\u{1F44B} ${hi}! How about a full mock today? Afterwards we look at your mistakes together, so you know exactly what to practise. \u{1F4CA}`, button: '\u{1F4DD} Take a mock', hash: '#home' };
+  const due = mistakeCounts(u).due;
+  if (due) return { text: `\u{1F44B} ${hi}! ${due} question${due === 1 ? '' : 's'} from your mistake notebook ${due === 1 ? 'is' : 'are'} ready for a second try. \u{1F4D2} Fixing old mistakes is the fastest way to gain points.`, button: '\u{1F4D2} Open my notebook', hash: '#mistakes' };
+  const lines = [`\u{1F31F} ${hi}! Here's today's question. Small steps every day add up. \u{1F4AA}`, `\u{2600}\u{FE0F} ${hi}! A quick one to keep your brain warm: \u{1F9E0}`, `\u{1F680} ${hi}! Ready? Today's question is below.`];
+  return { text: lines[Math.floor(now / 864e5) % lines.length], button: null };
+}
 // ---------- streak saver: one evening message when a study streak of 2 days or more would end at midnight ----------
 const SAVER_HOUR = 20; // Tashkent time
 async function pushListAdd(uid) { const l = (await store.get('push:list')) || []; if (!l.includes(uid)) { l.push(uid); await store.set('push:list', l); } }
@@ -1839,7 +1918,7 @@ async function streakSaverTick(now) {
     for (const sub of subs) { const r = await PUSH.send(sub, { title: t.title, body: t.body, url: '/#daily', tag: 'streak-' + day }); if (r !== 'gone') keep.push(sub); if (r === 'ok') any = true; }
     if (keep.length !== subs.length) u.push = keep;
     if (BOT && BOT.ready && u.tg && u.tg.chat && u.tg.on !== false) {
-      try { await BOT.sendText(u.tg.chat, `\u{1F525} <b>${t.title}</b>\n${t.body}`, { reply_markup: BOT.appButton("Do today's Daily 5", '#daily') }); any = true; }
+      try { await BOT.sendText(u.tg.chat, `\u{1F525} <b>${t.title}</b> \u{1F525}\n${t.body} \u{1F4AA}`, { reply_markup: BOT.appButton("\u{26A1} Do today's Daily 5", '#daily') }); any = true; }
       catch (e) { console.warn('streak saver', e.message); }
     }
     u.saverDay = day; await saveUser(u);
@@ -1873,10 +1952,11 @@ async function botRecipients() {
   for (const uid of (await store.get('tg:list')) || []) { const u = await getUser(uid); if (u && u.tg && u.tg.chat && u.tg.on !== false) out.push(u); }
   return out;
 }
-async function botBroadcast(users, text, button, tag) {
+const annTexts = () => Object.fromEntries(Object.entries(ANN_KINDS).map(([k, v]) => [k, { title: v.title, text: v.text() }]));
+async function botBroadcast(users, text, button, tag, hash) {
   let sent = 0, failed = 0;
   for (const u of users) {
-    try { await BOT.sendText(u.tg.chat, text, { reply_markup: BOT.appButton(button, '#tour') }); sent++; }
+    try { await BOT.sendText(u.tg.chat, text, { reply_markup: BOT.appButton(button, hash || '#tour') }); sent++; }
     catch (e) { failed++; if (/blocked|deactivated|not found/i.test(e.message)) { u.tg.on = false; await saveUser(u); } }
     if (tag) { const st = (await store.get(tag)) || {}; st.sent = sent; st.failed = failed; await store.set(tag, st, 30 * 864e5); }
     await new Promise((r) => setTimeout(r, 60)); // Telegram allows about 30 messages a second
@@ -1892,9 +1972,19 @@ async function tourRemindTick(now) {
   console.log('Tournament reminders sent:', r.sent);
   return r.sent;
 }
+// ready texts for the owner's announcement card; nothing is sent until the owner presses Send on /admin
+const NEWS_TEXT = () => `\u{1F195} New in SAT math mock: the AI tutor \u{1F916}
+
+Got a question wrong? Tap "Ask the AI tutor" under the solution, and it explains why your answer was wrong and how to get the right one, step by step. \u{1F4A1} You get 5 explanations a day, free.
+
+Also new: a note on why each wrong choice is tempting \u{26A0}\u{FE0F}, a fast way for every question \u{26A1}, and your pacing after each mock \u{23F1}\u{FE0F}.
+
+\u{1F1FA}\u{1F1FF} Yangi: AI ustoz! Javobingiz noto'g'ri bo'lsa, yechim ostidagi "Ask the AI tutor" tugmasini bosing. AI ustoz xatoingizni va to'g'ri yo'lni tushuntirib beradi. Har kuni 5 ta tushuntirish bepul. \u{1F680}`;
+const ANN_KINDS = { news: { title: "What's new", button: 'Open SAT math mock', hash: '#home', text: NEWS_TEXT }, tour: { title: 'Tournament', button: 'Open the tournament', hash: '#tour', text: () => ANNOUNCE_TEXT() } };
 async function adminAnnounce(body) {
-  const tag = 'ann:' + TOUR.id;
-  const last = await store.get(tag);
+  const tag = 'ann:last';
+  const last = (await store.get(tag)) || (await store.get('ann:' + TOUR.id));
+  const kind = ANN_KINDS[body.kind] ? body.kind : 'news';
   if (body.action === 'send') {
     if (!BOT || !BOT.ready) return { error: 'The Telegram bot is not running, so nothing was sent.' };
     if (last && last.running && Date.now() - last.at < 30 * 60e3) return { error: 'An announcement is still being sent.' };
@@ -1905,15 +1995,15 @@ async function adminAnnounce(body) {
     const st = { at: Date.now(), text: raw, total: users.length, sent: 0, failed: 0, running: true };
     await store.set(tag, st, 30 * 864e5);
     const html = raw.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-    botBroadcast(users, html, 'Open the tournament', tag).then(async (r) => { const s2 = (await store.get(tag)) || st; Object.assign(s2, r, { running: false }); await store.set(tag, s2, 30 * 864e5); })
+    botBroadcast(users, html, ANN_KINDS[kind].button, tag, ANN_KINDS[kind].hash).then(async (r) => { const s2 = (await store.get(tag)) || st; Object.assign(s2, r, { running: false }); await store.set(tag, s2, 30 * 864e5); })
       .catch((e) => console.warn('announcement', e.message));
-    return { msg: `Sending to ${users.length} student${users.length === 1 ? '' : 's'} now.`, last: st, recipients: users.length, text: ANNOUNCE_TEXT(), bot: true };
+    return { msg: `Sending to ${users.length} student${users.length === 1 ? '' : 's'} now.`, last: st, recipients: users.length, text: ANN_KINDS[kind].text(), texts: annTexts(), bot: true };
   }
-  return { recipients: (await botRecipients()).length, last: last || null, text: ANNOUNCE_TEXT(), bot: !!(BOT && BOT.ready), remindAt: TOUR.remindAt };
+  return { recipients: (await botRecipients()).length, last: last || null, text: ANN_KINDS.news.text(), texts: annTexts(), bot: !!(BOT && BOT.ready), remindAt: TOUR.remindAt };
 }
 async function startBot() {
   BOT = tgLib.makeBot({ token: env.TELEGRAM_BOT_TOKEN, store, bank, publicUrl: PUBLIC_URL, secret: SECRET, getUser, saveUser, dayOf, pickQuestion: botQuestion, countdownText, santaInfo,
-    ownerStats, tourLine, tutorExplain, tutorOn, adminIds: String(env.ADMIN_TG_IDS || '').split(/[\s,;]+/).filter((x) => /^\d+$/.test(x)) });
+    ownerStats, tourLine, tutorExplain, tutorOn, nudgeLine, adminIds: String(env.ADMIN_TG_IDS || '').split(/[\s,;]+/).filter((x) => /^\d+$/.test(x)) });
   if (!BOT) return;
   await BOT.init();
   setInterval(() => BOT.tick().catch((e) => console.warn('reminders', e.message)), 10 * 60e3).unref();
@@ -1935,4 +2025,4 @@ if (require.main === module) {
   const stop = () => { try { store.flush(); } catch (e) {} process.exit(0); };
   process.on('SIGTERM', stop); process.on('SIGINT', stop);
 }
-module.exports = { server, store, init, startBot, countdownText, remindTick, tourRemindTick, streakSaverTick, mistakeCounts, TOUR, tourLine, _bot: () => BOT, _setBot: (b) => { BOT = b; } };
+module.exports = { server, store, init, startBot, countdownText, remindTick, tourRemindTick, streakSaverTick, mistakeCounts, nudgeLine, TOUR, tourLine, _bot: () => BOT, _setBot: (b) => { BOT = b; } };

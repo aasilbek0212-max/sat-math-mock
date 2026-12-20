@@ -259,9 +259,11 @@ body.exam .topbar, body.exam .mobnav, body.exam footer { display: none; }
 .timer .t.low { color: var(--bad); }
 .timer button { background: none; border: 1px solid var(--line); border-radius: 999px; padding: 1px 10px; font-size: 12px; color: var(--ink2); }
 .tools { display: flex; gap: 6px; justify-content: flex-end; }
-.tool { background: none; border: 0; display: flex; flex-direction: column; align-items: center; gap: 1px; font-size: 11.5px; font-weight: 600; color: var(--ink2); padding: 4px 8px; border-radius: 8px; }
-.tool svg { width: 21px; height: 21px; }
-.tool:hover, .tool.on { background: var(--surface2); color: var(--ink); }
+/* the exam toolbar, in the style of the real test app: small icons with a short label under each */
+.xtool { background: none; border: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 52px; font: 600 11px/1.1 var(--font); color: var(--ink2); padding: 5px 6px; border-radius: 8px; cursor: pointer; }
+.xtool em { font-style: normal; }
+.xtool svg { width: 19px; height: 19px; }
+.xtool:hover, .xtool.on { background: var(--surface2); color: var(--ink); }
 .exam-body { display: flex; min-height: calc(100vh - 62px - 66px); }
 .calc-pane { width: 440px; flex: none; border-right: 1px solid var(--line); background: var(--surface); position: sticky; top: 62px; height: calc(100vh - 62px - 66px); display: flex; flex-direction: column; }
 .calc-pane .head { display: flex; align-items: center; justify-content: space-between; padding: 6px 10px; border-bottom: 1px solid var(--line); font-weight: 700; font-size: 14px; }
@@ -333,8 +335,8 @@ body.exam .topbar, body.exam .mobnav, body.exam footer { display: none; }
 @media (max-width: 860px) {
   .calc-pane { position: fixed; inset: 62px 0 66px 0; width: auto; z-index: 30; height: auto; }
   .exam-title small { display: none; }
-  .tool { padding: 4px 5px; }
-  .tool em { display: none; }
+  .xtool { padding: 4px 5px; min-width: 0; }
+  .xtool em { display: none; }
   .exam-name { display: none; }
   .qpane { padding: 16px 12px 24px; }
   .qtext { font-size: 16.5px; }
@@ -762,7 +764,7 @@ canvas.sparkle { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer
 .tourboard tr.p1 .place svg { color: #d4a017; } .tourboard tr.p2 .place svg { color: #9aa4b2; } .tourboard tr.p3 .place svg { color: #b87333; }
 @media (prefers-reduced-motion: reduce) { .tourhero .snowline, .invdots span.on { animation: none; } }
 .choice:has(> .whynote) { flex-wrap: wrap; }
-.whynote { flex-basis: 100%; display: flex; gap: 8px; align-items: flex-start; margin: 2px 12px 10px 44px; font-size: 13px; line-height: 1.45; color: var(--muted); }
+.whynote { font-family: var(--font); flex-basis: 100%; display: flex; gap: 8px; align-items: flex-start; margin: 2px 12px 10px 44px; font-size: 13px; line-height: 1.45; color: var(--muted); }
 .whynote svg { width: 15px; height: 15px; flex: none; margin-top: 2px; color: var(--warn); }
 .choice.wrong .whynote { color: var(--ink); }
 .pacestrip { width: 100%; height: 70px; display: block; margin-top: 8px; background: var(--surface2, transparent); border-radius: 6px; }
@@ -2044,10 +2046,10 @@ function drawExam() {
     <div class="exam-title">Math: Module ${EXAM.stage}<small>Section 2 · Directions in each question</small></div>
     <div class="timer"><div class="t" id="tm"></div><button onclick="EXAM.hideTimer=!EXAM.hideTimer;tick()" id="tmbtn">Hide</button></div>
     <div class="tools">
-      <button class="tool" id="calcbtn" onclick="toggleCalc()">${ic('calc')}<em>Calculator</em></button>
-      <button class="tool" onclick="showReference()">${ic('sheet')}<em>Reference</em></button>
-      <button class="tool themebtn-t" onclick="toggleTheme();$('.themebtn-t').innerHTML=themeIcon()+'<em>Theme</em>'">${themeIcon()}<em>Theme</em></button>
-      <button class="tool" onclick="examMore()">${ic('more')}<em>More</em></button>
+      <button class="xtool" id="calcbtn" onclick="toggleCalc()">${ic('calc')}<em>Calculator</em></button>
+      <button class="xtool" onclick="showReference()">${ic('sheet')}<em>Reference</em></button>
+      <button class="xtool themebtn-t" onclick="toggleTheme();$('.themebtn-t').innerHTML=themeIcon()+'<em>Theme</em>'">${themeIcon()}<em>Theme</em></button>
+      <button class="xtool" onclick="examMore()">${ic('more')}<em>More</em></button>
     </div>
   </div></div>
   <div class="exam-body">
@@ -2302,7 +2304,7 @@ async function askTutor(btn, token, answer) {
   try {
     const r = await api('/api/tutor', { token, answer });
     if (ME.tutor) ME.tutor.left = r.left;
-    box.innerHTML = `<div class="tutorans"><div class="th">${ic('spark', 'sm')} <b>AI tutor</b><span class="small muted">${r.left} left today</span></div><p>${esc(r.text).replace(/\n+/g, '</p><p>')}</p>
+    box.innerHTML = `<div class="tutorans"><div class="th">${ic('spark', 'sm')} <b>AI tutor</b><span class="small muted">${r.left} left today</span></div><p>${esc(r.text).replace(/\$([^$\n]+)\$/g, '\\($1\\)').replace(/\n+/g, '</p><p>')}</p>
       <div class="small muted">Written by AI from the official solution. If it disagrees with the solution, trust the solution and tap Report a problem.</div></div>`;
     mathIn(box);
   } catch (e) { btn.disabled = false; btn.innerHTML = ic('spark', 'sm') + ' Why is my answer wrong? Ask the AI tutor'; toast(e.message, 4000); if (e.data && e.data.limit && ME.tutor) ME.tutor.left = 0; }
@@ -2370,7 +2372,7 @@ function reportExam() {
 const REPORT_TOK = {};
 function reportBtn(q, from) {
   if (!q || !q.token) return '';
-  const k = 'r' + Object.keys(REPORT_TOK).length; REPORT_TOK[k] = { token: q.token, from: from || 'review' };
+  const k = 'r' + Object.keys(REPORT_TOK).length; REPORT_TOK[k] = { token: q.token, from: from || 'review', answer: q.resp == null ? undefined : String(q.resp) };
   return `<button class="btn small ghost" onclick="reportModal(REPORT_TOK['${k}'])">${ic('flag', 'sm')} Report a problem</button>`;
 }
 function practiceSimilar(tid) { PR.f = { tid }; go('practice'); }

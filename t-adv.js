@@ -83,7 +83,7 @@ module.exports = [
   { id: 'exp-radical-eq', domain: 'adv', topic: 'Exponents & Radicals', skill: 'Radical equations and extraneous roots', level: 'H',
     gen(R) {
       // sqrt(x + a) = x - b. Squaring gives x^2 - (2b+1)x + (b^2 - a) = 0 with roots r1 = b + t (valid) and r2 = b + 1 - t (extraneous when t >= 2)
-      const b = R.int(1, 7), t = R.int(2, 6);
+      const b = R.int(1, 12), t = R.int(2, 8);
       const r1 = b + t, r2 = b + 1 - t, a = b * b - r1 * r2;
       if (r2 + a < 0 || a === 0) return this.gen(R);
       const fac = (r) => (r === 0 ? 'x' : L`(x ${sgn(-r)})`);
@@ -211,7 +211,7 @@ module.exports = [
     } },
   { id: 'quad-one-solution', domain: 'adv', topic: 'Quadratics', skill: 'Discriminant', level: 'H',
     gen(R) {
-      const c = R.pick([4, 9, 16, 25, 36, 49, 64, 81, 100, 121, 144]), a = R.pick([1, 1, 4, 9]);
+      const c = R.int(2, 15) ** 2, a = R.pick([1, 1, 4, 9, 16, 25]);
       const k = 2 * Math.sqrt(a * c);
       return { stem: L`${M(L`${coef(a, 'x^2')} + kx + ${c} = 0`)}<br>In the given equation, ${M('k')} is a positive constant. If the equation has exactly one real solution, what is the value of ${M('k')}?`,
         answer: num(k), wrong: [num(Math.sqrt(a * c)), num(4 * a * c), num(k / 2 + 1)], nums: true, spr: k,

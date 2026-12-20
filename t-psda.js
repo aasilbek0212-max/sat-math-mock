@@ -15,7 +15,7 @@ module.exports = [
     } },
   { id: 'pct-successive', domain: 'psda', topic: 'Percent; Ratio & Proportion', skill: 'Successive percent changes', level: 'H',
     gen(R) {
-      const up = R.pick([10, 20, 25, 30, 40, 50]), down = R.pick([10, 20, 25, 30, 40]);
+      const up = 5 * R.int(1, 12), down = 5 * R.int(1, 10); if (up === down) return this.gen(R);
       const final = round((1 + up / 100) * (1 - down / 100) * 100, 4);
       return { stem: L`The price of a jacket was increased by ${up}%. Later, the new price was decreased by ${down}%. The final price is ${M('p')}% of the original price. What is the value of ${M('p')}?`,
         answer: num(final), wrong: [num(100 + up - down), num(100 - up + down), num(round((1 - up / 100) * (1 + down / 100) * 100, 4))], nums: true, spr: final,
@@ -50,7 +50,7 @@ module.exports = [
     } },
   { id: 'unit-speed', domain: 'psda', topic: 'Unit Conversion', skill: 'Convert rates', level: 'M',
     gen(R) {
-      const v = R.int(2, 25) * 5; // m/s -> km/h
+      const v = R.int(8, 95); // m/s -> km/h
       const kmh = round(v * 3.6, 4);
       return { stem: L`A train travels at a constant speed of ${v} meters per second. What is this speed in kilometers per hour? (${M('1')} kilometer ${M('= 1{,}000')} meters)`,
         answer: num(kmh), wrong: [num(round(v / 3.6, 2)), num(v * 60), num(v * 1000 / 60)], nums: true, spr: kmh,
@@ -59,7 +59,7 @@ module.exports = [
     } },
   { id: 'unit-area', domain: 'psda', topic: 'Unit Conversion', skill: 'Convert square units', level: 'H',
     gen(R) {
-      const yd = R.int(2, 40);
+      const yd = R.int(2, 90);
       return { stem: L`A rug has an area of ${yd} square yards. What is the area of the rug, in square feet? (${M('1')} yard ${M('= 3')} feet)`,
         answer: num(yd * 9), wrong: [num(yd * 3), num(yd * 6), num(round(yd / 9, 2))], nums: true, spr: yd * 9,
         explain: [L`One square yard is ${M(L`3 \text{ ft} \times 3 \text{ ft} = 9`)} square feet.`, L`${M(L`${yd} \times 9 = ${yd * 9}`)} square feet.`],
