@@ -143,7 +143,7 @@ function fingerprint(q) {
 function normOpts(o) {
   if (o instanceof Set) return { avoid: o, recent: {}, seen: new Set() };
   o = o || {};
-  return { avoid: o.avoid || new Set(), recent: o.recent || {}, seen: o.seen || new Set() };
+  return { avoid: o.avoid || new Set(), recent: o.recent || {}, seen: o.seen || new Set(), numSeed: o.numSeed };
 }
 // least recently seen first; never-seen templates come first of all
 function freshest(R, pool, o) {
@@ -191,7 +191,9 @@ function pickModule(seed, planKey, opts) {
   const qs = []; let sprLeft = SPR_PER_MODULE;
   const candidates = R.shuffle(ordered.map((t, k) => k));
   const sprSeed = new Map(); // index -> seed that gives a typed-answer version
-  const baseSeed = (k) => (seed * 31 + k * 101 + 7) >>> 0;
+  // numSeed (if given) changes only the numbers: the same seed with another numSeed keeps the same question types in the same order
+  const ns = o.numSeed != null ? o.numSeed >>> 0 : seed;
+  const baseSeed = (k) => (ns * 31 + k * 101 + 7) >>> 0;
   for (const k of candidates) {
     if (sprLeft <= 0) break;
     for (let j = 0; j < 6; j++) { const s = (baseSeed(k) + j * 104729) >>> 0; if (tryMake(ordered[k].id, s, { spr: true, strict: true })) { sprSeed.set(k, s); sprLeft--; break; } }

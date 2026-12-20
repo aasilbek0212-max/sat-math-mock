@@ -60,6 +60,7 @@
   .pill.on { background: #fff4d6; color: #7a5600; border-color: #f0d27a; }
   button.sec { background: transparent; color: var(--brand); }
   code.c { font-size: 14px; font-weight: 700; letter-spacing: .5px; }
+  .anncard textarea { width: 100%; min-height: 170px; font: inherit; padding: 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg, #fff); color: inherit; }
   .cencard .clogo { width: 30px; height: 30px; object-fit: contain; border-radius: 6px; background: #fff; border: 1px solid var(--line); vertical-align: middle; }
   .cencard .row .clogo { width: 48px; height: 48px; }
   .cencard .cname { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; }
@@ -93,7 +94,7 @@ const dayName = (d) => new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { 
 let LAST = null, LAST_AT = 0, TIMER = null, TICK = null, BUSY = false, OFFLINE = false;
 const paused = () => localStorage.getItem(PAUSE_STORE) === '1';
 function getKey() { return localStorage.getItem(KEY_STORE) || sessionStorage.getItem(KEY_STORE) || ''; }
-function forget() { PRO_NODE = PRO_DATA = CEN_NODE = CEN_DATA = null; sessionStorage.removeItem(KEY_STORE); localStorage.removeItem(KEY_STORE); stopTimers(); LAST = null; showLogin(); }
+function forget() { PRO_NODE = PRO_DATA = CEN_NODE = CEN_DATA = ANN_NODE = ANN_DATA = null; sessionStorage.removeItem(KEY_STORE); localStorage.removeItem(KEY_STORE); stopTimers(); LAST = null; showLogin(); }
 function stopTimers() { clearInterval(TIMER); clearInterval(TICK); TIMER = TICK = null; }
 function showLogin(msg) {
   stopTimers();
@@ -224,6 +225,46 @@ function readLogo(file) {
     img.src = url;
   });
 }
+// ---------- Telegram announcement: the owner writes it, sees how many students get it, and sends it ----------
+let ANN_NODE = null, ANN_DATA = null;
+async function annCall(body, msgBox) {
+  const key = getKey(); if (!key) return showLogin();
+  try {
+    const r = await fetch('/api/admin/announce', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ key, ...body }), cache: 'no-store' });
+    const d = await r.json().catch(() => ({}));
+    if (r.status === 403) { forget(); return; }
+    if (!r.ok) throw new Error(d.error || 'Something went wrong.');
+    if (d.recipients != null) { ANN_DATA = d; fillAnn(); }
+    if (msgBox) { msgBox.className = 'msg' + (d.error ? ' bad' : ''); msgBox.textContent = d.error || d.msg || ''; }
+    return d;
+  } catch (e) { if (msgBox) { msgBox.className = 'msg bad'; msgBox.textContent = e.message; } }
+}
+function annCard() {
+  if (ANN_NODE) return ANN_NODE;
+  const txt = el('textarea', { maxlength: '1500' });
+  const msg = el('div', { class: 'msg' });
+  ANN_NODE = el('div', { class: 'card procard anncard' },
+    el('h2', {}, 'Tournament announcement in Telegram'),
+    el('p', { class: 'mute', style: 'margin:0' }, 'The bot also sends every connected student a reminder by itself 1 hour before the tournament opens, if the app is awake then. Use this to send an announcement yourself. It goes to every student who connected the bot and has not turned reminders off, with an "Open the tournament" button.'),
+    el('div', { id: 'annhead', class: 'mute', style: 'margin-top:10px' }, 'Loading…'),
+    el('div', { class: 'row' }, txt),
+    el('div', { class: 'row' }, el('button', { onclick: () => {
+      const n = ANN_DATA ? ANN_DATA.recipients : 0;
+      if (!txt.value.trim()) return;
+      if (confirm(`Send this announcement to ${n} student${n === 1 ? '' : 's'} in Telegram now? It can't be taken back.`)) annCall({ action: 'send', text: txt.value }, msg).then(() => setTimeout(() => annCall({ action: 'status' }), 4000));
+    } }, 'Send to all connected students'), el('button', { class: 'sec', onclick: () => { if (ANN_DATA) txt.value = ANN_DATA.text; } }, 'Reset the text')),
+    msg);
+  annCall({ action: 'status' }).then((d) => { if (d && d.text && !txt.value) txt.value = d.text; });
+  return ANN_NODE;
+}
+function fillAnn() {
+  const d = ANN_DATA; if (!d || !ANN_NODE) return;
+  const when = (t) => new Date(t).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+  const last = d.last ? (d.last.running ? `Sending now: ${d.last.sent} of ${d.last.total} done.` : `Last sent ${when(d.last.at)}: ${d.last.sent} delivered` + (d.last.failed ? `, ${d.last.failed} could not be reached.` : '.')) : 'Nothing sent yet.';
+  ANN_NODE.querySelector('#annhead').replaceChildren(
+    el('span', { class: 'pill' + (d.bot ? ' on' : '') }, d.bot ? 'Bot is running' : 'Bot is not running'), ' ',
+    `${d.recipients} student${d.recipients === 1 ? '' : 's'} will get it. ${last}`);
+}
 function centreCard() {
   if (CEN_NODE) return CEN_NODE;
   const name = el('input', { placeholder: 'Centre name, for example Global School', maxlength: '60', autocomplete: 'off' });
@@ -318,6 +359,7 @@ function draw(s, p) {
     el('div', { class: 'card' }, el('h2', {}, 'Newest students'), el('div', { class: 'scroll' }, recent)),
     proCard(),
     centreCard(),
+    annCard(),
     el('p', { class: 'mute' }, 'Tip: on your phone, add this page to the home screen to open it like an app.'));
   liveLine();
 }

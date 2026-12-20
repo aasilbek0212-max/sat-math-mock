@@ -80,3 +80,12 @@ Not affiliated with College Board. SAT is a trademark of College Board.
 - **Learning centres:** on `/admin`, make a link for a centre with its name and logo (`/#c/CODE`). Students who sign up with it, or open it while signed in and agree, show the centre on their results and certificates. The owner page lists each centre's students with their best and last scores. Students can leave from Your progress.
 - **New Year tournament:** one free full mock on December 31, Tashkent time, with the same questions for everyone and one try each. It doesn't use the weekly free mock. Mocks must be finished by 2 AM. Higher score ranks first, then the faster time. The top 10 get a certificate that `/verify` checks. The page stays up for a week after. Set `TOURNEY_DAY` (YYYY-MM-DD) on Render only to move the day.
 - Nothing new is needed on Render.
+
+
+## Fair tournament update (update 14)
+- The New Year tournament takes new starts from 00:00 to 22:00 Tashkent time on its day; places are final at 23:15.
+- Tournament mocks run on the server's clock: it keeps going if the student leaves, and when it runs out the module is handed in with the answers saved by then. Module 2 starts after a 1-minute break.
+- Everyone gets the same kinds of questions in the same order at the same difficulty, each with their own numbers.
+- Same score: less total time ranks first, then the earlier finish.
+- The bot sends connected students a reminder 1 hour before the tournament opens (while the app is awake), and mentions it in the evening question the day before and on the day.
+- /admin has a "Tournament announcement in Telegram" card: write the text, see how many students get it, and send it.

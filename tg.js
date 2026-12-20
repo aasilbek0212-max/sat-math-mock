@@ -224,7 +224,8 @@ function makeBot(opts) {
       const u = await getUser(uid);
       if (!u || !u.tg || !u.tg.on) continue;
       const fl = festiveLine(now), gl = giftLine(u);
-      const intro = [fl, countdownText(u, true), gl].filter(Boolean).join('\n\n');
+      const tl = opts.tourLine ? opts.tourLine(u, now) : '';
+      const intro = [fl, tl, countdownText(u, true), gl].filter(Boolean).join('\n\n');
       try { await sendQuestion(u, u.tg.chat, intro, gl ? [giftRow()] : null); sent++; }
       catch (e) { if (/blocked|deactivated|not found/i.test(e.message)) { u.tg.on = false; await saveUser(u); } }
       await new Promise((r) => setTimeout(r, 60));

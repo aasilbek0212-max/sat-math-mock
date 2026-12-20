@@ -1407,7 +1407,7 @@ async function viewHome() {
   const a = ME.activeInfo;
   // one clear next step: continue the mock in progress, or start a new one
   const main = a ? `<section class="card nextup resume"><div class="t"><div class="eyebrow">Mock in progress</div><h2>Module ${a.stage}, question ${a.cur + 1} of ${a.total}</h2>
-      <div class="muted small">${a.answered} answered · ${Math.floor(a.secondsLeft / 60)}:${String(a.secondsLeft % 60).padStart(2, '0')} left. The clock was paused while you were away.</div></div>
+      <div class="muted small">${a.answered} answered · ${Math.floor(a.secondsLeft / 60)}:${String(a.secondsLeft % 60).padStart(2, '0')} left. ${a.tour ? 'This is your tournament mock, and its clock keeps running.' : 'The clock was paused while you were away.'}</div></div>
       <div class="acts"><button class="btn primary big" onclick="resumeMock()">${ic('play', 'sm')} Continue where I stopped</button><button class="btn ghost small" onclick="abandonMock()">Discard this mock</button></div></section>`
     : ME.pro && ME.pro.freeMocks && !ME.pro.freeMocks.left ? `<section class="card nextup used"><div class="t"><div class="eyebrow">Full practice test</div><h2>This week's free mock is done</h2>
       <div class="muted small">Your next free mock opens ${fmtWhen(ME.pro.freeMocks.next)}. Until then, Daily 5 and practice keep you moving.</div></div>
@@ -1876,19 +1876,20 @@ function enterModule(m) {
   const saved = local && (!server || (local.at || 0) >= (server.at || 0)) ? local : server;
   const n = m.questions.length;
   let left = m.secondsLeft;
-  if (saved === local && local && typeof local.left === 'number') left = Math.min(left, local.left);
+  if (!m.tour && saved === local && local && typeof local.left === 'number') left = Math.min(left, local.left);
   EXAM = { id: m.id, stage: m.stage, route: m.route, qs: m.questions, cur: saved ? saved.cur || 0 : 0,
     ans: saved ? saved.ans : Array(n).fill(null), mark: saved ? saved.mark : Array(n).fill(false), elim: saved ? saved.elim : m.questions.map(() => [false, false, false, false]),
-    elimMode: false, left, deadline: null, hideTimer: false, calc: false, page: saved && saved.review ? 'review' : 'q', submitting: false, dirty: false };
+    elimMode: false, left, deadline: m.tour ? Date.now() + m.deadlineIn : null, tour: !!m.tour, hideTimer: false, calc: false, page: saved && saved.review ? 'review' : 'q', submitting: false, dirty: false };
   if (m.stage === 2 && !saved) { moduleIntro(); return; }
   drawExam();
   if (saved && (saved.cur || saved.ans.some((x) => x != null))) toast(`Welcome back. You are on question ${EXAM.cur + 1}, with ${fmtClock(EXAM.left)} left.`, 3500);
 }
 const fmtClock = (sec) => Math.floor(sec / 60) + ':' + String(Math.max(0, sec) % 60).padStart(2, '0');
-// the clock only runs while the exam is on screen
+// the clock only runs while the exam is on screen; in the tournament it follows the server's clock and never stops
 function clockStart() { if (EXAM && !EXAM.deadline) EXAM.deadline = Date.now() + EXAM.left * 1000; }
-function clockStop() { if (EXAM && EXAM.deadline) { EXAM.left = Math.max(0, Math.round((EXAM.deadline - Date.now()) / 1000)); EXAM.deadline = null; } }
-function secLeft() { return EXAM.deadline ? Math.max(0, Math.round((EXAM.deadline - Date.now()) / 1000)) : EXAM.left; }
+function clockStop() { if (EXAM && EXAM.deadline && !EXAM.tour) { EXAM.left = Math.max(0, Math.round((EXAM.deadline - Date.now()) / 1000)); EXAM.deadline = null; } }
+function secLeft() { return EXAM.deadline ? Math.max(0, Math.min(CONFIG_MODULE_SECONDS, Math.round((EXAM.deadline - Date.now()) / 1000))) : EXAM.left; }
+const CONFIG_MODULE_SECONDS = 35 * 60;
 let SAVE_T = null, LAST_SYNC = 0;
 function syncBody() { return { stage: EXAM.stage, left: secLeft(), ans: EXAM.ans, mark: EXAM.mark, elim: EXAM.elim, cur: EXAM.cur, review: EXAM.page === 'review' }; }
 async function syncExam(beacon) {
@@ -1909,10 +1910,19 @@ window.addEventListener('pagehide', () => { if (EXAM && $('#tm')) { clockStop();
 function moduleIntro() {
   winterOff(); homeSnowOff(); document.body.classList.add('exam');
   $('#top').innerHTML = ''; $('#mobnav').innerHTML = '';
+  const brk = EXAM.tour ? Math.max(0, Math.round((EXAM.deadline - Date.now()) / 1000) - CONFIG_MODULE_SECONDS) : 0;
   $('#app').innerHTML = `<div class="wrap" style="max-width:640px;padding-top:40px"><div class="card" style="text-align:center;padding:30px">
     <div style="color:var(--good)">${ic('check', 'lg')}</div><h1>Module 1 is done</h1>
-    <p class="sub">Module 2 has 22 more questions and its own 35 minutes. The timer starts when you begin.</p>
+    <p class="sub">${EXAM.tour ? `Module 2 has 22 more questions and its own 35 minutes. You have a short break: the timer starts in <b id="brk">${brk}</b> s, or when you tap Start.`
+      : 'Module 2 has 22 more questions and its own 35 minutes. The timer starts when you begin.'}</p>
     <button class="btn primary big" onclick="drawExam()">Start Module 2</button></div></div>`;
+  if (EXAM.tour) {
+    const id = EXAM.id, iv = setInterval(() => {
+      const el = $('#brk'); if (!EXAM || EXAM.id !== id || !el) return clearInterval(iv);
+      const b = Math.max(0, Math.round((EXAM.deadline - Date.now()) / 1000) - CONFIG_MODULE_SECONDS); el.textContent = b;
+      if (!b) { clearInterval(iv); drawExam(); }
+    }, 500);
+  }
 }
 function persist() {
   try { localStorage.setItem(saveKey(), JSON.stringify({ ans: EXAM.ans, mark: EXAM.mark, elim: EXAM.elim, cur: EXAM.cur, review: EXAM.page === 'review', left: secLeft(), at: Date.now() })); } catch (e) {}
@@ -2051,10 +2061,11 @@ async function submitModule(auto) {
 }
 function examMore() {
   modal(`<div class="mh"><h2>More</h2>${closeBtn()}</div>
-    <p class="muted">Your answers and the time left are saved in your account as you go. If you close the app, the clock stops and you continue from the same question next time, on any device.</p>
+    <p class="muted">${EXAM.tour ? 'This is your tournament mock. Your answers are saved as you go, but the clock keeps running if you leave, and when the time runs out the module is handed in with the answers saved by then.'
+      : 'Your answers and the time left are saved in your account as you go. If you close the app, the clock stops and you continue from the same question next time, on any device.'}</p>
     <div class="grid" style="gap:10px">
       <button class="btn block" onclick="closeModal();showDirections()">${ic('sheet')}<span class="grow">Directions</span></button>
-      <button class="btn block" onclick="closeModal();leaveExam()">${ic('home')}<span class="grow">Save and leave (the clock stops)</span></button>
+      <button class="btn block" onclick="closeModal();leaveExam()">${ic('home')}<span class="grow">${EXAM.tour ? 'Save and leave (the clock keeps running)' : 'Save and leave (the clock stops)'}</span></button>
     </div>`);
 }
 async function leaveExam() { clockStop(); persist(); await syncExam(false); clearInterval(TICK); localStorage.removeItem('satm-inexam'); EXAM = null; window.CALC = null; shell(); go('home'); setTimeout(() => askReminders(), 900); }
@@ -2710,8 +2721,8 @@ async function viewTour() {
   TOUR_DATA = t;
   const day = tourDayText(t);
   const state = t.phase === 'soon' ? `Opens in <b id="tourcd">…</b>`
-    : t.phase === 'open' ? (t.playing ? 'Your tournament mock is open.' : t.used ? 'You have used your try. The board updates as students finish.' : 'Open now, until midnight in Tashkent.')
-    : t.phase === 'finishing' ? 'Starting time is over. Students who started can finish until 2 AM.' : 'The tournament is over. These are the final places.';
+    : t.phase === 'open' ? (t.playing ? 'Your tournament mock is open, and its clock is running.' : t.used ? 'You have used your try. The board updates as students finish.' : `Open now. You can start until ${tashClock(t.end)} Tashkent time.`)
+    : t.phase === 'finishing' ? `Starting time is over. Students who started are finishing, and the places are final at ${tashClock(t.finish)}.` : 'The tournament is over. These are the final places.';
   const action = t.phase === 'open' && !t.used ? `<button class="btn light big" onclick="startTourMock()">${ic('play', 'sm')} Start my tournament mock</button>`
     : t.playing ? `<button class="btn light big" onclick="doStartTour()">${ic('play', 'sm')} Continue my tournament mock</button>`
     : t.cert ? `<button class="btn light big" onclick="tourCertificate()">${ic('award', 'sm')} Get my certificate</button>` : '';
@@ -2729,11 +2740,12 @@ async function viewTour() {
     </section>
     <div class="grid g2" style="margin-top:14px">
       <div class="card"><h3>How it works</h3><ul class="rules">
-        <li>${ic('calendar', 'sm')}<span>Open from midnight to midnight on ${day}, Tashkent time.</span></li>
+        <li>${ic('calendar', 'sm')}<span>Start any time from ${tashClock(t.start)} to ${tashClock(t.end)} on ${day}, Tashkent time. Places are final at ${tashClock(t.finish)}.</span></li>
         <li>${ic('gift', 'sm')}<span>Free for everyone, and it doesn't use your weekly free mock.</span></li>
-        <li>${ic('layers', 'sm')}<span>A full adaptive mock: 2 modules, 44 questions, 70 minutes. Everyone gets the same questions.</span></li>
-        <li>${ic('flag', 'sm')}<span>One try. Leaving the mock still uses it. Finish by 2 AM for your score to count.</span></li>
-        <li>${ic('clock', 'sm')}<span>Higher score ranks first. With the same score, the faster time wins.</span></li>
+        <li>${ic('layers', 'sm')}<span>A full adaptive mock: 2 modules, 44 questions, 35 minutes each. Everyone gets the same kinds of questions at the same difficulty, each with their own numbers, so sharing answers doesn't help.</span></li>
+        <li>${ic('clock', 'sm')}<span>The timer runs on our server. It doesn't stop if you leave or close the app. When it runs out, the module is handed in with the answers saved by then.</span></li>
+        <li>${ic('flag', 'sm')}<span>One try. Leaving or discarding the mock still uses it.</span></li>
+        <li>${ic('trophy', 'sm')}<span>Higher score ranks first. With the same score, less total time wins. With the same time too, the earlier finish wins.</span></li>
         <li>${ic('award', 'sm')}<span>The top ${t.top} get a New Year certificate that anyone can check.</span></li></ul></div>
       <div class="card"><div class="card-h"><h3>Leaderboard</h3><span class="muted small">${t.count} student${t.count === 1 ? '' : 's'}</span></div>${board}</div>
     </div>
@@ -2746,9 +2758,10 @@ async function viewTour() {
     const iv = setInterval(tick, 1000); tick();
   }
 }
+const tashClock = (t) => new Date(t + 5 * 3600e3).toISOString().slice(11, 16);
 function startTourMock() {
   modal(`<div class="mh"><h2>Start your tournament mock?</h2>${closeBtn()}</div>
-    <p>You get one try: 2 modules, 44 questions and 70 minutes. If you leave the mock, the try is still used. Finish by 2 AM Tashkent time for your score to count.</p>
+    <p>You get one try: 2 modules, 44 questions, 35 minutes each. The timer runs on our server and keeps going if you leave the app, so pick a time when you can sit for about 75 minutes.</p>
     <div class="row"><button class="btn primary" onclick="doStartTour()">${ic('play', 'sm')} Start now</button><button class="btn ghost" onclick="closeModal()">Not yet</button></div>`);
 }
 async function doStartTour() {

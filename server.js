@@ -28,6 +28,8 @@ const store = makeStore(env);
 const PUSH = makePush({ store, env });
 const REMIND_AFTER = Math.max(1, Number(env.REMIND_AFTER_MIN) || 60) * 60e3; // remind a student this long after they leave a mock unfinished
 const MODULE_SECONDS = 35 * 60;
+// tournament: answers saved up to 20 s after the time runs out still count, and a submit up to 60 s late is taken as sent
+const TOUR_SAVE_GRACE = 20e3, TOUR_GRACE = 60e3;
 const COOKIE = 'satm';
 const MAX_HISTORY = 100, MAX_MISTAKES = 300;
 
@@ -226,14 +228,16 @@ const publicQ = (q) => Object.assign(bank.publicQ(q), { ref: undefined });
 // ---------- mocks ----------
 const mockKey = (id) => 'mock:' + id;
 async function startMock(u, opt = {}) {
-  // a tournament mock uses the same seed and no memory of seen questions, so every student gets the same questions
+  // a tournament mock uses the same seed, so every student gets the same kinds of questions in the same order at the same difficulty,
+  // and its own numbers (numSeed), so passing answers to a friend doesn't help
   const seed = opt.tour ? TOUR_SEED : randSeed();
+  const numSeed = opt.tour ? randSeed() : undefined;
   await ensureMem(u);
-  const m1 = bank.buildModule(seed, 'm1', opt.tour ? undefined : memOpts(u));
+  const m1 = bank.buildModule(seed, 'm1', opt.tour ? { numSeed } : memOpts(u));
   remember(u, m1);
   const mock = { id: newId(), uid: u.uid, seed, created: Date.now(), stage: 1, route: null,
     m1: m1.map((q) => q.ref), a1: [], m2: null, a2: [], start1: Date.now(), start2: null, used1: 0, used2: 0, prog1: null, prog2: null, done: null };
-  if (opt.tour) mock.tour = opt.tour;
+  if (opt.tour) { mock.tour = opt.tour; mock.numSeed = numSeed; }
   mock.rq = 1;
   await store.set(mockKey(mock.id), mock);
   await store.set('rq:' + u.uid, mock.id);
@@ -244,10 +248,14 @@ function moduleView(mock) {
   const n = mock.stage;
   const refs = n === 1 ? mock.m1 : mock.m2;
   return { id: mock.id, stage: n, route: mock.route, questions: refs.map((r) => publicQ(bank.fromRef(r))),
-    secondsLeft: secondsLeft(mock), totalSeconds: MODULE_SECONDS, progress: mock['prog' + n] || null };
+    secondsLeft: secondsLeft(mock), totalSeconds: MODULE_SECONDS, progress: mock['prog' + n] || null,
+    tour: !!mock.tour, deadlineIn: mock.tour ? tourDeadline(mock) - Date.now() : null };
 }
+// a tournament module ends at a fixed time on the server's clock: it keeps running if the student leaves
+const tourDeadline = (mock) => (mock.stage === 1 ? mock.start1 : mock.start2) + MODULE_SECONDS * 1000;
 // time used so far in the current module; the clock only runs while the student has the exam open
 function secondsLeft(mock) {
+  if (mock.tour) return Math.max(0, Math.min(MODULE_SECONDS, Math.round((tourDeadline(mock) - Date.now()) / 1000)));
   const n = mock.stage, used = mock['used' + n];
   if (typeof used === 'number') return Math.max(0, MODULE_SECONDS - used);
   const started = n === 1 ? mock.start1 : mock.start2; // mocks started before this update
@@ -256,7 +264,7 @@ function secondsLeft(mock) {
 function activeSummary(mock) {
   const p = mock['prog' + mock.stage];
   const n = (mock.stage === 1 ? mock.m1 : mock.m2).length;
-  return { id: mock.id, stage: mock.stage, cur: p ? p.cur : 0, answered: p ? p.ans.filter((a) => a != null).length : 0, total: n, secondsLeft: secondsLeft(mock) };
+  return { id: mock.id, stage: mock.stage, cur: p ? p.cur : 0, answered: p ? p.ans.filter((a) => a != null).length : 0, total: n, secondsLeft: secondsLeft(mock), tour: !!mock.tour };
 }
 function cleanAnswers(arr, n) { const out = []; for (let i = 0; i < n; i++) { const v = Array.isArray(arr) ? arr[i] : null; out.push(v == null || v === '' ? null : String(v).slice(0, 12)); } return out; }
 function resultView(mock, u) {
@@ -658,7 +666,9 @@ async function centreList() {
 const TOUR = (() => {
   const day = /^\d{4}-\d{2}-\d{2}$/.test(env.TOURNEY_DAY || '') ? env.TOURNEY_DAY : '2026-12-31';
   const start = Date.parse(day + 'T00:00:00+05:00'); // Tashkent time
-  return { id: 'ny-' + day, day, start, end: start + 864e5, finish: start + 864e5 + 2 * 3600e3, until: start + 8 * 864e5, title: 'New Year SAT Math Tournament', top: 10 };
+  // starts are allowed from 00:00 to 22:00; the server clock then gives everyone at most 71 minutes, so all results are in by 23:15
+  const end = start + 22 * 3600e3;
+  return { id: 'ny-' + day, day, start, end, finish: end + 75 * 60e3, until: start + 8 * 864e5, remindAt: start - 3600e3, title: 'New Year SAT Math Tournament', top: 10 };
 })();
 const TOUR_SEED = (() => { let h = 2166136261; for (const ch of TOUR.id) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0; return h; })();
 const tourKey = () => 'tour:' + TOUR.id;
@@ -667,11 +677,17 @@ async function tourRows() {
   const b = (await store.get(tourKey())) || {};
   return Object.entries(b).map(([uid, v]) => ({ uid, name: v.n, score: v.s, t: v.t, at: v.at })).sort((a, c) => c.score - a.score || a.t - c.t || a.at - c.at).map((r, i) => Object.assign(r, { place: i + 1 }));
 }
+// time a tournament mock took, by the server's clock: module 1 from its start to its submit, module 2 from its start to the finish
+function tourTime(mock) {
+  const m1 = Math.max(0, Math.min(MODULE_SECONDS, Math.round(((mock.sub1 || mock.start2 || mock.done) - mock.start1) / 1000)));
+  const m2 = Math.max(0, Math.min(MODULE_SECONDS, Math.round((mock.done - (mock.start2 || mock.done)) / 1000)));
+  return m1 + m2;
+}
 async function tourAdd(u, mock) {
   if (mock.tour !== TOUR.id || !(mock.start1 < TOUR.end) || mock.done > TOUR.finish) return;
   const b = (await store.get(tourKey())) || {};
   if (b[u.uid]) return;
-  b[u.uid] = { n: u.username || u.name, s: mock.score, t: Math.min(2 * MODULE_SECONDS, (mock.used1 || 0) + (mock.used2 || 0)), at: mock.done };
+  b[u.uid] = { n: u.username || u.name, s: mock.score, t: tourTime(mock), at: mock.done };
   await store.set(tourKey(), b, 60 * 864e5);
 }
 const ordinal = (n) => n + (n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
@@ -794,6 +810,18 @@ async function handle(req, res) {
       return fail(res, 403, 'Wrong key.');
     }
     return send(res, 200, await adminCentres(body));
+  }
+  if (req.method === 'POST' && p === '/api/admin/announce') {
+    if (!env.ADMIN_KEY) return fail(res, 503, 'Add ADMIN_KEY on Render first.');
+    const ip = (req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
+    const bad = adminFails.get(ip);
+    if (bad && Date.now() - bad.t < 10 * 60e3 && bad.n >= 10) return fail(res, 429, 'Too many wrong keys. Please wait a few minutes.');
+    const body = await readBody(req);
+    if (!sameKey(String(body.key || ''), env.ADMIN_KEY)) {
+      const h = bad && Date.now() - bad.t < 10 * 60e3 ? bad : { t: Date.now(), n: 0 }; h.n++; adminFails.set(ip, h); if (adminFails.size > 2000) adminFails.clear();
+      return fail(res, 403, 'Wrong key.');
+    }
+    return send(res, 200, await adminAnnounce(body));
   }
   if (req.method === 'GET' && p === '/api/centre/peek') {
     const c = await store.get(centreKey(cleanCentre(url.searchParams.get('code'))));
@@ -945,7 +973,7 @@ async function handle(req, res) {
         if (old && !old.done) return send(res, 200, moduleView(old));
         return fail(res, 409, 'You have already used your tournament try.');
       }
-      if (ph !== 'open') return fail(res, 400, 'The tournament is closed. The results are on the tournament page.');
+      if (ph !== 'open') return fail(res, 400, 'Starting time is over: the last start was 22:00 Tashkent time. The results are on the tournament page.');
       if (u.active) { const old = await store.get(mockKey(u.active)); if (old && !old.done) return send(res, 409, { error: 'Finish or leave the mock you have open, then start the tournament.', code: 'active' }); }
       const mock = await startMock(u, { tour: TOUR.id });
       u.tour = { id: TOUR.id, mock: mock.id, at: Date.now() }; await saveUser(u);
@@ -979,6 +1007,7 @@ async function handle(req, res) {
     if (mock.done) return send(res, 200, { finished: true, result: await withCert(u, mock, resultView(mock, u)) });
     const body = await readBody(req);
     if (Number(body.stage) !== mock.stage) return fail(res, 409, 'This module was already submitted');
+    if (mock.tour && Date.now() > tourDeadline(mock) + TOUR_GRACE) { const pr = mock['prog' + mock.stage]; body.answers = pr ? pr.ans : []; }
     if (mock.stage === 1) {
       mock.a1 = cleanAnswers(body.answers, mock.m1.length);
       const qs = mock.m1.map((r) => bank.fromRef(r));
@@ -986,9 +1015,11 @@ async function handle(req, res) {
       mock.route = bank.routeFromModule1(items);
       const avoid = new Set(mock.m1.map((r) => r.t));
       await ensureMem(u);
-      const m2q = bank.buildModule((mock.seed ^ 0x9e3779b9) >>> 0, mock.route, mock.tour ? undefined : memOpts(u, avoid));
+      const m2q = bank.buildModule((mock.seed ^ 0x9e3779b9) >>> 0, mock.route, mock.tour ? { numSeed: (mock.numSeed ^ 0x9e3779b9) >>> 0 } : memOpts(u, avoid));
       mock.m2 = m2q.map((q) => q.ref);
       mock.stage = 2; mock.start2 = Date.now(); mock.used2 = 0;
+      // tournament: module 2's clock starts after a 1-minute break (or as soon as the student taps Start, which only uses less of it)
+      if (mock.tour) { mock.sub1 = Math.min(Date.now(), mock.start1 + MODULE_SECONDS * 1000); mock.start2 = Date.now() + 60e3; }
       await store.set(mockKey(mock.id), mock);
       remember(u, m2q); await saveUser(u);
       return send(res, 200, moduleView(mock));
@@ -1020,7 +1051,8 @@ async function handle(req, res) {
     const body = await readBody(req);
     if (Number(body.stage) !== mock.stage) return send(res, 200, { ok: false });
     const n = (mock.stage === 1 ? mock.m1 : mock.m2).length;
-    const left = Math.max(0, Math.min(MODULE_SECONDS, Math.round(Number(body.left))));
+    if (mock.tour && Date.now() > tourDeadline(mock) + TOUR_SAVE_GRACE) return send(res, 200, { ok: false, secondsLeft: 0 });
+    const left = mock.tour ? NaN : Math.max(0, Math.min(MODULE_SECONDS, Math.round(Number(body.left))));
     if (Number.isFinite(left)) { const used = MODULE_SECONDS - left; const k = 'used' + mock.stage; mock[k] = Math.max(typeof mock[k] === 'number' ? mock[k] : 0, used); }
     const bools = (a) => Array.from({ length: n }, (_, i) => !!(Array.isArray(a) && a[i]));
     mock['prog' + mock.stage] = { ans: cleanAnswers(body.ans, n), mark: bools(body.mark),
@@ -1330,12 +1362,70 @@ function startReminders() {
   setInterval(() => remindTick().catch((e) => console.warn('reminders', e.message)), 5 * 60e3).unref();
   setTimeout(() => remindTick().catch(() => {}), 60e3).unref();
 }
+// ---------- tournament messages in the bot: a reminder 1 hour before it opens, and an announcement the owner sends from /admin ----------
+const tashTime = (t) => new Date(t + 5 * 3600e3).toISOString().slice(11, 16);
+const tourDayName = () => new Date(TOUR.day + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'long', day: 'numeric', timeZone: 'UTC' });
+function tourInfoText() {
+  return `${tashTime(TOUR.start)} to ${tashTime(TOUR.end)}`;
+}
+function tourLine(u, now) { // added to the evening question on the day before and on the day itself
+  now = now || Date.now();
+  if (now < TOUR.start - 30 * 3600e3 || now >= TOUR.end || (u.tour && u.tour.id === TOUR.id)) return '';
+  return now < TOUR.start ? `\u{1F386} <b>Tomorrow: the New Year SAT Math Tournament.</b> One free try, any time from ${tourInfoText()} Tashkent time. The top ${TOUR.top} get certificates.`
+    : `\u{1F386} <b>The New Year SAT Math Tournament is open now.</b> You can start until ${tashTime(TOUR.end)} Tashkent time.`;
+}
+const ANNOUNCE_TEXT = () => `\u{1F386} New Year SAT Math Tournament\n\n${tourDayName()}, Tashkent time. Start any time from ${tourInfoText()}.\n\nOne free try: a full adaptive mock with 44 questions and 70 minutes. Everyone gets the same kinds of questions at the same difficulty. The top ${TOUR.top} get a certificate that anyone can check.\n\nGood luck!`;
+async function botRecipients() {
+  const out = [];
+  for (const uid of (await store.get('tg:list')) || []) { const u = await getUser(uid); if (u && u.tg && u.tg.chat && u.tg.on !== false) out.push(u); }
+  return out;
+}
+async function botBroadcast(users, text, button, tag) {
+  let sent = 0, failed = 0;
+  for (const u of users) {
+    try { await BOT.sendText(u.tg.chat, text, { reply_markup: BOT.appButton(button, '#tour') }); sent++; }
+    catch (e) { failed++; if (/blocked|deactivated|not found/i.test(e.message)) { u.tg.on = false; await saveUser(u); } }
+    if (tag) { const st = (await store.get(tag)) || {}; st.sent = sent; st.failed = failed; await store.set(tag, st, 30 * 864e5); }
+    await new Promise((r) => setTimeout(r, 60)); // Telegram allows about 30 messages a second
+  }
+  return { sent, failed };
+}
+async function tourRemindTick(now) {
+  now = now || Date.now();
+  if (!BOT || !BOT.ready || now < TOUR.remindAt || now >= TOUR.start) return 0;
+  if (!(await store.add('tour:remind:' + TOUR.id, now))) return 0;
+  const users = (await botRecipients()).filter((u) => !(u.tour && u.tour.id === TOUR.id));
+  const r = await botBroadcast(users, `\u23F0 <b>The New Year SAT Math Tournament opens in 1 hour</b>, at ${tashTime(TOUR.start)} Tashkent time.\n\nYou can start any time until ${tashTime(TOUR.end)} on ${tourDayName()}. One free try, 70 minutes, and the top ${TOUR.top} get certificates.`, 'Open the tournament');
+  console.log('Tournament reminders sent:', r.sent);
+  return r.sent;
+}
+async function adminAnnounce(body) {
+  const tag = 'ann:' + TOUR.id;
+  const last = await store.get(tag);
+  if (body.action === 'send') {
+    if (!BOT || !BOT.ready) return { error: 'The Telegram bot is not running, so nothing was sent.' };
+    if (last && last.running && Date.now() - last.at < 30 * 60e3) return { error: 'An announcement is still being sent.' };
+    if (last && Date.now() - last.at < 10 * 60e3) return { error: 'You sent one less than 10 minutes ago. Please wait before sending another.' };
+    const raw = String(body.text || '').trim().slice(0, 1500);
+    if (!raw) return { error: 'Type the announcement first.' };
+    const users = await botRecipients();
+    const st = { at: Date.now(), text: raw, total: users.length, sent: 0, failed: 0, running: true };
+    await store.set(tag, st, 30 * 864e5);
+    const html = raw.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    botBroadcast(users, html, 'Open the tournament', tag).then(async (r) => { const s2 = (await store.get(tag)) || st; Object.assign(s2, r, { running: false }); await store.set(tag, s2, 30 * 864e5); })
+      .catch((e) => console.warn('announcement', e.message));
+    return { msg: `Sending to ${users.length} student${users.length === 1 ? '' : 's'} now.`, last: st, recipients: users.length, text: ANNOUNCE_TEXT(), bot: true };
+  }
+  return { recipients: (await botRecipients()).length, last: last || null, text: ANNOUNCE_TEXT(), bot: !!(BOT && BOT.ready), remindAt: TOUR.remindAt };
+}
 async function startBot() {
   BOT = tgLib.makeBot({ token: env.TELEGRAM_BOT_TOKEN, store, bank, publicUrl: PUBLIC_URL, secret: SECRET, getUser, saveUser, dayOf, pickQuestion: botQuestion, countdownText, santaInfo,
-    ownerStats, adminIds: String(env.ADMIN_TG_IDS || '').split(/[\s,;]+/).filter((x) => /^\d+$/.test(x)) });
+    ownerStats, tourLine, adminIds: String(env.ADMIN_TG_IDS || '').split(/[\s,;]+/).filter((x) => /^\d+$/.test(x)) });
   if (!BOT) return;
   await BOT.init();
   setInterval(() => BOT.tick().catch((e) => console.warn('reminders', e.message)), 10 * 60e3).unref();
+  setInterval(() => tourRemindTick().catch((e) => console.warn('tournament reminder', e.message)), 5 * 60e3).unref();
+  setTimeout(() => tourRemindTick().catch(() => {}), 40e3).unref();
   setTimeout(() => BOT.tick().catch(() => {}), 30e3).unref();
 }
 
@@ -1352,4 +1442,4 @@ if (require.main === module) {
   const stop = () => { try { store.flush(); } catch (e) {} process.exit(0); };
   process.on('SIGTERM', stop); process.on('SIGINT', stop);
 }
-module.exports = { server, store, init, startBot, countdownText, remindTick, _bot: () => BOT, _setBot: (b) => { BOT = b; } };
+module.exports = { server, store, init, startBot, countdownText, remindTick, tourRemindTick, TOUR, tourLine, _bot: () => BOT, _setBot: (b) => { BOT = b; } };
