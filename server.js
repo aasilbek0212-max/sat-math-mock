@@ -1223,7 +1223,7 @@ async function handle(req, res) {
       first: u.history.length ? u.history[u.history.length - 1].score : null, recent: u.history.slice(0, 5).map((h) => ({ score: h.score, at: h.at })), tree: u.history.slice(0, 20).map((h) => ({ score: h.score, at: h.at })),
       goal: u.goal || null, act: (u.act || []).slice(-120), joined: u.created, daily: dailyStreak(u), santa: santaInfo(u), streak: studyStreak(u), pro: proView(u), lbHide: !!u.lbHide, role: isTeacher(u) ? 'teacher' : 'student', classes: (u.cls || []).length,
       telegram: { bot: BOT && BOT.username ? BOT.username : null, linked: !!(u.tg && u.tg.chat), on: !!(u.tg && u.tg.on), hour: BOT && BOT.hourOf ? BOT.hourOf(u) : 18, hours: BOT && BOT.HOURS ? BOT.HOURS : [] },
-      saver: !u.saverOff, notices: (u.notices || []).filter((x) => !x.seen).slice(0, 5), tutor: tutorOn() ? { left: tutorLeft(u), perDay: isPro(u) ? TUTOR_PER_DAY_PRO : TUTOR_PER_DAY } : null,
+      fact: factView(u), factStats: u.factStats || { n: 0, right: 0 }, saver: !u.saverOff, notices: (u.notices || []).filter((x) => !x.seen).slice(0, 5), tutor: tutorOn() ? { left: tutorLeft(u), perDay: isPro(u) ? TUTOR_PER_DAY_PRO : TUTOR_PER_DAY } : null,
       practiced: u.practiced || 0, mistakes: u.mistakes.length, mistakesInfo: mistakeCounts(u), topics: weakTopics(u), enough: ENOUGH, mastery: MASTERY,
       saved: (u.saved || []).map((x) => x.ref.t + ':' + x.ref.s), diag: u.diag || null, invite: inviteView(u), centre: await centreOf(u).catch(() => null),
       tour: { phase: tourPhase(), day: TOUR.day, start: TOUR.start, end: TOUR.end, used: !!(u.tour && u.tour.id === TOUR.id), title: TOUR.title }, domains: bank.DOMAINS, levels: bank.LEVELS, bands: bank.BANDS });
@@ -1510,6 +1510,15 @@ async function handle(req, res) {
     await store.set('ratings', list);
     u.rate = { done: true, at: Date.now(), score }; await saveUser(u);
     return send(res, 200, { ok: true });
+  }
+  if (req.method === 'POST' && p === '/api/fact') {
+    const body = await readBody(req); const { f, order, day } = factToday();
+    if (u.fact && u.fact.day === day) return send(res, 200, factView(u));
+    const pick = Math.floor(Number(body.pick)); if (!(pick >= 0 && pick < order.length)) return fail(res, 400, 'Choose an answer');
+    const right = order[pick] === f.a;
+    u.fact = { day, pick, right }; u.factStats = u.factStats || { n: 0, right: 0 }; u.factStats.n++; if (right) u.factStats.right++;
+    await saveUser(u);
+    return send(res, 200, Object.assign(factView(u), { stats: u.factStats }));
   }
   if (req.method === 'POST' && p === '/api/notices/seen') {
     const body = await readBody(req);
@@ -2030,6 +2039,32 @@ async function dueTick(now) {
   if (sent) console.log('Due-date reminders sent:', sent);
   return sent;
 }
+// ---------- "Did you know?": one fact a day with a one-tap guess (facts.js) ----------
+const FACTS = require('./facts.js');
+const factDayNo = (now) => Math.floor(Date.parse(dayOf(now || Date.now()) + 'T00:00:00Z') / 864e5);
+// a fixed mixed order, so history, SAT and test-day facts take turns; the same fact for everyone on the same day
+function factRand(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+function factShuffle(arr, seed) { const R = factRand(seed); const out = arr.slice(); for (let i = out.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [out[i], out[j]] = [out[j], out[i]]; } return out; }
+const FACT_ORDER = factShuffle(FACTS.map((_, i) => i), 20261220);
+function factToday(now) {
+  const n = factDayNo(now), f = FACTS[FACT_ORDER[((n % FACTS.length) + FACTS.length) % FACTS.length]];
+  // the right answer moves around: shuffle the choices the same way all day
+  const order = factShuffle(f.choices.map((_, i) => i), n * 7919 + 17);
+  return { f, order, day: dayOf(now || Date.now()) };
+}
+function factView(u, now) {
+  const { f, order, day } = factToday(now);
+  const mine = u.fact && u.fact.day === day ? u.fact : null;
+  const v = { id: f.id, kind: f.kind, q: f.q, choices: order.map((i) => f.choices[i]), answered: !!mine };
+  if (mine) Object.assign(v, { pick: mine.pick, answer: order.indexOf(f.a), right: mine.right, story: f.story });
+  return v;
+}
+// a short fact for the bot's daily message, every third day (only facts without math, which Telegram can't show)
+function factLine(now) {
+  const n = factDayNo(now); if (n % 3) return '';
+  const { f } = factToday(now); if (/\\\(/.test(f.story)) return '';
+  return `\u{1F4A1} <b>Did you know?</b> ${tgEsc(f.story)}`;
+}
 // ---------- streak saver: one evening message when a study streak of 2 days or more would end at midnight ----------
 const SAVER_HOUR = 20; // Tashkent time
 async function pushListAdd(uid) { const l = (await store.get('push:list')) || []; if (!l.includes(uid)) { l.push(uid); await store.set('push:list', l); } }
@@ -2138,7 +2173,7 @@ async function adminAnnounce(body) {
 }
 async function startBot() {
   BOT = tgLib.makeBot({ token: env.TELEGRAM_BOT_TOKEN, store, bank, publicUrl: PUBLIC_URL, secret: SECRET, getUser, saveUser, dayOf, pickQuestion: botQuestion, countdownText, santaInfo,
-    ownerStats, tourLine, tutorExplain, tutorOn, nudgeLine, adminIds: String(env.ADMIN_TG_IDS || '').split(/[\s,;]+/).filter((x) => /^\d+$/.test(x)) });
+    ownerStats, tourLine, tutorExplain, tutorOn, nudgeLine, factLine, adminIds: String(env.ADMIN_TG_IDS || '').split(/[\s,;]+/).filter((x) => /^\d+$/.test(x)) });
   if (!BOT) return;
   await BOT.init();
   setInterval(() => BOT.tick().catch((e) => console.warn('reminders', e.message)), 10 * 60e3).unref();
@@ -2160,4 +2195,4 @@ if (require.main === module) {
   const stop = () => { try { store.flush(); } catch (e) {} process.exit(0); };
   process.on('SIGTERM', stop); process.on('SIGINT', stop);
 }
-module.exports = { server, store, init, startBot, countdownText, remindTick, tourRemindTick, streakSaverTick, mistakeCounts, nudgeLine, dueTick, TOUR, tourLine, _bot: () => BOT, _setBot: (b) => { BOT = b; } };
+module.exports = { server, store, init, startBot, countdownText, remindTick, tourRemindTick, streakSaverTick, mistakeCounts, nudgeLine, dueTick, factToday, factLine, FACTS, TOUR, tourLine, _bot: () => BOT, _setBot: (b) => { BOT = b; } };

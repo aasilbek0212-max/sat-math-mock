@@ -1,6 +1,6 @@
 /* SAT math mock: service worker. It lets phones install the app and opens it quickly.
    Pages always come from the network first, so students see the newest version. */
-const CACHE = 'satm-v19';
+const CACHE = 'satm-v20';
 const SHELL = ['/', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png'];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));

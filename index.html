@@ -801,6 +801,17 @@ canvas.sparkle { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer
 .bubble span { display: block; font-size: 11px; opacity: .7; margin-top: 3px; white-space: normal; }
 .bubble.me { align-self: flex-end; background: var(--brand); color: var(--brandInk); border-bottom-right-radius: 4px; }
 .bubble.them { align-self: flex-start; background: var(--surface2); color: var(--ink); border-bottom-left-radius: 4px; }
+.factcard .factq { font-weight: 600; margin: 4px 0 10px; }
+.factchoices { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.factbtn { text-align: left; padding: 10px 12px; border-radius: 10px; border: 1.5px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; font-size: 14.5px; cursor: pointer; }
+.factbtn:hover:not([disabled]) { border-color: var(--brand2); }
+.factbtn.right { border-color: var(--good); background: var(--goodBg); color: var(--good); font-weight: 700; }
+.factbtn.wrong { border-color: var(--bad); background: var(--badBg); color: var(--bad); }
+.factbtn.dim { opacity: .55; }
+.factstory { margin-top: 10px; padding: 10px 12px; border-radius: 10px; background: var(--surface2); line-height: 1.5; font-size: 14.5px; }
+.factstory.y b { color: var(--good); } .factstory.n b { color: var(--bad); }
+.factcard.pop { animation: factpop .5s ease; } @keyframes factpop { 0% { transform: scale(1); } 40% { transform: scale(1.02); } 100% { transform: scale(1); } }
+@media (max-width: 520px) { .factchoices { grid-template-columns: 1fr; } }
 </style>
 </head>
 <body>
@@ -1535,11 +1546,12 @@ async function viewHome() {
     <div id="clshome"></div>
     ${ME.role !== 'teacher' && ME.telegram && ME.telegram.bot && !ME.telegram.linked ? `<button class="btn joinbtn tgbtn" onclick="connectTelegram()">${ic('send', 'sm')} Connect Telegram for daily questions and reminders</button>` : ''}
     ${main}
+    ${factCard()}
     ${tourHomeCard()}
     ${today}
   </div>`;
   classHomeCard();
-  document.querySelectorAll('.noticecard').forEach((n) => mathIn(n));
+  document.querySelectorAll('.noticecard, .factcard').forEach((n) => mathIn(n));
   homeSnowOn();
   if (!g && ME.role !== 'teacher' && !sessionStorage.getItem('satm-goal-asked')) { sessionStorage.setItem('satm-goal-asked', '1'); setTimeout(openGoal, 400); }
 }
@@ -3025,6 +3037,22 @@ function noticesHtml() {
     <div class="row">${n.link === 'classes' ? `<button class="btn small primary" onclick="seenNotice('${esc(n.id)}');go('classes')">Open my classroom</button>` : ''}<button class="btn small" onclick="seenNotice('${esc(n.id)}')">Got it</button></div></section>`).join('');
 }
 async function seenNotice(id) { const el = $('#nt-' + id); if (el) el.remove(); ME.notices = (ME.notices || []).filter((x) => x.id !== id); try { await api('/api/notices/seen', { id }); } catch (e) {} }
+// ---- "Did you know?": a fact a day with a one-tap guess ----
+const FACT_KIND = { sat: 'About the SAT', history: 'Math history', tips: 'Test day' };
+function factCard() {
+  const f = ME && ME.fact; if (!f) return '';
+  const st = ME.factStats || {};
+  return `<section class="card factcard" id="factcard"><div class="card-h"><h2>${ic('bulb', 'sm')} Did you know?</h2><span class="muted small">${esc(FACT_KIND[f.kind] || '')}</span></div>
+    <p class="factq">${qhtml(f.q)}</p>
+    <div class="factchoices">${f.choices.map((c, i) => `<button class="factbtn ${f.answered ? (i === f.answer ? 'right' : i === f.pick ? 'wrong' : 'dim') : ''}" ${f.answered ? 'disabled' : ''} onclick="pickFact(${i})">${qhtml(c)}</button>`).join('')}</div>
+    ${f.answered ? `<div class="factstory ${f.right ? 'y' : 'n'}"><b>${f.right ? 'Right! ' : 'Not quite. '}</b>${qhtml(f.story)}</div>
+      <p class="muted small" style="margin:8px 0 0">A new one tomorrow.${st.n ? ` You've got ${st.right} of ${st.n} right so far.` : ''}</p>` : ''}</section>`;
+}
+async function pickFact(i) {
+  try { const r = await api('/api/fact', { pick: i }); ME.fact = r; if (r.stats) ME.factStats = r.stats;
+    const el = $('#factcard'); if (el) { el.outerHTML = factCard(); const n = $('#factcard'); mathIn(n); if (r.right) { n.classList.add('pop'); } } }
+  catch (e) { toast(e.message); }
+}
 async function classHomeCard() {
   const box = $('#clshome'); if (!box || !ME) return;
   if (!ME.classes) { box.innerHTML = `<button class="btn joinbtn" onclick="joinClassModal()">${ic('users', 'sm')} Join my classroom</button>`; return; }

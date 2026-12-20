@@ -253,7 +253,8 @@ function makeBot(opts) {
         const fl = festiveLine(now), gl = giftLine(u);
         const tl = opts.tourLine ? opts.tourLine(u, now) : '';
         const nd = opts.nudgeLine ? opts.nudgeLine(u, now) : null; // one friendly line: a mock, the notebook, or a hello
-        const intro = [nd && nd.text, fl, tl, countdownText(u, true), gl].filter(Boolean).join('\n\n');
+        const fct = opts.factLine ? opts.factLine(now) : ''; // a short "Did you know?" every third day
+        const intro = [nd && nd.text, fl, tl, fct, countdownText(u, true), gl].filter(Boolean).join('\n\n');
         const rows = []; if (nd && nd.button) rows.push([{ text: nd.button, url: publicUrl + '/' + nd.hash }]); if (gl) rows.push(giftRow());
         try { u.tg.last = day; await saveUser(u); await sendQuestion(u, u.tg.chat, intro, rows.length ? rows : null); sent++; }
         catch (e) { if (/blocked|deactivated|not found/i.test(e.message)) { u.tg.on = false; await saveUser(u); } }

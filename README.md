@@ -132,3 +132,8 @@ Not affiliated with College Board. SAT is a trademark of College Board.
 - Questions to the teacher: from My classroom, a student taps "Ask my teacher". Each conversation is private between that student and the teacher. The other side gets a bot message if they connected Telegram; otherwise the classroom shows "new".
 - Due-date reminders for classroom tasks: 2 days before, 1 day before and on the day, at 17:00 Tashkent time, only to students who haven't finished. By bot if connected, otherwise on the home screen.
 - Teacher accounts are no longer asked for a target score and test date.
+
+## Update 20: "Did you know?"
+- A card on the home screen with one fact a day about the SAT, math history or test day, and a one-tap guess. After the guess it shows the right answer and a short story. Everyone gets the same fact on the same day, and every fact comes up once before any repeats.
+- The facts are in facts.js (37 now, including al-Khwarizmi, al-Biruni and Ulugh Beg). To add one, copy an entry and keep the right answer first in "choices" (a: 0); the app shuffles the choices.
+- About every third day, the bot's daily message also includes a short "Did you know?".
