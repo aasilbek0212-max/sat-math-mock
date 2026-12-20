@@ -125,3 +125,10 @@ Not affiliated with College Board. SAT is a trademark of College Board.
 - /admin: a Telegram bot card (students connected and what share that is, reminders on, who studied this week with and without the bot, reminder times, and the list of connected students).
 - Bot: friendlier messages with emojis, and one friendly line at the top of the daily message (an invitation to a full mock when the last one was more than 5 days ago, or the notebook when questions are due). Still one message a day, at the student's chosen time, and /stop turns it off.
 - /admin announcement card: choose "What's new" or "Tournament". A ready message about the AI tutor (English and Uzbek) is filled in; nothing is sent until the owner presses Send.
+
+## Update 19: classroom details, questions to the teacher, signals and due reminders
+- Teachers open each student's assigned mock or 10-question set: every question, right, wrong or blank, the student's choice, the key and the time.
+- "Worth a look" signals, shown only to the teacher: leaving the app for 3 seconds or more during a question, pasting, copying the question, and a very fast right answer on a medium or hard question. The screen says plainly that these are hints, not proof. Signals are collected in full mocks.
+- Questions to the teacher: from My classroom, a student taps "Ask my teacher". Each conversation is private between that student and the teacher. The other side gets a bot message if they connected Telegram; otherwise the classroom shows "new".
+- Due-date reminders for classroom tasks: 2 days before, 1 day before and on the day, at 17:00 Tashkent time, only to students who haven't finished. By bot if connected, otherwise on the home screen.
+- Teacher accounts are no longer asked for a target score and test date.

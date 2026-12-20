@@ -791,6 +791,16 @@ canvas.sparkle { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer
 .rategrid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
 .ratebtn { padding: 12px 0; border-radius: 10px; border: 1.5px solid var(--line); background: var(--surface); color: var(--ink); font-size: 17px; font-weight: 700; cursor: pointer; }
 .ratebtn.on { background: var(--brand); border-color: var(--brand); color: var(--brandInk); }
+.flagchip { background: var(--warnBg); color: var(--warn); border-color: transparent; margin-top: 4px; }
+.trq.flagged { border-color: color-mix(in srgb, var(--warn) 50%, var(--line)); }
+.flagline { display: block; width: 100%; font-size: 12.5px; color: var(--warn); font-weight: 600; margin-top: 4px; }
+.flagnote { background: var(--warnBg); border-color: transparent; }
+.chatpeople { display: flex; flex-wrap: wrap; gap: 6px; }
+.chatbox { max-height: 46vh; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding: 4px 2px; }
+.bubble { max-width: 82%; padding: 8px 12px; border-radius: 14px; font-size: 14.5px; line-height: 1.45; white-space: pre-wrap; }
+.bubble span { display: block; font-size: 11px; opacity: .7; margin-top: 3px; white-space: normal; }
+.bubble.me { align-self: flex-end; background: var(--brand); color: var(--brandInk); border-bottom-right-radius: 4px; }
+.bubble.them { align-self: flex-start; background: var(--surface2); color: var(--ink); border-bottom-left-radius: 4px; }
 </style>
 </head>
 <body>
@@ -899,6 +909,8 @@ const ICONS = {
   share: '<path d="M12 15V3.5M8 7l4-4 4 4"/><path d="M6 11H5v10h14V11h-1"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
   flag: '<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>',
+  eye: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+  chat: '<path d="M4 5h16v11H9l-5 4z"/>',
   flame: '<path d="M12 21c-3.9 0-6.5-2.6-6.5-6.2 0-3.3 2.3-5.4 3.6-7.5.4 1.6 1.2 2.7 2.4 3.4C11.8 7.2 13 4.6 15 3c-.3 2.6.6 4.3 1.9 6 1 1.3 1.6 2.9 1.6 4.8C18.5 18.4 15.9 21 12 21z"/><path d="M12 21c-1.7 0-2.8-1.2-2.8-2.8 0-1.8 1.4-2.8 2.4-4.2.9 1.4 3.2 2.3 3.2 4.3 0 1.5-1.1 2.7-2.8 2.7z"/>',
   trophy: '<path d="M8 4h8v5a4 4 0 01-8 0z"/><path d="M8 6H4.5c0 3 1.5 4.5 3.7 4.7M16 6h3.5c0 3-1.5 4.5-3.7 4.7"/><path d="M12 13v4M8.5 20.5h7M9.5 20.5l.5-3.5h4l.5 3.5"/>',
   send: '<path d="M21 3.5L3 11l6.5 2.5L12 20l3-6.5z"/><path d="M21 3.5l-11.5 10"/>',
@@ -1529,7 +1541,7 @@ async function viewHome() {
   classHomeCard();
   document.querySelectorAll('.noticecard').forEach((n) => mathIn(n));
   homeSnowOn();
-  if (!g && !sessionStorage.getItem('satm-goal-asked')) { sessionStorage.setItem('satm-goal-asked', '1'); setTimeout(openGoal, 400); }
+  if (!g && ME.role !== 'teacher' && !sessionStorage.getItem('satm-goal-asked')) { sessionStorage.setItem('satm-goal-asked', '1'); setTimeout(openGoal, 400); }
 }
 function practiceTopic(d, t) { PR.f = { domain: d, topic: t, level: '' }; go('practice'); }
 async function abandonMock() { if (!confirm('Discard the mock in progress? Its answers will be lost.')) return; await api('/api/mock/abandon', {}); localStorage.removeItem('satm-inexam'); go('home'); }
@@ -1979,7 +1991,8 @@ function enterModule(m) {
   EXAM = { id: m.id, stage: m.stage, route: m.route, qs: m.questions, cur: saved ? saved.cur || 0 : 0,
     ans: saved ? saved.ans : Array(n).fill(null), mark: saved ? saved.mark : Array(n).fill(false), elim: saved ? saved.elim : m.questions.map(() => [false, false, false, false]),
     elimMode: false, left, deadline: m.tour ? Date.now() + m.deadlineIn : null, tour: !!m.tour, hideTimer: false, calc: false, page: saved && saved.review ? 'review' : 'q', submitting: false, dirty: false,
-    tq: saved && Array.isArray(saved.times) && saved.times.length === n ? saved.times.slice() : saved && Array.isArray(saved.tq) && saved.tq.length === n ? saved.tq.slice() : Array(n).fill(0), qOn: null, qAt: null };
+    tq: saved && Array.isArray(saved.times) && saved.times.length === n ? saved.times.slice() : saved && Array.isArray(saved.tq) && saved.tq.length === n ? saved.tq.slice() : Array(n).fill(0), qOn: null, qAt: null,
+    fl: saved && Array.isArray(saved.flags) && saved.flags.length === n ? saved.flags.map((x) => Object.assign({ away: 0, awaySec: 0, paste: 0, copy: 0 }, x)) : Array.from({ length: n }, () => ({ away: 0, awaySec: 0, paste: 0, copy: 0 })), awayAt: null, awayQ: null };
   if (m.stage === 2 && !saved) { moduleIntro(); return; }
   drawExam();
   if (saved && (saved.cur || saved.ans.some((x) => x != null))) toast(`Welcome back. You are on question ${EXAM.cur + 1}, with ${fmtClock(EXAM.left)} left.`, 3500);
@@ -1991,7 +2004,7 @@ function clockStop() { if (EXAM && EXAM.deadline && !EXAM.tour) { EXAM.left = Ma
 function secLeft() { return EXAM.deadline ? Math.max(0, Math.min(CONFIG_MODULE_SECONDS, Math.round((EXAM.deadline - Date.now()) / 1000))) : EXAM.left; }
 const CONFIG_MODULE_SECONDS = 35 * 60;
 let SAVE_T = null, LAST_SYNC = 0;
-function syncBody() { tqFlush(); return { stage: EXAM.stage, left: secLeft(), ans: EXAM.ans, mark: EXAM.mark, elim: EXAM.elim, cur: EXAM.cur, review: EXAM.page === 'review', times: tqRound() }; }
+function syncBody() { tqFlush(); return { stage: EXAM.stage, left: secLeft(), ans: EXAM.ans, mark: EXAM.mark, elim: EXAM.elim, cur: EXAM.cur, review: EXAM.page === 'review', times: tqRound(), flags: EXAM.fl }; }
 // time on each question: counted only while that question is on screen and the page is visible
 function tqFlush(pause) {
   if (!EXAM || !EXAM.tq) return;
@@ -2001,6 +2014,18 @@ function tqFlush(pause) {
   EXAM.qOn = showing ? EXAM.cur : null; EXAM.qAt = showing ? now : null;
 }
 function tqRound() { return (EXAM.tq || []).map((x) => Math.round(x || 0)); }
+// leaving the app during a question (3 seconds or more), pasting and copying: hints for a teacher, counted per question
+function awayStart() { if (!EXAM || !EXAM.fl || EXAM.awayAt || EXAM.page !== 'q' || !$('#qpane')) return; EXAM.awayAt = Date.now(); EXAM.awayQ = EXAM.cur; }
+function awayEnd() {
+  if (!EXAM || !EXAM.fl || !EXAM.awayAt) return;
+  const sec = Math.round((Date.now() - EXAM.awayAt) / 1000), f = EXAM.fl[EXAM.awayQ];
+  if (f && sec >= 3) { f.away++; f.awaySec += Math.min(sec, 2100); }
+  EXAM.awayAt = null; EXAM.awayQ = null;
+}
+window.addEventListener('blur', () => { if (EXAM && $('#tm')) awayStart(); });
+window.addEventListener('focus', () => { if (EXAM && $('#tm')) awayEnd(); });
+document.addEventListener('paste', () => { if (EXAM && EXAM.fl && $('#tm') && EXAM.page === 'q') { EXAM.fl[EXAM.cur].paste++; } });
+document.addEventListener('copy', () => { if (EXAM && EXAM.fl && $('#tm') && EXAM.page === 'q') { EXAM.fl[EXAM.cur].copy++; } });
 async function syncExam(beacon) {
   if (!EXAM || EXAM.submitting) return;
   clearTimeout(SAVE_T); SAVE_T = null; LAST_SYNC = Date.now(); EXAM.dirty = false;
@@ -2012,8 +2037,8 @@ async function syncExam(beacon) {
 }
 document.addEventListener('visibilitychange', () => {
   if (!EXAM || !$('#tm')) return;
-  if (document.visibilityState === 'hidden') { clockStop(); persist(); tqFlush(true); syncExam(true); }
-  else { clockStart(); tick(); tqFlush(); }
+  if (document.visibilityState === 'hidden') { awayStart(); clockStop(); persist(); tqFlush(true); syncExam(true); }
+  else { awayEnd(); clockStart(); tick(); tqFlush(); }
 });
 window.addEventListener('pagehide', () => { if (EXAM && $('#tm')) { clockStop(); persist(); syncExam(true); } });
 function moduleIntro() {
@@ -2034,7 +2059,7 @@ function moduleIntro() {
   }
 }
 function persist() {
-  try { tqFlush(); localStorage.setItem(saveKey(), JSON.stringify({ ans: EXAM.ans, mark: EXAM.mark, elim: EXAM.elim, cur: EXAM.cur, review: EXAM.page === 'review', left: secLeft(), tq: tqRound(), at: Date.now() })); } catch (e) {}
+  try { tqFlush(); localStorage.setItem(saveKey(), JSON.stringify({ ans: EXAM.ans, mark: EXAM.mark, elim: EXAM.elim, cur: EXAM.cur, review: EXAM.page === 'review', left: secLeft(), tq: tqRound(), flags: EXAM.fl, at: Date.now() })); } catch (e) {}
   EXAM.dirty = true; if (!SAVE_T) SAVE_T = setTimeout(() => syncExam(false), 4000); // also kept in the account, for other devices
 }
 let TICK = null;
@@ -2160,7 +2185,8 @@ async function submitModule(auto) {
   if (!auto && !confirm(EXAM.stage === 1 ? 'Submit module 1? You cannot come back to these questions.' : 'Finish the mock and see your score?')) return;
   EXAM.submitting = true;
   tqFlush(true);
-  const body = { stage: EXAM.stage, answers: EXAM.ans, times: tqRound() };
+  awayEnd();
+  const body = { stage: EXAM.stage, answers: EXAM.ans, times: tqRound(), flags: EXAM.fl };
   const old = saveKey();
   try {
     const r = await api('/api/mock/' + EXAM.id + '/submit', body);
@@ -2996,7 +3022,7 @@ function noticesHtml() {
   const list = (ME && ME.notices) || []; if (!list.length) return '';
   return list.map((n) => `<section class="card noticecard" id="nt-${esc(n.id)}"><div class="card-h"><h2>${ic('check', 'sm')} ${esc(n.title)}</h2><span class="muted small">${fmtDate(n.at)}</span></div>
     <p style="margin:0 0 6px">${esc(n.text)}</p>${n.q ? `<p class="small muted" style="margin:0 0 10px">Your report: ${esc(n.q)}</p>` : ''}
-    <button class="btn small" onclick="seenNotice('${esc(n.id)}')">Got it</button></section>`).join('');
+    <div class="row">${n.link === 'classes' ? `<button class="btn small primary" onclick="seenNotice('${esc(n.id)}');go('classes')">Open my classroom</button>` : ''}<button class="btn small" onclick="seenNotice('${esc(n.id)}')">Got it</button></div></section>`).join('');
 }
 async function seenNotice(id) { const el = $('#nt-' + id); if (el) el.remove(); ME.notices = (ME.notices || []).filter((x) => x.id !== id); try { await api('/api/notices/seen', { id }); } catch (e) {} }
 async function classHomeCard() {
@@ -3005,7 +3031,9 @@ async function classHomeCard() {
   let d; try { d = await api('/api/class/mine'); } catch (e) { return; }
   if (!$('#clshome')) return;
   const todo = []; d.classes.forEach((c) => c.asg.forEach((a) => { if (!a.mine) todo.push([c, a]); }));
+  const unread = d.classes.reduce((n, c) => n + (c.unread || 0), 0);
   box.innerHTML = `<section class="card clscard"><div class="card-h"><h2>${d.classes.length === 1 ? esc(d.classes[0].name) : 'My classrooms'}</h2><button class="btn small ghost" onclick="go('classes')">Open ${ic('arrow', 'sm')}</button></div>
+    ${unread ? `<button class="btn small primary" style="margin-bottom:10px" onclick="${d.classes.length === 1 ? `studentChat('${d.classes[0].code}')` : "go('classes')"}">${ic('chat', 'sm')} Your teacher answered (${unread} new)</button>` : ''}
     ${todo.length ? todo.slice(0, 3).map(([c, a]) => asgRow(c, a)).join('') : '<p class="muted small" style="margin:0">No open assignments. Your teacher\'s next task shows up here.</p>'}
     ${todo.length > 3 ? `<p class="muted small" style="margin:8px 0 0">${todo.length - 3} more in My classroom.</p>` : ''}</section>`;
 }
@@ -3017,6 +3045,7 @@ async function viewClasses() {
     <p class="sub">Your teacher gives you a classroom code. When you join, your teacher sees the results of the tasks they give you, your best score and how much you practise.</p>
     ${d.classes.length ? d.classes.map((c) => `<section class="card" style="margin-bottom:14px"><div class="card-h"><div><h2 style="margin:0">${esc(c.name)}</h2><div class="muted small">Teacher: ${esc(c.teacher)} · code ${esc(c.code)}</div></div>
         <button class="btn small ghost" onclick="leaveClass('${c.code}')">Leave</button></div>
+        <button class="btn small ${c.unread ? 'primary' : ''}" style="margin-bottom:10px" onclick="studentChat('${c.code}')">${ic('chat', 'sm')} ${c.unread ? `Your teacher answered (${c.unread} new)` : 'Ask my teacher'}</button>
         ${c.asg.length ? c.asg.map((a) => asgRow(c, a)).join('') : '<p class="muted small" style="margin:0">No tasks yet.</p>'}</section>`).join('')
       : `<div class="card empty"><p>You are not in a classroom yet.</p><button class="btn primary" onclick="joinClassModal()">${ic('users', 'sm')} Join my classroom</button></div>`}
   </div>`;
@@ -3093,7 +3122,8 @@ function drawTeachClass() {
     const rows = Object.entries(a.res).filter(([uid]) => c.students.some((x) => x.uid === uid)).sort((x, y) => (a.kind === 'mock' ? y[1].score - x[1].score : y[1].right - x[1].right));
     const waiting = c.students.filter((st) => !a.res[st.uid]);
     return `<details class="card asgcard"><summary><span class="ico">${ic(a.kind === 'mock' ? 'layers' : 'target')}</span><span class="grow"><b>${esc(a.title)}</b><span class="muted small"> · given ${shortWhen(a.created)}${a.due ? ' · due ' + fmtDay(a.due) : ''}</span></span><span class="chip">${a.done} of ${c.count} done</span></summary>
-      ${rows.length ? `<table class="hist"><thead><tr><th>Student</th><th>Result</th><th>Done</th></tr></thead><tbody>${rows.map(([uid, r]) => `<tr><td>${esc(name(uid))}</td><td><b>${asgResultText(a, r)}</b></td><td>${shortWhen(r.at)}</td></tr>`).join('')}</tbody></table>` : '<p class="muted small">Nobody has finished it yet.</p>'}
+      ${rows.length ? `<table class="hist"><thead><tr><th>Student</th><th>Result</th><th>Done</th><th></th></tr></thead><tbody>${rows.map(([uid, r]) => `<tr><td>${esc(name(uid))}${r.flagged ? `<div><span class="chip sm flagchip">${ic('flag', 'sm')} ${r.flagged} worth a look</span></div>` : ''}</td><td><b>${asgResultText(a, r)}</b></td><td>${shortWhen(r.at)}</td>
+        <td><button class="btn small" onclick="teachReview('${a.id}','${uid}')">${ic('eye', 'sm')} Answers</button></td></tr>`).join('')}</tbody></table>` : '<p class="muted small">Nobody has finished it yet.</p>'}
       ${waiting.length ? `<p class="muted small">Not done yet: ${waiting.map((st) => esc(st.name)).join(', ')}</p>` : ''}
       <button class="btn small ghost" onclick="unassign('${a.id}')">Remove this task</button></details>`;
   }).join('');
@@ -3120,10 +3150,65 @@ function drawTeachClass() {
         <button class="btn primary" style="margin-top:12px" onclick="assignTask()">${ic('send', 'sm')} Give to the class</button>
         <p class="muted small" style="margin:8px 0 0">A 10-question set is the same 10 questions for everyone. Students see only their own result.</p></section>
       <section class="card"><h2 style="margin-top:0">Topics the class finds hardest</h2>${weak}</section></div>
+    ${teachChatList(c)}
     <h2>Tasks</h2>${asg || '<p class="muted">No tasks yet.</p>'}
     <h2 style="margin-top:18px">Students</h2><div class="card scroll">${studs}</div>
     <button class="btn small ghost danger" style="margin-top:18px" onclick="deleteClass()">Delete this classroom</button>
   </div>`;
+}
+// ---- the teacher's view of one student's answers, with "worth a look" signals ----
+async function teachReview(asg, uid) {
+  let d; try { d = await api('/api/teach/review', { code: TC.code, asg, uid }); } catch (e) { return toast(e.message, 4000); }
+  const flagged = d.rows.filter((r) => r.flags.length);
+  const right = d.rows.filter((r) => r.ok).length;
+  const row = (r, i) => `<details class="rq trq ${r.flags.length ? 'flagged' : ''}"><summary><span class="no">${r.mod ? 'M' + r.mod + ' · ' : ''}Q${r.no}</span><span class="ok ${r.blank ? 's' : r.ok ? 'y' : 'n'}">${r.blank ? 'Blank' : r.ok ? ic('check', 'sm') + 'Right' : ic('x', 'sm') + 'Wrong'}</span>${levelChip(r.level, true)}
+      <span class="tp">${esc(r.topic)}</span><span class="small muted">Chose: ${r.resp == null ? '<i>blank</i>' : esc(r.resp)} · Key: ${esc(r.key)}${r.sec != null ? ' · ' + ic('clock', 'sm') + ' ' + fmtClock(r.sec) : ''}</span>
+      ${r.flags.length ? `<span class="flagline">${ic('flag', 'sm')} ${esc(r.flags.join('; '))}</span>` : ''}</summary>
+      <div class="body"><div class="qtext" style="margin-top:10px"><div>${qhtml(r.stem)}</div>${r.fig ? `<div class="figwrap">${r.fig}</div>` : ''}${r.table ? tableHtml(r.table) : ''}
+        ${r.choices ? `<div class="choices">${r.choices.map((c, k) => `<div class="choice ${k === r.keyIdx ? 'right' : ''} ${k === r.respIdx && k !== r.keyIdx ? 'wrong' : ''}"><div class="opt"><span class="letter">${LET[k]}</span><span class="ctext">${qhtml(c)}</span></div></div>`).join('')}</div>` : ''}</div></div></details>`;
+  $('#app').innerHTML = `<div class="wrap">
+    <button class="btn small ghost" onclick="drawTeachClass()">${ic('arrow', 'sm')} Back to ${esc(TC.name)}</button>
+    <h1 style="margin-bottom:4px">${esc(d.student.name)}<span class="muted" style="font-size:16px;font-weight:600"> · @${esc(d.student.username)}</span></h1>
+    <p class="sub" style="margin-top:0">${esc(d.task.title)} · ${d.result.score ? '<b>' + d.result.score + '</b> · ' : ''}${right} of ${d.rows.length} right · finished ${shortWhen(d.result.at)}</p>
+    ${flagged.length ? `<div class="note flagnote">${ic('flag', 'sm')}<span><b>${flagged.length} question${flagged.length === 1 ? ' is' : 's are'} worth a look.</b> The app noticed things like leaving the app during a question, pasting, or a very fast right answer on a hard question. These are only hints, not proof of cheating: a phone call, a notification or a lucky guess can cause them too. Only you can see this.</span></div>`
+      : `<div class="note">${ic('check', 'sm')}<span>Nothing unusual was noticed during this task.${d.task.kind === 'mock' ? '' : ' (Signals are collected in full mocks only.)'}</span></div>`}
+    <div class="tabs" id="trtabs">${[['all', 'All ' + d.rows.length], ['wrong', 'Wrong or blank ' + d.rows.filter((r) => !r.ok).length], ['right', 'Right ' + right], ['flag', 'Worth a look ' + flagged.length]].map(([k, t], i) => `<button class="${i ? '' : 'on'}" data-f="${k}">${t}</button>`).join('')}</div>
+    <div id="trlist"></div></div>`;
+  const list = $('#trlist');
+  const draw = (f) => { const rs = d.rows.filter((r) => f === 'all' || (f === 'wrong' && !r.ok) || (f === 'right' && r.ok) || (f === 'flag' && r.flags.length)); list.innerHTML = rs.length ? rs.map(row).join('') : '<div class="empty">Nothing here.</div>'; mathIn(list); };
+  $$('#trtabs button').forEach((b) => (b.onclick = () => { $$('#trtabs button').forEach((x) => x.classList.toggle('on', x === b)); draw(b.dataset.f); }));
+  draw('all'); window.scrollTo(0, 0);
+}
+// ---- questions from students: a private conversation between one student and the teacher ----
+function teachChatList(c) {
+  if (!c.students.length) return '';
+  const un = c.unread || {}; const total = Object.values(un).reduce((a, b) => a + (b || 0), 0);
+  return `<section class="card" style="margin-bottom:14px"><div class="card-h"><h2 style="margin:0">${ic('chat', 'sm')} Questions from students</h2>${total ? `<span class="chip good">${total} new</span>` : ''}</div>
+    <p class="muted small" style="margin:4px 0 10px">Students can ask you from their classroom. Each conversation is private between you and that student.${ME.telegram && ME.telegram.linked ? ' New questions also reach you in the Telegram bot.' : ' Connect Telegram from the menu to get new questions in the bot too.'}</p>
+    <div class="chatpeople">${c.students.map((st) => `<button class="btn small ${un[st.uid] ? 'primary' : ''}" onclick="teachChat('${st.uid}')">${esc(st.name)}${un[st.uid] ? ` · ${un[st.uid]} new` : ''}</button>`).join('')}</div></section>`;
+}
+function chatHtml(msgs, mine, other) {
+  if (!msgs.length) return `<p class="muted small" style="text-align:center;margin:18px 0">No messages yet.</p>`;
+  return msgs.map((m) => `<div class="bubble ${m.from === mine ? 'me' : 'them'}"><div>${esc(m.text)}</div><span>${m.from === mine ? 'You' : esc(other)} · ${new Date(m.at).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}</span></div>`).join('');
+}
+async function teachChat(uid, text) {
+  let d; try { d = await api('/api/teach/chat', { code: TC.code, uid, text }); } catch (e) { return toast(e.message); }
+  if (TC.unread) TC.unread[uid] = 0;
+  modal(`<div class="mh"><h2>${esc(d.student.name)}</h2>${closeBtn()}</div><div class="chatbox" id="chatbox">${chatHtml(d.messages, 't', d.student.name)}</div>
+    <textarea id="chattext" rows="2" maxlength="1000" placeholder="Write your answer" style="width:100%;margin-top:10px"></textarea>
+    <div class="row" style="margin-top:8px"><button class="btn primary" onclick="const t=$('#chattext').value.trim(); if(t) teachChat('${uid}', t)">${ic('send', 'sm')} Send</button></div>`);
+  const b = $('#chatbox'); b.scrollTop = b.scrollHeight;
+  if (text) toast('Sent. Your student gets it in the bot or in their classroom.');
+}
+async function studentChat(code, text) {
+  let d; try { d = await api('/api/class/chat', { code, text }); } catch (e) { return toast(e.message, 3500); }
+  modal(`<div class="mh"><h2>Ask ${esc(d.teacher)}</h2>${closeBtn()}</div>
+    <p class="muted small" style="margin-top:0">Only you and your teacher can read this conversation.</p>
+    <div class="chatbox" id="chatbox">${chatHtml(d.messages, 's', d.teacher)}</div>
+    <textarea id="chattext" rows="2" maxlength="1000" placeholder="Type your question" style="width:100%;margin-top:10px"></textarea>
+    <div class="row" style="margin-top:8px"><button class="btn primary" onclick="const t=$('#chattext').value.trim(); if(t) studentChat('${code}', t)">${ic('send', 'sm')} Send</button></div>`);
+  const b = $('#chatbox'); b.scrollTop = b.scrollHeight;
+  if (text) toast(d.via === 'telegram' ? 'Sent. Your teacher got it in Telegram.' : 'Sent. Your teacher sees it in the classroom.');
 }
 function asgKind(k) { $$('#akind button').forEach((b) => b.classList.toggle('on', b.dataset.k === k)); $('#atopicrow').classList.toggle('hidden', k !== 'set'); }
 async function assignTask() {

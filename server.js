@@ -296,6 +296,16 @@ function activeSummary(mock) {
   return { id: mock.id, stage: mock.stage, cur: p ? p.cur : 0, answered: p ? p.ans.filter((a) => a != null).length : 0, total: n, secondsLeft: secondsLeft(mock), tour: !!mock.tour };
 }
 function cleanAnswers(arr, n) { const out = []; for (let i = 0; i < n; i++) { const v = Array.isArray(arr) ? arr[i] : null; out.push(v == null || v === '' ? null : String(v).slice(0, 12)); } return out; }
+// signals for teachers, per question: times the student left the app, seconds away, pastes and copies (counted on the device)
+function cleanFlags(arr, n) {
+  const out = [];
+  for (let i = 0; i < n; i++) {
+    const f = Array.isArray(arr) && arr[i] && typeof arr[i] === 'object' ? arr[i] : {};
+    const k = (v, max) => Math.max(0, Math.min(max, Math.round(Number(v) || 0)));
+    out.push({ away: k(f.away, 99), awaySec: k(f.awaySec, MODULE_SECONDS), paste: k(f.paste, 99), copy: k(f.copy, 99) });
+  }
+  return out;
+}
 // seconds spent on each question, measured on the student's device while that question was on screen
 function cleanTimes(arr, n) { const out = []; for (let i = 0; i < n; i++) { const v = Math.round(Number(Array.isArray(arr) ? arr[i] : 0)); out.push(Number.isFinite(v) ? Math.max(0, Math.min(MODULE_SECONDS, v)) : 0); } return out; }
 function resultView(mock, u) {
@@ -773,7 +783,8 @@ async function studentClasses(u) {
   const out = [];
   for (const code of u.cls || []) {
     const c = await store.get(clsKey(code)); if (!c || !c.students.includes(u.uid)) continue;
-    out.push({ code: c.code, name: c.name, teacher: c.byName, asg: c.asg.slice(-20).reverse().map((a) => Object.assign(asgPublic(a), { mine: a.res && a.res[u.uid] ? a.res[u.uid] : null })) });
+    const mineOf = (a) => { const r = a.res && a.res[u.uid]; if (!r) return null; const { flagged, q, dom, ...rest } = r; void flagged; void q; void dom; return rest; }; // flags are for the teacher only
+    out.push({ code: c.code, name: c.name, teacher: c.byName, unread: (c.sunread && c.sunread[u.uid]) || 0, asg: c.asg.slice(-20).reverse().map((a) => Object.assign(asgPublic(a), { mine: mineOf(a) })) });
   }
   return out;
 }
@@ -793,8 +804,59 @@ async function classDetail(c) {
   return Object.assign(classSummary(c), { students: studs.sort((a, b) => (b.best || 0) - (a.best || 0)), count: studs.length,
     avgBest: scores.length ? Math.round(scores.reduce((a, b) => a + b, 0) / scores.length / 10) * 10 : null,
     active7: studs.filter((x) => x.seen && Date.now() - x.seen < 7 * 864e5).length,
-    weakTopics: topics.slice(0, 5), enough: ENOUGH,
-    asg: c.asg.slice().reverse().map((a) => Object.assign(asgPublic(a), { res: a.res || {}, done: Object.keys(a.res || {}).filter((k) => c.students.includes(k)).length })) });
+    weakTopics: topics.slice(0, 5), enough: ENOUGH, unread: c.unread || {},
+    asg: c.asg.slice().reverse().map((a) => Object.assign(asgPublic(a), { res: Object.fromEntries(Object.entries(a.res || {}).map(([k, v]) => [k, Object.assign({}, v, { q: undefined, dom: undefined })])), done: Object.keys(a.res || {}).filter((k) => c.students.includes(k)).length })) });
+}
+// "worth a look" signals for one question. They are hints for the teacher, never proof: a phone call or a slow connection can cause them too.
+const FLAG_FAST = { E: 4, M: 7, H: 10 }; // a right answer faster than this many seconds
+function flagReasons(q, correct, sec, f) {
+  const out = [];
+  if (f && f.away) out.push(`left the app ${f.away === 1 ? 'once' : f.away + ' times'}${f.awaySec ? ` (${f.awaySec >= 60 ? Math.floor(f.awaySec / 60) + ' min' + (f.awaySec % 60 ? ' ' + (f.awaySec % 60) + ' s' : '') : f.awaySec + ' s'} away)` : ''}`);
+  if (f && f.paste) out.push('pasted an answer');
+  if (f && f.copy) out.push('copied the question');
+  if (correct && sec != null && sec > 0 && sec < (FLAG_FAST[q.level] || 5) && q.level !== 'E') out.push(`right answer in ${sec} s on a ${q.level === 'H' ? 'hard' : 'medium'} question`);
+  return out;
+}
+async function teacherReview(c, a, uid) {
+  const r = a.res && a.res[uid]; if (!r) return { error: 'This student has not finished this task yet.' };
+  const st = await getUser(uid);
+  const rows = [];
+  if (a.kind === 'mock' && r.mid) {
+    const mock = await store.get(mockKey(r.mid));
+    if (!mock || mock.uid !== uid) return { error: 'This mock could not be found.' };
+    [[mock.m1, mock.a1, mock.t1, mock.f1, 1], [mock.m2 || [], mock.a2, mock.t2, mock.f2, 2]].forEach(([refs, ans, times, flags, mod]) => refs.forEach((ref, i) => {
+      const q = bank.fromRef(ref), resp = ans ? ans[i] : null, ok = bank.isCorrect(q, resp), sec = times ? times[i] : null;
+      rows.push({ mod, no: i + 1, ok, blank: resp == null || resp === '', resp: resp == null ? null : (q.type === 'mc' ? 'ABCD'[Number(resp)] : resp), key: bank.keyLabel(q), topic: q.topic, level: q.level, sec, stem: q.stem, fig: q.fig || null, table: q.table || null, choices: q.choices || null, keyIdx: q.type === 'mc' ? q.key : null, respIdx: q.type === 'mc' && resp != null ? Number(resp) : null, flags: flagReasons(q, ok, sec, flags ? flags[i] : null) });
+    }));
+  } else if (Array.isArray(r.q)) {
+    r.q.forEach(([ref, resp], i) => { const q = bank.fromRef(ref), ok = bank.isCorrect(q, resp);
+      rows.push({ mod: 0, no: i + 1, ok, blank: resp == null || resp === '', resp: resp == null ? null : (q.type === 'mc' ? 'ABCD'[Number(resp)] : resp), key: bank.keyLabel(q), topic: q.topic, level: q.level, sec: null, stem: q.stem, fig: q.fig || null, table: q.table || null, choices: q.choices || null, keyIdx: q.type === 'mc' ? q.key : null, respIdx: q.type === 'mc' && resp != null ? Number(resp) : null, flags: [] }); });
+  } else return { error: 'Question details are kept for tasks finished after this update.' };
+  return { student: { uid, name: st ? st.name : '', username: st ? st.username : '' }, task: asgPublic(a), result: { score: r.score || null, right: r.right != null ? r.right : r.correct, n: r.n || r.total, at: r.at },
+    rows, flagged: rows.filter((x) => x.flags.length).length };
+}
+function flagCount(r) { return r && typeof r.flagged === 'number' ? r.flagged : 0; }
+// questions between a student and the teacher, private to the two of them
+const chatKey = (code, uid) => 'clschat:' + code + ':' + uid;
+const MAX_CHAT = 200;
+async function chatPost(c, studentUid, from, text) {
+  const list = (await store.get(chatKey(c.code, studentUid))) || [];
+  const m = { id: newId(), from, text, at: Date.now() };
+  list.push(m); if (list.length > MAX_CHAT) list.splice(0, list.length - MAX_CHAT);
+  await store.set(chatKey(c.code, studentUid), list);
+  c.unread = c.unread || {};
+  if (from === 's') c.unread[studentUid] = (c.unread[studentUid] || 0) + 1; else { c.sunread = c.sunread || {}; c.sunread[studentUid] = (c.sunread[studentUid] || 0) + 1; }
+  await store.set(clsKey(c.code), c);
+  // tell the other side: the bot if they connected it, otherwise it waits in the classroom
+  const to = await getUser(from === 's' ? c.by : studentUid), me = await getUser(from === 's' ? studentUid : c.by);
+  let via = 'app';
+  if (to && BOT && BOT.ready && to.tg && to.tg.chat) {
+    const who = me ? (me.name || me.username) : 'Someone';
+    const head = from === 's' ? `\u{1F4AC} <b>New question from ${tgEsc(who)}</b> in ${tgEsc(c.name)}` : `\u{1F469}\u{200D}\u{1F3EB} <b>Your teacher ${tgEsc(who)} answered</b> in ${tgEsc(c.name)}`;
+    try { await BOT.sendText(to.tg.chat, `${head}\n\n${tgEsc(text.slice(0, 700))}`, { reply_markup: BOT.appButton(from === 's' ? '\u{1F4AC} Answer in the classroom' : '\u{1F4AC} Open my classroom', from === 's' ? '#tclass/' + c.code : '#classes') }); via = 'telegram'; }
+    catch (e) { console.warn('class message', e.message); }
+  }
+  return { m, via };
 }
 async function recordAssignment(u, asgRef, result) {
   if (!asgRef) return;
@@ -802,6 +864,7 @@ async function recordAssignment(u, asgRef, result) {
   const a = c.asg.find((x) => x.id === asgRef.id); if (!a) return;
   a.res = a.res || {}; if (a.res[u.uid]) return; // the first try counts
   a.res[u.uid] = Object.assign({ at: Date.now() }, result);
+  try { const tr = await teacherReview(c, a, u.uid); if (!tr.error) a.res[u.uid].flagged = tr.flagged; } catch (e) {}
   await store.set(clsKey(c.code), c);
 }
 async function adminTeachers(body) {
@@ -1276,7 +1339,8 @@ async function handle(req, res) {
     if (Number(body.stage) !== mock.stage) return fail(res, 409, 'This module was already submitted');
     if (mock.tour && Date.now() > tourDeadline(mock) + TOUR_GRACE) { const pr = mock['prog' + mock.stage]; body.answers = pr ? pr.ans : []; }
     { const pr = mock['prog' + mock.stage]; const n = (mock.stage === 1 ? mock.m1 : mock.m2).length;
-      mock['t' + mock.stage] = cleanTimes(Array.isArray(body.times) ? body.times : pr && pr.times, n); }
+      mock['t' + mock.stage] = cleanTimes(Array.isArray(body.times) ? body.times : pr && pr.times, n);
+      mock['f' + mock.stage] = cleanFlags(Array.isArray(body.flags) ? body.flags : pr && pr.flags, n); }
     if (mock.stage === 1) {
       mock.a1 = cleanAnswers(body.answers, mock.m1.length);
       const qs = mock.m1.map((r) => bank.fromRef(r));
@@ -1330,7 +1394,7 @@ async function handle(req, res) {
     const bools = (a) => Array.from({ length: n }, (_, i) => !!(Array.isArray(a) && a[i]));
     mock['prog' + mock.stage] = { ans: cleanAnswers(body.ans, n), mark: bools(body.mark),
       elim: Array.from({ length: n }, (_, i) => [0, 1, 2, 3].map((k) => !!(Array.isArray(body.elim) && Array.isArray(body.elim[i]) && body.elim[i][k]))),
-      cur: Math.max(0, Math.min(n - 1, Math.floor(Number(body.cur)) || 0)), review: !!body.review, times: cleanTimes(body.times, n), at: Date.now() };
+      cur: Math.max(0, Math.min(n - 1, Math.floor(Number(body.cur)) || 0)), review: !!body.review, times: cleanTimes(body.times, n), flags: cleanFlags(body.flags, n), at: Date.now() };
     const requeue = !mock.rq || mock.reminded;
     if (requeue) { mock.rq = 1; mock.reminded = null; }
     await store.set(mockKey(mock.id), mock);
@@ -1527,6 +1591,21 @@ async function handle(req, res) {
     }
     return send(res, 200, { role: 'student', classes: await studentClasses(u) });
   }
+  if (req.method === 'POST' && p === '/api/class/chat') {
+    // a student asks the teacher of one of their classrooms; only the two of them can read it
+    const body = await readBody(req); const c = await store.get(clsKey(cleanCode(body.code)));
+    if (!c || !c.students.includes(u.uid)) return fail(res, 404, 'Classroom not found.');
+    let via = null;
+    if (body.text != null) {
+      const text = String(body.text).replace(/[<>]/g, '').trim().slice(0, 1000); if (!text) return fail(res, 400, 'Type your question first.');
+      const day = dayOf(Date.now()); u.chatDay = u.chatDay && u.chatDay.d === day ? u.chatDay : { d: day, n: 0 };
+      if (u.chatDay.n >= 30) return fail(res, 429, 'That is a lot of messages for one day. Your teacher can answer these first.');
+      u.chatDay.n++; await saveUser(u);
+      via = (await chatPost(c, u.uid, 's', text)).via;
+    }
+    if (c.sunread && c.sunread[u.uid]) { c.sunread[u.uid] = 0; await store.set(clsKey(c.code), c); }
+    return send(res, 200, { messages: (await store.get(chatKey(c.code, u.uid))) || [], teacher: c.byName, via });
+  }
   if (req.method === 'POST' && p === '/api/class/peek') {
     const body = await readBody(req); const c = await store.get(clsKey(cleanCode(body.code)));
     if (!c) return fail(res, 404, 'No classroom has that code. Check it with your teacher.');
@@ -1574,6 +1653,22 @@ async function handle(req, res) {
     const c = await own(body.code || url.searchParams.get('code'));
     if (!c) return fail(res, 404, 'Classroom not found.');
     if (p === '/api/teach/class') return send(res, 200, await classDetail(c));
+    if (p === '/api/teach/review') {
+      const a = c.asg.find((x) => x.id === body.asg); if (!a) return fail(res, 404, 'Task not found.');
+      if (!c.students.includes(body.uid)) return fail(res, 404, 'This student is not in the classroom.');
+      const r = await teacherReview(c, a, body.uid); if (r.error) return fail(res, 404, r.error);
+      return send(res, 200, r);
+    }
+    if (p === '/api/teach/chat') {
+      if (!c.students.includes(body.uid)) return fail(res, 404, 'This student is not in the classroom.');
+      if (body.text != null) {
+        const text = String(body.text).replace(/[<>]/g, '').trim().slice(0, 1000); if (!text) return fail(res, 400, 'Type your answer first.');
+        await chatPost(c, body.uid, 't', text);
+      }
+      if (c.unread && c.unread[body.uid]) { c.unread[body.uid] = 0; await store.set(clsKey(c.code), c); }
+      const st = await getUser(body.uid);
+      return send(res, 200, { messages: (await store.get(chatKey(c.code, body.uid))) || [], student: { uid: body.uid, name: st ? st.name : '', username: st ? st.username : '' } });
+    }
     if (p === '/api/teach/rename') { const n = String(body.name || '').replace(/[<>]/g, '').trim().slice(0, 50); if (n) { c.name = n; await store.set(clsKey(c.code), c); } return send(res, 200, await classDetail(c)); }
     if (p === '/api/teach/delete') {
       for (const uid of c.students) { const st = await getUser(uid); if (st) { st.cls = (st.cls || []).filter((x) => x !== c.code); await saveUser(st); } }
@@ -1749,7 +1844,7 @@ async function handle(req, res) {
     if (ch.res.length > 200) ch.res = ch.res.slice(0, 200);
     await store.set(chKey(ch.code), ch, CH_TTL);
     for (const x of items) { if (x.a !== null) addStat(u, x.q, x.ok); if (!x.ok && x.a !== null) addMistake(u, x.q, x.a, ch.asg ? 'class' : 'challenge'); }
-    if (ch.asg) { try { await recordAssignment(u, ch.asg, { right: items.filter((x) => x.ok).length, n: items.length, ms }); } catch (e) { console.warn('assignment', e.message); } }
+    if (ch.asg) { try { await recordAssignment(u, ch.asg, { right: items.filter((x) => x.ok).length, n: items.length, ms, q: ch.refs.map((r, i) => [r, items[i].a]) }); } catch (e) { console.warn('assignment', e.message); } }
     if (ch.by !== u.uid) u.chs = [ch.code].concat((u.chs || []).filter((c) => c !== ch.code)).slice(0, 20);
     addActivity(u); await saveUser(u);
     return send(res, 200, Object.assign(chView(ch, u), { review: items.map((x) => lockReview(reviewQ(x.q, x.a), hasPro(u))) }));
@@ -1897,6 +1992,44 @@ function nudgeLine(u, now) {
   const lines = [`\u{1F31F} ${hi}! Here's today's question. Small steps every day add up. \u{1F4AA}`, `\u{2600}\u{FE0F} ${hi}! A quick one to keep your brain warm: \u{1F9E0}`, `\u{1F680} ${hi}! Ready? Today's question is below.`];
   return { text: lines[Math.floor(now / 864e5) % lines.length], button: null };
 }
+// ---------- reminders for classroom tasks with a due date ----------
+const DUE_HOUR = 17; // Tashkent time
+async function dueTick(now) {
+  now = now || Date.now();
+  if (new Date(now + 5 * 3600e3).getUTCHours() < DUE_HOUR) return 0;
+  const day = dayOf(now);
+  if (!(await store.add('due:' + day, now))) return 0;
+  let sent = 0;
+  for (const k of await store.keys('cls:')) {
+    const c = await store.get(k); if (!c || !Array.isArray(c.asg)) continue;
+    let changed = false;
+    for (const a of c.asg) {
+      if (!a.due) continue;
+      const left = Math.round((Date.parse(a.due + 'T00:00:00Z') - Date.parse(day + 'T00:00:00Z')) / 864e5);
+      if (left < 0 || left > 2) continue;
+      a.rem = a.rem || {};
+      for (const uid of c.students) {
+        if (a.res && a.res[uid]) continue; // done: no more reminders
+        if (a.rem[uid] != null && a.rem[uid] <= left) continue; // already reminded at this step
+        const u = await getUser(uid); if (!u) continue;
+        const when = left === 0 ? 'today' : left === 1 ? 'tomorrow' : 'in 2 days';
+        const icon = left === 0 ? '\u{23F0}' : left === 1 ? '\u{1F4C5}' : '\u{1F4DD}';
+        const text = `${icon} "${a.title}" from ${c.byName} in ${c.name} is due ${when}${left === 0 ? '. There is still time to finish it today!' : '.'}`;
+        let ok = false;
+        if (BOT && BOT.ready && u.tg && u.tg.chat && u.tg.on !== false) {
+          try { await BOT.sendText(u.tg.chat, `<b>${tgEsc(text)}</b>\n\nYour teacher sees your result when you finish. Good luck! \u{1F4AA}`, { reply_markup: BOT.appButton('\u{1F4DA} Open my classroom', '#classes') }); ok = true; }
+          catch (e) { console.warn('due reminder', e.message); }
+        }
+        if (!ok) { u.notices = (u.notices || []).filter((x) => !x.seen && x.asg !== a.id).slice(0, 9); u.notices.unshift({ id: newId(), at: now, title: left === 0 ? 'Due today' : 'Coming up', text: text + ' Your teacher sees your result when you finish.', asg: a.id, link: 'classes' }); await saveUser(u); }
+        a.rem[uid] = left; changed = true; sent++;
+        await new Promise((r) => setTimeout(r, 40));
+      }
+    }
+    if (changed) await store.set(k, c);
+  }
+  if (sent) console.log('Due-date reminders sent:', sent);
+  return sent;
+}
 // ---------- streak saver: one evening message when a study streak of 2 days or more would end at midnight ----------
 const SAVER_HOUR = 20; // Tashkent time
 async function pushListAdd(uid) { const l = (await store.get('push:list')) || []; if (!l.includes(uid)) { l.push(uid); await store.set('push:list', l); } }
@@ -1929,6 +2062,8 @@ async function streakSaverTick(now) {
   return sent;
 }
 function startReminders() {
+  setInterval(() => dueTick().catch((e) => console.warn('due reminders', e.message)), 10 * 60e3).unref();
+  setTimeout(() => dueTick().catch(() => {}), 100e3).unref();
   setInterval(() => streakSaverTick().catch((e) => console.warn('streak saver', e.message)), 10 * 60e3).unref();
   setTimeout(() => streakSaverTick().catch(() => {}), 90e3).unref();
   setInterval(() => remindTick().catch((e) => console.warn('reminders', e.message)), 5 * 60e3).unref();
@@ -2025,4 +2160,4 @@ if (require.main === module) {
   const stop = () => { try { store.flush(); } catch (e) {} process.exit(0); };
   process.on('SIGTERM', stop); process.on('SIGINT', stop);
 }
-module.exports = { server, store, init, startBot, countdownText, remindTick, tourRemindTick, streakSaverTick, mistakeCounts, nudgeLine, TOUR, tourLine, _bot: () => BOT, _setBot: (b) => { BOT = b; } };
+module.exports = { server, store, init, startBot, countdownText, remindTick, tourRemindTick, streakSaverTick, mistakeCounts, nudgeLine, dueTick, TOUR, tourLine, _bot: () => BOT, _setBot: (b) => { BOT = b; } };
