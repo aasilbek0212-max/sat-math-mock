@@ -263,6 +263,40 @@ body.exam .topbar, body.exam .mobnav, body.exam footer { display: none; }
 #desmos { flex: 1; min-height: 0; }
 .qpane { flex: 1; min-width: 0; padding: 22px 18px 30px; }
 .qcard { max-width: 760px; margin: 0 auto; }
+.rolepick { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+.rolepick button { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 10px; border-radius: 10px; border: 1.5px solid var(--line); background: var(--surface); font-weight: 700; color: var(--ink2); }
+.rolepick button.on { border-color: var(--brand2); color: var(--brand2); background: color-mix(in srgb, var(--brand2) 8%, var(--surface)); }
+.joinbtn { width: 100%; justify-content: center; margin: 0 0 14px; border: 1.5px dashed var(--brand2); color: var(--brand2); background: var(--surface); font-weight: 700; padding: 12px; }
+.clscard, .teachcard { margin-bottom: 14px; }
+.teachcard { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; border-left: 4px solid var(--accent); }
+.asgrow { display: flex; gap: 12px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line); }
+.asgrow:first-of-type { border-top: 0; }
+.asgrow .ico { color: var(--brand2); }
+.asgrow.done .ico { color: var(--good); }
+.chip.good { color: var(--good); background: var(--goodBg); }
+.clsrow { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; cursor: pointer; }
+.code { letter-spacing: 2px; font-family: ui-monospace, Menlo, monospace; }
+.bigcode { font-size: 44px; font-weight: 800; letter-spacing: 8px; font-family: ui-monospace, Menlo, monospace; color: #fff; margin: 6px 0; }
+.clshero { text-align: center; margin-top: 10px; }
+.asgcard { margin-bottom: 10px; }
+.asgcard summary { display: flex; gap: 10px; align-items: center; cursor: pointer; list-style: none; }
+.asgcard summary .ico { color: var(--brand2); }
+.grid.g3 { grid-template-columns: repeat(3, 1fr); }
+.stat .v { font-size: 28px; font-weight: 800; } .stat .l { color: var(--muted); font-size: 13px; }
+.newver { position: fixed; left: 50%; transform: translateX(-50%); bottom: 84px; z-index: 90; background: var(--hero); color: #fff; border-radius: 12px; padding: 10px 12px 10px 16px; display: flex; gap: 12px; align-items: center; box-shadow: 0 8px 24px rgba(0,0,0,.25); max-width: calc(100% - 24px); }
+.reportbtn { margin-left: 6px; background: transparent; border: 1px solid var(--line); color: var(--muted); border-radius: 8px; width: 34px; height: 30px; display: grid; place-items: center; }
+.reportbtn:hover { color: var(--bad); border-color: var(--bad); }
+.reportopts { display: grid; gap: 8px; }
+.reportopts .chk { display: flex; gap: 8px; align-items: center; }
+.proadd { display: grid; gap: 12px; }
+.proadd .pa { display: flex; gap: 12px; align-items: flex-start; }
+.proadd .pa .ico { color: var(--accent); flex: none; margin-top: 2px; }
+.proadd .pa b { display: block; }
+.freelist { columns: 2; column-gap: 24px; margin: 0; padding: 0; list-style: none; }
+.freelist li { display: flex; gap: 8px; align-items: flex-start; break-inside: avoid; margin-bottom: 8px; }
+.freelist li .ico { color: var(--good); flex: none; }
+@media (max-width: 560px) { .freelist { columns: 1; } }
+.proqa p { margin: 0 0 10px; }
 .qhead { display: flex; align-items: center; gap: 10px; background: var(--surface2); border-bottom: 2px dashed var(--line); padding: 0 10px 0 0; border-radius: 8px 8px 0 0; height: 44px; margin-bottom: 18px; }
 .qnum { background: var(--ink); color: var(--bg); font-weight: 700; height: 100%; min-width: 44px; display: grid; place-items: center; border-radius: 8px 0 0 0; }
 .markbtn { background: none; border: 0; display: flex; align-items: center; gap: 6px; font-weight: 600; font-size: 14px; color: var(--ink2); padding: 6px 8px; border-radius: 8px; }
@@ -902,6 +936,8 @@ function toggleMenu() {
   const m = document.createElement('div'); m.id = 'menu'; m.className = 'menu';
   m.innerHTML = `<div class="who"><b>${esc(ME.name)}</b><br>@${esc(ME.username || '')}</div>
     <button onclick="toggleTheme()">${theme() === 'dark' ? ic('sun') + ' Light mode' : ic('moon') + ' Dark mode'}</button>
+    ${ME.role === 'teacher' ? `<button onclick="go('teach')">${ic('users')} My classrooms (teacher)</button>` : ''}
+    <button onclick="go('classes')">${ic('users')} ${ME.classes ? 'My classroom' : 'Join my classroom'}</button>
     <button onclick="go('pro')">${ic('crown')} ${ME.pro && ME.pro.active ? 'Your Pro plan' : 'SAT math mock Pro'}</button>
     <button onclick="openGoal()">${ic('target')} Target score and test date</button>
     <button onclick="go('mistakes')">${ic('book')} Mistake notebook</button>
@@ -917,6 +953,7 @@ function toggleMenu() {
     ${pushSupported() || (isIOS() && !isStandalone()) ? `<button onclick="reminderMenu()">${ic('bell')} Mock reminders</button>` : ''}
     ${isStandalone() ? '' : `<button onclick="installApp()">${ic('download')} Install the app</button>`}
     <button onclick="changePassword()">${ic('key')} Change password</button>
+    ${ME.role === 'teacher' ? '' : `<button onclick="teacherCodeModal()">${ic('key')} I have a teacher code</button>`}
     <button onclick="signOut()">${ic('logout')} Sign out</button>`;
   document.body.appendChild(m);
   setTimeout(() => document.addEventListener('click', function h(e) { if (!m.contains(e.target)) { m.remove(); document.removeEventListener('click', h); } }), 0);
@@ -926,8 +963,8 @@ function go(v, arg) {
   const menu = $('#menu'); if (menu) menu.remove();
   VIEW = v; markTab(); window.scrollTo(0, 0); if (v !== 'home') homeSnowOff(); FX.want = true; const fxc = $('#fxc'); if (fxc) fxc.remove();
   const h = '#' + v + (arg ? '/' + arg : ''); if (location.hash !== h) history.pushState(null, '', h);
-  try { localStorage.setItem('satm-view', v + (arg && (v === 'result' || v === 'ch') ? '/' + arg : '')); } catch (e) {}
-  ({ invite: viewInvite, tour: viewTour, saved: viewSaved, cards: viewCards, quick: viewQuick, ch: viewChallenge, home: viewHome, daily: viewDaily, leaders: viewLeaders, practice: viewPractice, mistakes: viewMistakes, notes: viewNotes, progress: viewProgress, result: viewResult, pro: viewPro, santa: viewSanta }[v] || viewHome)(arg);
+  try { localStorage.setItem('satm-view', v + (arg && (v === 'result' || v === 'ch' || v === 'tclass') ? '/' + arg : '')); } catch (e) {}
+  ({ classes: viewClasses, teach: viewTeach, tclass: viewTeachClass, invite: viewInvite, tour: viewTour, saved: viewSaved, cards: viewCards, quick: viewQuick, ch: viewChallenge, home: viewHome, daily: viewDaily, leaders: viewLeaders, practice: viewPractice, mistakes: viewMistakes, notes: viewNotes, progress: viewProgress, result: viewResult, pro: viewPro, santa: viewSanta }[v] || viewHome)(arg);
 }
 window.addEventListener('hashchange', () => { if (!/^#(inv|c)\//.test(location.hash)) return; stashLinks(); if (ME) afterBootLinks().catch(() => {}); else linkBanners(); });
 window.addEventListener('popstate', () => { if (!ME || EXAM) return; const [v, a] = location.hash.slice(1).split('/'); if (v && v !== VIEW) go(v, a); else if (!v) go('home'); });
@@ -1264,11 +1301,14 @@ function showSignIn() {
     </div>
     <div class="card signbox" id="signbox">
       <h2 class="authtitle" id="authtitle">Welcome back</h2>
+      <div class="rolepick" role="radiogroup" aria-label="I am a"><button id="rolest" class="on" onclick="authRole('student')">${ic('user', 'sm')} Student</button><button id="roleteach" onclick="authRole('teacher')">${ic('users', 'sm')} Teacher</button></div>
       <div class="seg"><button id="tabin" class="on" onclick="authTab('in')">Sign in</button><button id="tabup" onclick="authTab('up')">Create account</button></div>
       <form id="authform" onsubmit="event.preventDefault();doAuth()" style="display:grid;gap:12px">
         <label id="namerow" class="hidden"><span class="lbl">Your name</span><input type="text" id="aname" maxlength="40" autocomplete="name" style="width:100%"></label>
         <label><span class="lbl">Username</span><input type="text" id="auser" maxlength="24" autocomplete="username" autocapitalize="none" spellcheck="false" style="width:100%"></label>
         <label><span class="lbl">Password</span><input type="password" id="apass" maxlength="100" autocomplete="current-password" style="width:100%"></label>
+        <label id="tcoderow" class="hidden"><span class="lbl">Teacher code</span><input type="text" id="atcode" maxlength="14" autocomplete="off" autocapitalize="characters" placeholder="TCH-XXXX-XXXX" style="width:100%;text-transform:uppercase">
+          <span class="muted small">Teacher accounts need a code from the SAT math mock team, so students can't make themselves teachers.</span></label>
         <button class="btn primary big" type="submit" id="authgo">Sign in</button>
       </form>
       <p class="muted small" id="authhint" style="margin:12px 0 0">New here? Choose <b>Create account</b>. It takes a few seconds and saves your scores and mistakes. You stay signed in on this device.</p>
@@ -1277,19 +1317,26 @@ function showSignIn() {
   </section></div>`;
   challengeBanner(); linkBanners();
 }
-let AUTH_MODE = 'in';
+let AUTH_MODE = 'in', AUTH_ROLE = 'student';
+function authRole(r) {
+  AUTH_ROLE = r;
+  $('#rolest').classList.toggle('on', r === 'student'); $('#roleteach').classList.toggle('on', r === 'teacher');
+  authTab(AUTH_MODE);
+}
 function authTab(m) {
   AUTH_MODE = m;
   $('#tabin').classList.toggle('on', m === 'in'); $('#tabup').classList.toggle('on', m === 'up');
   $('#namerow').classList.toggle('hidden', m !== 'up');
-  $('#authgo').textContent = m === 'up' ? 'Create account' : 'Sign in';
-  $('#authtitle').textContent = m === 'up' ? 'Create your free account' : 'Welcome back';
+  $('#tcoderow').classList.toggle('hidden', !(m === 'up' && AUTH_ROLE === 'teacher'));
+  $('#authgo').textContent = m === 'up' ? (AUTH_ROLE === 'teacher' ? 'Create teacher account' : 'Create account') : AUTH_ROLE === 'teacher' ? 'Sign in as a teacher' : 'Sign in';
+  $('#authtitle').textContent = m === 'up' ? (AUTH_ROLE === 'teacher' ? 'Create a teacher account' : 'Create your free account') : AUTH_ROLE === 'teacher' ? 'Teacher sign-in' : 'Welcome back';
   $('#apass').setAttribute('autocomplete', m === 'up' ? 'new-password' : 'current-password');
   $('#authhint').innerHTML = m === 'up' ? 'Usernames use letters, numbers, dots or underscores. Use at least 6 characters for the password, and remember it, because it can\'t be recovered.' : 'New here? Choose <b>Create account</b>. It takes a few seconds and saves your scores and mistakes. You stay signed in on this device.';
   (m === 'up' ? $('#aname') : $('#auser')).focus();
 }
 async function doAuth() {
-  const body = { username: $('#auser').value.trim(), password: $('#apass').value };
+  const body = { username: $('#auser').value.trim(), password: $('#apass').value, role: AUTH_ROLE };
+  if (AUTH_MODE === 'up' && AUTH_ROLE === 'teacher') { body.tcode = $('#atcode').value.trim(); if (!body.tcode) return toast('Type your teacher code'); }
   if (AUTH_MODE === 'up') { body.name = $('#aname').value.trim(); const inv = pendingLink('satm-inv'), cc = pendingLink('satm-centre'); if (inv) body.inv = inv; if (cc) body.centre = cc; }
   if (!body.username || !body.password || (AUTH_MODE === 'up' && !body.name)) return toast('Please fill in every box');
   const btn = $('#authgo'); btn.disabled = true;
@@ -1368,6 +1415,8 @@ function coachMessage() {
   return msg;
 }
 // a short plan for today: up to three steps
+// a topic is called weak or strong only after enough answers; until then the app says "Not enough data yet"
+function enoughN() { return (ME && ME.enough) || 8; }
 function todayPlan(weak) {
   const items = [];
   if (ME.activeInfo) items.push(['play', 'Finish your mock in progress', `Module ${ME.activeInfo.stage}, ${ME.activeInfo.answered} of ${ME.activeInfo.total} answered`, 'resumeMock()', 'Continue']);
@@ -1417,7 +1466,7 @@ async function viewHome() {
       <div class="acts"><button class="btn primary big" onclick="startMock()">${ic('play', 'sm')} Start mock</button>${ME.mocks || ME.diag ? '' : `<button class="btn ghost small" onclick="go('quick')">${ic('clock', 'sm')} Or a 20-minute quick check first</button>`}</div></section>`;
   // today: Daily 5 and one topic to improve, nothing more
   const ds = ME.daily || { doneToday: false };
-  const weak = ME.topics.filter((t) => t.n >= 2).map((t) => ({ ...t, p: t.c / t.n })).sort((x, y) => x.p - y.p)[0];
+  const weak = ME.topics.filter((t) => t.n >= enoughN()).map((t) => ({ ...t, p: t.c / t.n })).sort((x, y) => x.p - y.p)[0];
   const rows = [
     `<li class="${ds.doneToday ? 'done' : ''}"><span class="ico">${ds.doneToday ? ic('check') : ic('flame')}</span><span class="t"><b>Daily 5</b><span>${ds.doneToday ? 'Done for today. New questions tomorrow.' : 'Five quick questions, about 8 minutes'}</span></span>
       <button class="btn small ${ds.doneToday ? 'ghost' : 'primary'}" onclick="go('daily')">${ds.doneToday ? 'Review' : 'Start'}</button></li>`,
@@ -1432,11 +1481,14 @@ async function viewHome() {
     <button class="morelink" onclick="go('progress')">${ic('chart', 'sm')} Scores, focus areas, SAT dates and study tools ${ic('arrow', 'sm')}</button></section>`;
   $('#app').innerHTML = `<div class="wrap home">
     ${installBanner()}
+    ${ME.role === 'teacher' ? `<section class="card teachcard"><div class="grow"><div class="eyebrow">Teacher</div><h2>Your classrooms</h2><div class="muted small">Make a classroom, give students its code, assign mocks and topic sets, and see their results.</div></div><button class="btn primary" onclick="go('teach')">${ic('users', 'sm')} Open my classrooms</button></section>` : ''}
     ${coach}
+    <div id="clshome"></div>
     ${main}
     ${tourHomeCard()}
     ${today}
   </div>`;
+  classHomeCard();
   homeSnowOn();
   if (!g && !sessionStorage.getItem('satm-goal-asked')) { sessionStorage.setItem('satm-goal-asked', '1'); setTimeout(openGoal, 400); }
 }
@@ -1988,6 +2040,7 @@ function drawQ() {
       <button class="markbtn ${EXAM.mark[i] ? 'on' : ''}" onclick="toggleMark()">${ic('bookmark')}${EXAM.mark[i] ? 'Marked for review' : 'Mark for review'}</button>
       <button class="hlbtn ${EXAM.hlMode ? 'on' : ''}" onclick="toggleHl()" title="Highlight words in the question" aria-label="Highlight" aria-pressed="${!!EXAM.hlMode}">${ic('marker')}<span>Highlight</span></button>
       ${q.type === 'mc' ? `<button class="elimbtn ${EXAM.elimMode ? 'on' : ''}" onclick="EXAM.elimMode=!EXAM.elimMode;drawQ()" title="Cross out answer choices">ABC</button>` : ''}
+      <button class="reportbtn" onclick="reportExam()" title="Report a problem with this question" aria-label="Report a problem">${ic('flag', 'sm')}</button>
     </div>
     <div class="qtext">${EXAM.hlMode ? '<p class="hlhint">Select words to highlight them. Tap a highlight to remove it.</p>' : ''}${q.type === 'spr' ? '<p class="muted small" style="font-family:var(--font)">Type your answer in the box.</p>' : ''}<div class="qstem">${qhtml(q.stem)}</div>
     ${q.fig ? `<div class="figwrap">${q.fig}</div>` : ''}${q.table ? tableHtml(q.table) : ''}${body}</div></div>`;
@@ -2164,12 +2217,39 @@ function reviewBody(q, opts = {}) {
     ${q.lockedSteps ? `<div class="prolock">${ic('lock', 'sm')}<span class="grow">The full step-by-step solution, with the common trap and a tip, comes with Pro.</span><button class="btn small" onclick="go('pro')">See Pro</button></div>` : ''}
     ${q.trap || q.tip ? `<div class="aftersteps ${(q.explain || []).length >= 2 ? 'hid' : ''}">${q.trap ? `<div class="trap">${ic('alert', 'sm')} <b>Common trap:</b> ${qhtml(q.trap)}</div>` : ''}
     ${q.tip ? `<div class="tip">${ic('bulb', 'sm')} <b>Tip:</b> ${qhtml(q.tip)}</div>` : ''}</div>` : ''}</div>
-    ${(() => { const sv = opts.noSave ? '' : saveBtn(q, opts.from); return opts.actions === false ? (sv ? `<div class="row" style="margin-top:12px">${sv}</div>` : '') : `<div class="row" style="margin-top:12px"><button class="btn small" onclick="practiceSimilar('${q.ref.t}')">Practice a similar question</button>${sv}</div>`; })()}`;
+    ${(() => { const sv = (opts.noSave ? '' : saveBtn(q, opts.from)) + reportBtn(q, opts.from); return opts.actions === false ? (sv ? `<div class="row" style="margin-top:12px">${sv}</div>` : '') : `<div class="row" style="margin-top:12px">${q.ref ? `<button class="btn small" onclick="practiceSimilar('${q.ref.t}')">Practice a similar question</button>` : ''}${sv}</div>`; })()}`;
 }
 function reviewCard(q, label) {
   const st = q.resp == null || q.resp === '' ? ['s', 'Blank'] : q.correct ? ['y', ic('check', 'sm') + 'Correct'] : ['n', ic('x', 'sm') + 'Wrong'];
   return `<details class="rq"><summary><span class="no">${label}</span><span class="ok ${st[0]}">${st[1]}</span>${levelChip(q.level, true)}<span class="tp">${esc(q.topic)} · ${esc(q.domainName)}</span>
     <span class="small muted">You: ${answerText(q, q.resp)} · Key: ${esc(q.keyLabel)}</span></summary><div class="body">${reviewBody(q)}</div></details>`;
+}
+// ---- report a problem with a question ----
+const REPORT_REASONS = [['answer', 'The answer looks wrong'], ['typo', 'A typo or a wrong number'], ['unclear', 'The question is unclear'], ['figure', 'The picture or table is wrong'], ['other', 'Something else']];
+let REPORT_FOR = null;
+function reportModal(target, note) {
+  REPORT_FOR = target;
+  modal(`<div class="mh"><h2>Report a problem</h2>${closeBtn()}</div>
+    <p class="muted" style="margin-top:0">${note || 'Tell us what looks wrong with this question. We check every report.'}</p>
+    <div class="reportopts">${REPORT_REASONS.map(([k, t], i) => `<label class="chk"><input type="radio" name="rreason" value="${k}" ${i === 0 ? 'checked' : ''}> ${esc(t)}</label>`).join('')}</div>
+    <textarea id="rtext" maxlength="500" rows="3" placeholder="What did you notice? (optional)" style="width:100%;margin-top:10px"></textarea>
+    <div class="row" style="margin-top:12px"><button class="btn primary" onclick="sendReport()">Send report</button><button class="btn ghost" onclick="closeModal()">Cancel</button></div>`);
+}
+async function sendReport() {
+  if (!REPORT_FOR) return;
+  const reason = ($('input[name=rreason]:checked') || {}).value || 'other';
+  try { await api('/api/report', Object.assign({ reason, text: $('#rtext').value }, REPORT_FOR)); closeModal(); toast('Thank you. We will check this question.'); }
+  catch (e) { toast(e.message); }
+}
+function reportExam() {
+  if (!EXAM) return;
+  reportModal({ mock: EXAM.id, stage: EXAM.stage, i: EXAM.cur }, 'Tell us what looks wrong. Your timer keeps running, and your answer still counts as usual.');
+}
+const REPORT_TOK = {};
+function reportBtn(q, from) {
+  if (!q || !q.token) return '';
+  const k = 'r' + Object.keys(REPORT_TOK).length; REPORT_TOK[k] = { token: q.token, from: from || 'review' };
+  return `<button class="btn small ghost" onclick="reportModal(REPORT_TOK['${k}'])">${ic('flag', 'sm')} Report a problem</button>`;
 }
 function practiceSimilar(tid) { PR.f = { tid }; go('practice'); }
 
@@ -2190,7 +2270,7 @@ async function viewPractice(arg) {
       <button class="btn ${f.weak ? 'primary' : ''}" id="fweak">${ic('target', 'sm')} Weak areas</button>
       <button class="btn ${PR.set ? 'primary' : ''}" id="fset">${ic('layers', 'sm')} 10-question set</button>
       <span class="spacer"></span><span class="muted small" id="pscore"></span>
-    </div>${f.tid ? '<p class="small muted" style="margin:8px 0 0">Showing questions like the one you picked. Change a filter to see others.</p>' : ''}${f.weak ? '<p class="small muted" style="margin:8px 0 0">Questions come from the topics where your accuracy is lowest so far.</p>' : ''}</div>
+    </div>${f.tid ? '<p class="small muted" style="margin:8px 0 0">Showing questions like the one you picked. Change a filter to see others.</p>' : ''}${f.weak ? `<p class="small muted" style="margin:8px 0 0">${ME.topics.some((t) => t.n >= enoughN()) ? 'Questions come from the topics where your accuracy is lowest so far.' : `Not enough data yet to find your weak topics (it takes ${enoughN()} answers in a topic), so these are mixed.`}</p>` : ''}</div>
     <div class="card" id="pq"><div class="spinner"></div></div>
   </div>`;
   const apply = () => { PR.f = { domain: $('#fdom').value, topic: $('#ftop').value, level: $('#flev').value }; PR.set = null; $('#fset').classList.remove('primary'); nextPractice(); };
@@ -2517,7 +2597,7 @@ async function viewQuick(arg) {
 }
 function quickResult(r) {
   const doms = Object.values(r.byDomain || {});
-  const weakest = (ME.topics || []).filter((t) => t.n).map((t) => ({ ...t, p: t.c / t.n })).sort((a, b) => a.p - b.p)[0];
+  const weakest = (ME.topics || []).filter((t) => t.n >= enoughN()).map((t) => ({ ...t, p: t.c / t.n })).sort((a, b) => a.p - b.p)[0];
   $('#app').innerHTML = `<div class="wrap"><h1>Your quick check</h1>
     <div class="grid g2" style="margin:14px 0">
       <div class="card scorebox"><div class="muted" style="font-weight:700">Starting score estimate</div><div class="ringwrap">${scoreRing(r.score)}<div class="big">${r.score}</div></div>
@@ -2605,7 +2685,7 @@ async function challengeBanner() {
 }
 // ====================== invites, learning centres and the New Year tournament (update 13) ======================
 function ordinal(n) { const s = ['th', 'st', 'nd', 'rd'], v = n % 100; return n + (s[(v - 20) % 10] || s[v] || s[0]); }
-function copyText(t) { try { navigator.clipboard.writeText(t); } catch (e) {} toast('Link copied'); }
+function copyText(t, msg) { try { navigator.clipboard.writeText(t); } catch (e) {} toast(msg || 'Link copied'); }
 // an invite link (#inv/username) or a centre link (#c/CODE) is kept on this device until the student signs up or signs in
 function stashLinks() {
   const h = location.hash; let m;
@@ -2774,6 +2854,171 @@ function tourCertificate() {
   shareCertificate(undefined, { score: t.cert.score, done: t.start + 12 * 3600e3, cert: { code: t.cert.code, name: t.cert.name }, tour: { place: t.cert.place, of: t.cert.of, title: t.cert.title } });
 }
 
+// ====================== classrooms ======================
+const fmtDay = (d) => new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+const shortWhen = (t) => new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+function asgResultText(a, r) {
+  if (!r) return '';
+  return a.kind === 'mock' ? `${r.score} · ${r.correct} of ${r.total} right` : `${r.right} of ${r.n} right`;
+}
+function asgRow(c, a) {
+  const done = a.mine;
+  return `<div class="asgrow ${done ? 'done' : ''}"><span class="ico">${ic(a.kind === 'mock' ? 'layers' : 'target')}</span><div class="grow"><b>${esc(a.title)}</b>
+    <div class="muted small">${done ? 'Done ' + shortWhen(done.at) + ' · ' + asgResultText(a, done) : a.due ? 'Due ' + fmtDay(a.due) : 'Assigned ' + shortWhen(a.created)}</div></div>
+    ${done ? `<span class="chip good">${ic('check', 'sm')} Done</span>` : `<button class="btn small primary" onclick="startAsg('${c.code}','${a.id}')">Start</button>`}</div>`;
+}
+async function classHomeCard() {
+  const box = $('#clshome'); if (!box || !ME) return;
+  if (!ME.classes) { box.innerHTML = `<button class="btn joinbtn" onclick="joinClassModal()">${ic('users', 'sm')} Join my classroom</button>`; return; }
+  let d; try { d = await api('/api/class/mine'); } catch (e) { return; }
+  if (!$('#clshome')) return;
+  const todo = []; d.classes.forEach((c) => c.asg.forEach((a) => { if (!a.mine) todo.push([c, a]); }));
+  box.innerHTML = `<section class="card clscard"><div class="card-h"><h2>${d.classes.length === 1 ? esc(d.classes[0].name) : 'My classrooms'}</h2><button class="btn small ghost" onclick="go('classes')">Open ${ic('arrow', 'sm')}</button></div>
+    ${todo.length ? todo.slice(0, 3).map(([c, a]) => asgRow(c, a)).join('') : '<p class="muted small" style="margin:0">No open assignments. Your teacher\'s next task shows up here.</p>'}
+    ${todo.length > 3 ? `<p class="muted small" style="margin:8px 0 0">${todo.length - 3} more in My classroom.</p>` : ''}</section>`;
+}
+async function viewClasses() {
+  $('#app').innerHTML = '<div class="wrap"><h1>My classroom</h1><div class="spinner"></div></div>';
+  let d; try { d = await api('/api/class/mine'); } catch (e) { toast(e.message); return go('home'); }
+  $('#app').innerHTML = `<div class="wrap narrow"><div class="row" style="justify-content:space-between;align-items:center"><h1 style="margin:0">My classroom</h1>
+      <button class="btn primary" onclick="joinClassModal()">${ic('users', 'sm')} Join my classroom</button></div>
+    <p class="sub">Your teacher gives you a classroom code. When you join, your teacher sees the results of the tasks they give you, your best score and how much you practise.</p>
+    ${d.classes.length ? d.classes.map((c) => `<section class="card" style="margin-bottom:14px"><div class="card-h"><div><h2 style="margin:0">${esc(c.name)}</h2><div class="muted small">Teacher: ${esc(c.teacher)} · code ${esc(c.code)}</div></div>
+        <button class="btn small ghost" onclick="leaveClass('${c.code}')">Leave</button></div>
+        ${c.asg.length ? c.asg.map((a) => asgRow(c, a)).join('') : '<p class="muted small" style="margin:0">No tasks yet.</p>'}</section>`).join('')
+      : `<div class="card empty"><p>You are not in a classroom yet.</p><button class="btn primary" onclick="joinClassModal()">${ic('users', 'sm')} Join my classroom</button></div>`}
+  </div>`;
+}
+function joinClassModal(prefill) {
+  modal(`<div class="mh"><h2>Join my classroom</h2>${closeBtn()}</div>
+    <p class="muted" style="margin-top:0">Type the 6-character code your teacher gave you.</p>
+    <input id="clscode" maxlength="6" placeholder="ABC123" autocomplete="off" autocapitalize="characters" style="width:100%;text-transform:uppercase;font-size:22px;letter-spacing:4px;text-align:center" value="${esc(prefill || '')}" onkeydown="if(event.key==='Enter')peekClass()">
+    <div id="clspeek" class="muted small" style="margin-top:8px"></div>
+    <div class="row" style="margin-top:12px"><button class="btn primary" id="clsgo" onclick="peekClass()">Next</button><button class="btn ghost" onclick="closeModal()">Cancel</button></div>`);
+  setTimeout(() => { const i = $('#clscode'); if (i) i.focus(); }, 50);
+}
+async function peekClass() {
+  const code = $('#clscode').value.trim(); if (!code) return;
+  try {
+    const c = await api('/api/class/peek', { code });
+    if (c.member) { closeModal(); toast('You are already in ' + c.name); return go('classes'); }
+    $('#clspeek').innerHTML = `<b>${esc(c.name)}</b>, teacher ${esc(c.teacher)}. When you join, this teacher sees your results on the tasks they give, your best score and how much you practise.`;
+    $('#clsgo').textContent = 'Join'; $('#clsgo').onclick = () => joinClass(c.code);
+  } catch (e) { $('#clspeek').textContent = e.message; }
+}
+async function joinClass(code) {
+  try { const r = await api('/api/class/join', { code }); closeModal(); toast('You joined ' + r.name); celebrate({ count: 40 }); await refreshMe(); go('classes'); } catch (e) { toast(e.message); }
+}
+async function leaveClass(code) {
+  if (!confirm('Leave this classroom? Your teacher will no longer see your results.')) return;
+  try { await api('/api/class/leave', { code }); await refreshMe(); toast('You left the classroom'); go('classes'); } catch (e) { toast(e.message); }
+}
+async function startAsg(cls, id) {
+  let d; try { d = await api('/api/class/mine'); } catch (e) { return toast(e.message); }
+  const c = d.classes.find((x) => x.code === cls), a = c && c.asg.find((x) => x.id === id); if (!a) return toast('That task is not there any more.');
+  if (a.kind === 'set') return go('ch', a.ch);
+  modal(`<div class="mh"><h2>${esc(a.title)}</h2>${closeBtn()}</div><p>A full adaptive mock from ${esc(c.name)}: 2 modules, 44 questions, 35 minutes each. Your teacher sees your score when you finish. It doesn't use your free weekly mock.</p>
+    <div class="row"><button class="btn primary" onclick="doStartAsg('${cls}','${id}')">${ic('play', 'sm')} Start now</button><button class="btn ghost" onclick="closeModal()">Not yet</button></div>`);
+}
+async function doStartAsg(cls, id) {
+  closeModal(); $('#app').innerHTML = '<div class="spinner"></div>';
+  try { const m = await api('/api/mock/start', { asg: { cls, id } }); enterModule(m); } catch (e) { toast(e.message, 4000); go('classes'); }
+}
+function teacherCodeModal() {
+  modal(`<div class="mh"><h2>Teacher code</h2>${closeBtn()}</div><p class="muted" style="margin-top:0">If the SAT math mock team gave you a teacher code, type it here to turn this account into a teacher account.</p>
+    <input id="tcin" maxlength="14" placeholder="TCH-XXXX-XXXX" autocomplete="off" style="width:100%;text-transform:uppercase">
+    <div class="row" style="margin-top:12px"><button class="btn primary" onclick="redeemTeacher()">Use the code</button><button class="btn ghost" onclick="closeModal()">Cancel</button></div>`);
+}
+async function redeemTeacher() {
+  try { await api('/api/teacher/redeem', { code: $('#tcin').value }); closeModal(); await refreshMe(); shell(); toast('You are a teacher now'); go('teach'); } catch (e) { toast(e.message); }
+}
+// ---- teacher views ----
+async function viewTeach() {
+  $('#app').innerHTML = '<div class="wrap"><h1>My classrooms</h1><div class="spinner"></div></div>';
+  let d; try { d = await api('/api/class/mine'); } catch (e) { toast(e.message); return go('home'); }
+  if (d.role !== 'teacher') { toast('Only teacher accounts can open this.'); return go('home'); }
+  $('#app').innerHTML = `<div class="wrap narrow"><h1>My classrooms</h1>
+    <p class="sub">Make a classroom, then give its code to your students. In the app they tap <b>Join my classroom</b> and type it.</p>
+    <section class="card" style="margin-bottom:14px"><h3 style="margin-top:0">New classroom</h3><div class="row" style="flex-wrap:nowrap"><input id="newcls" maxlength="50" placeholder="For example: SAT group A, Saturday 10:00" style="flex:1" onkeydown="if(event.key==='Enter')makeClass()"><button class="btn primary" onclick="makeClass()">Make it</button></div></section>
+    ${d.teach.length ? d.teach.map((c) => `<section class="card clsrow" onclick="go('tclass','${c.code}')"><div class="grow"><b>${esc(c.name)}</b><div class="muted small">${c.students} student${c.students === 1 ? '' : 's'} · ${c.asg} task${c.asg === 1 ? '' : 's'} · code <b class="code">${esc(c.code)}</b></div></div>${ic('arrow')}</section>`).join('')
+      : '<p class="muted">No classrooms yet.</p>'}
+  </div>`;
+}
+async function makeClass() {
+  const name = $('#newcls').value.trim(); if (!name) return toast('Give the classroom a name');
+  try { const c = await api('/api/teach/create', { name }); go('tclass', c.code); } catch (e) { toast(e.message); }
+}
+let TC = null;
+async function viewTeachClass(code) {
+  $('#app').innerHTML = '<div class="wrap"><div class="spinner"></div></div>';
+  try { TC = await api('/api/teach/class?code=' + encodeURIComponent(code || '')); } catch (e) { toast(e.message); return go('teach'); }
+  drawTeachClass();
+}
+function drawTeachClass() {
+  const c = TC; const name = (uid) => { const st = c.students.find((x) => x.uid === uid); return st ? st.name : 'A student who left'; };
+  const topicOpts = Object.entries(ME.domains).map(([d, dn]) => `<optgroup label="${esc(dn)}">${(ME.topics || []).filter((t) => t.domain === d).map((t) => `<option value="${d}|${esc(t.topic)}">${esc(t.topic)}</option>`).join('')}</optgroup>`).join('');
+  const asg = c.asg.map((a) => {
+    const rows = Object.entries(a.res).filter(([uid]) => c.students.some((x) => x.uid === uid)).sort((x, y) => (a.kind === 'mock' ? y[1].score - x[1].score : y[1].right - x[1].right));
+    const waiting = c.students.filter((st) => !a.res[st.uid]);
+    return `<details class="card asgcard"><summary><span class="ico">${ic(a.kind === 'mock' ? 'layers' : 'target')}</span><span class="grow"><b>${esc(a.title)}</b><span class="muted small"> · given ${shortWhen(a.created)}${a.due ? ' · due ' + fmtDay(a.due) : ''}</span></span><span class="chip">${a.done} of ${c.count} done</span></summary>
+      ${rows.length ? `<table class="hist"><thead><tr><th>Student</th><th>Result</th><th>Done</th></tr></thead><tbody>${rows.map(([uid, r]) => `<tr><td>${esc(name(uid))}</td><td><b>${asgResultText(a, r)}</b></td><td>${shortWhen(r.at)}</td></tr>`).join('')}</tbody></table>` : '<p class="muted small">Nobody has finished it yet.</p>'}
+      ${waiting.length ? `<p class="muted small">Not done yet: ${waiting.map((st) => esc(st.name)).join(', ')}</p>` : ''}
+      <button class="btn small ghost" onclick="unassign('${a.id}')">Remove this task</button></details>`;
+  }).join('');
+  const studs = c.students.length ? `<table class="hist"><thead><tr><th>Student</th><th>Best</th><th>Last mock</th><th>Practised</th><th>Last seen</th><th></th></tr></thead><tbody>
+      ${c.students.map((st) => `<tr><td>${esc(st.name)}<div class="muted small">@${esc(st.username)}</div></td><td><b>${st.best || '—'}</b></td><td>${st.last ? st.last.score + '<div class="muted small">' + shortWhen(st.last.at) + '</div>' : '—'}</td><td>${st.practiced}</td><td>${shortWhen(st.seen)}</td>
+        <td><button class="btn small ghost" onclick="removeStudent('${st.uid}','${esc(st.name).replace(/'/g, '')}')" aria-label="Remove">${ic('x', 'sm')}</button></td></tr>`).join('')}</tbody></table>`
+    : `<p class="muted">No students yet. Give them the code <b class="code">${esc(c.code)}</b>.</p>`;
+  const weak = c.weakTopics.length ? c.weakTopics.map((t) => `<div class="domrow"><div><div class="lbl">${esc(t.topic)} <span class="muted small">· ${esc(t.domainName)}</span></div><div class="bar"><i style="width:${Math.round((t.c / t.n) * 100)}%"></i></div></div><div class="small muted" style="text-align:right">${Math.round((t.c / t.n) * 100)}%<br>${t.n} answers</div></div>`).join('')
+    : `<p class="muted small" style="margin:0">Not enough data yet. A topic shows here once the class has answered ${c.enough} questions in it.</p>`;
+  $('#app').innerHTML = `<div class="wrap">
+    <button class="btn small ghost" onclick="go('teach')">${ic('arrow', 'sm')} All classrooms</button>
+    <section class="tourhero clshero"><div class="eyebrow">Classroom</div><h1>${esc(c.name)}</h1>
+      <div class="bigcode">${esc(c.code)}</div><p>Students tap <b>Join my classroom</b> in the app and type this code.</p>
+      <div class="row" style="justify-content:center"><button class="btn light" onclick="copyText('${esc(c.code)}','Code copied')">${ic('share', 'sm')} Copy the code</button><button class="btn outline-light small" onclick="renameClass()">${ic('edit', 'sm')} Rename</button></div></section>
+    <div class="grid g3" style="margin:14px 0">
+      <div class="card stat"><div class="v">${c.count}</div><div class="l">students</div></div>
+      <div class="card stat"><div class="v">${c.avgBest || '—'}</div><div class="l">average best score</div></div>
+      <div class="card stat"><div class="v">${c.active7}</div><div class="l">active this week</div></div></div>
+    <div class="grid g2" style="margin-bottom:14px">
+      <section class="card"><h2 style="margin-top:0">Give a task</h2>
+        <div class="seg" id="akind"><button class="on" data-k="mock" onclick="asgKind('mock')">Full mock</button><button data-k="set" onclick="asgKind('set')">10-question set</button></div>
+        <label id="atopicrow" class="hidden" style="display:block;margin-top:10px"><span class="lbl">Topic</span><select id="atopic" style="width:100%"><option value="">Mixed topics</option>${topicOpts}</select></label>
+        <label style="display:block;margin-top:10px"><span class="lbl">Due date (optional)</span><input type="date" id="adue" style="width:100%" min="${new Date().toISOString().slice(0, 10)}"></label>
+        <button class="btn primary" style="margin-top:12px" onclick="assignTask()">${ic('send', 'sm')} Give to the class</button>
+        <p class="muted small" style="margin:8px 0 0">A 10-question set is the same 10 questions for everyone. Students see only their own result.</p></section>
+      <section class="card"><h2 style="margin-top:0">Topics the class finds hardest</h2>${weak}</section></div>
+    <h2>Tasks</h2>${asg || '<p class="muted">No tasks yet.</p>'}
+    <h2 style="margin-top:18px">Students</h2><div class="card scroll">${studs}</div>
+    <button class="btn small ghost danger" style="margin-top:18px" onclick="deleteClass()">Delete this classroom</button>
+  </div>`;
+}
+function asgKind(k) { $$('#akind button').forEach((b) => b.classList.toggle('on', b.dataset.k === k)); $('#atopicrow').classList.toggle('hidden', k !== 'set'); }
+async function assignTask() {
+  const k = ($('#akind button.on') || {}).dataset.k || 'mock'; const [domain, topic] = ($('#atopic').value || '|').split('|');
+  try { TC = await api('/api/teach/assign', { code: TC.code, kind: k, domain, topic, due: $('#adue').value }); toast('Task given to the class'); drawTeachClass(); } catch (e) { toast(e.message); }
+}
+async function unassign(id) { if (!confirm('Remove this task and its results?')) return; try { TC = await api('/api/teach/unassign', { code: TC.code, id }); drawTeachClass(); } catch (e) { toast(e.message); } }
+async function removeStudent(uid, n) { if (!confirm('Remove ' + n + ' from this classroom?')) return; try { TC = await api('/api/teach/remove', { code: TC.code, uid }); drawTeachClass(); } catch (e) { toast(e.message); } }
+async function renameClass() { const n = prompt('New name for the classroom', TC.name); if (!n || !n.trim()) return; try { TC = await api('/api/teach/rename', { code: TC.code, name: n }); drawTeachClass(); } catch (e) { toast(e.message); } }
+async function deleteClass() { if (!confirm('Delete ' + TC.name + '? Its tasks and results are removed, and students leave it. Their own scores stay.')) return; try { await api('/api/teach/delete', { code: TC.code }); toast('Classroom deleted'); go('teach'); } catch (e) { toast(e.message); } }
+
+// ====================== a newer version of the app ======================
+// when a new version is deployed while the app is open, offer a refresh, so phones don't keep showing the old one
+let NEWV_SHOWN = false;
+async function checkVersion() {
+  if (NEWV_SHOWN || !CFG || !CFG.v || document.visibilityState !== 'visible') return;
+  let c; try { c = await (await fetch('/api/config', { cache: 'no-store' })).json(); } catch (e) { return; }
+  if (!c.v || c.v === CFG.v) return;
+  if (EXAM) return; // never during a module
+  NEWV_SHOWN = true;
+  const b = document.createElement('div'); b.className = 'newver';
+  b.innerHTML = `<span>A new version of SAT math mock is ready.</span><button class="btn small light" onclick="location.reload()">Refresh</button>`;
+  document.body.appendChild(b);
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkVersion(); });
+setInterval(checkVersion, 10 * 60e3);
+
 function masteryToast(m) {
   const old = $('.mtoast'); if (old) old.remove();
   const t = document.createElement('div'); t.className = 'mtoast';
@@ -2846,7 +3091,8 @@ async function viewProgress() {
   const g = ME.goal, best = ME.best || 0, last = ME.last, st = myStreak();
   const all = ME.topics.slice().sort((x, y) => (x.domain + x.topic).localeCompare(y.domain + y.topic));
   // focus areas: lead with what is going well, then the topics with the most room to grow, as "x of y right", not a wall of 0%
-  const tried = ME.topics.filter((t) => t.n >= 2).map((t) => ({ ...t, p: t.c / t.n }));
+  const tried = ME.topics.filter((t) => t.n >= enoughN()).map((t) => ({ ...t, p: t.c / t.n }));
+  const started = ME.topics.filter((t) => t.n && t.n < enoughN()).sort((x, y) => y.n - x.n);
   const strong = tried.slice().sort((x, y) => y.p - x.p || y.n - x.n)[0];
   const grow = tried.filter((t) => t !== strong).sort((x, y) => x.p - y.p).slice(0, 3);
   const frow = (t, tone) => `<div class="frow ${tone}"><div class="grow"><div class="lbl">${esc(t.topic)} <span class="muted small">· ${esc(t.domainName)}</span></div>
@@ -2855,6 +3101,9 @@ async function viewProgress() {
   const focus = `<div class="card"><div class="card-h"><h2>Focus areas</h2><button class="btn small ghost" onclick="go('practice','weak')">Practice weak areas ${ic('arrow', 'sm')}</button></div>
     ${tried.length ? `${strong && strong.p > 0 ? `<div class="flabel">Going well</div>${frow(strong, 'good')}` : ''}
       ${grow.length ? `<div class="flabel">Most room to grow</div>${grow.map((t) => frow(t, '')).join('')}` : ''}`
+      : started.length ? `<p class="muted" style="margin:0 0 8px"><b>Not enough data yet.</b> A topic shows here once you have answered ${enoughN()} questions in it, so one bad day doesn't decide your weak spots.</p>
+        ${started.slice(0, 3).map((t) => `<div class="frow"><div class="grow"><div class="lbl">${esc(t.topic)} <span class="muted small">· ${esc(t.domainName)}</span></div><div class="muted small">${t.n} of ${enoughN()} answers so far</div></div>
+        <button class="btn small" onclick="practiceTopic('${t.domain}','${esc(t.topic)}')">Practice</button></div>`).join('')}`
       : '<p class="muted">Your focus areas show up here after a mock or some practice.</p>'}</div>`;
   const up = upcomingDates();
   const dates = `<div class="card"><div class="card-h"><h2>SAT dates in Uzbekistan</h2>${ic('calendar')}</div>
@@ -2898,7 +3147,7 @@ async function viewProgress() {
         ${history.map((x) => `<tr><td>${fmtDate(x.at)}</td><td><b>${x.score}</b></td><td>${x.correct}/${x.total}</td><td><button class="btn small" onclick="go('result','${x.id}')">Review</button></td></tr>`).join('')}</tbody></table>` : '<p class="muted">No mocks yet.</p>'}</div>
     </div>
     <details class="card alltopics" style="margin-bottom:14px"><summary><b>Accuracy in every topic</b></summary>${all.map((t) => `<div class="domrow"><div><div class="lbl">${esc(t.topic)} <span class="muted small">· ${DOM_ICON[t.domain]}</span></div><div class="bar"><i style="width:${t.n ? Math.round((t.c / t.n) * 100) : 0}%"></i></div></div>
-      <div class="small muted" style="text-align:right">${t.n ? t.c + ' of ' + t.n : 'Not yet'}</div></div>`).join('')}</details>
+      <div class="small muted" style="text-align:right">${t.n ? t.c + ' of ' + t.n : 'Not yet'}${t.n && t.n < enoughN() ? '<br>not enough data yet' : ''}</div></div>`).join('')}</details>
     ${tgCard}
   </div>`;
   drawPlan();
@@ -3126,29 +3375,38 @@ async function checkSanta() {
 
 // ====================== SAT math mock Pro ======================
 const fmtWhen = (t) => { const d = new Date(t); const days = Math.round((localDay(t) - localDay(Date.now())) / DAY); return days <= 0 ? 'later today' : days === 1 ? 'tomorrow' : 'on ' + d.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' }); };
-const PRO_ROWS = [
-  ['Daily 5 with streaks', true, true], ['Practice by topic and level', true, true], ['Score card and certificates', true, true],
-  ['Full timed mocks', '1 a week', 'Unlimited'], ['Step-by-step solution for every mistake', 'First step', 'Every step, trap and tip'],
-  ['Your plan to test day, updated after each mock', false, true], ['Score prediction: the 3 topics worth the most points', false, true]];
+// what Pro adds, and what stays free for everyone, on one screen
+const PRO_ADDS = [
+  ['layers', 'Unlimited full timed mocks', 'Free: 1 full mock a week'],
+  ['notes', 'Every step of every solution, with the common trap and a tip', 'Free: the first step of each solution'],
+  ['calendar', 'Your plan to test day, week by week, updated after every mock', 'Free: not included'],
+  ['target', 'Where your next points are: the topics worth the most points after each mock', 'Free: not included']];
+const PRO_FREE = ['Daily 5 and study streaks', 'Practice by topic and level, with hints', '10-question topic sets', '20-minute quick check', 'Formula flashcards',
+  'Mistake notebook and saved questions', 'Challenge a friend', 'Leaderboard and certificates', 'The New Year tournament', 'Telegram questions and reminders'];
 async function viewPro(arg) {
   await refreshMe(); const pr = ME.pro || {};
-  const cell = (v) => v === true ? `<span class="yes">${ic('check', 'sm')}</span>` : v === false ? '<span class="muted">—</span>' : esc(v);
   const status = pr.active ? `<div class="card prostatus">${ic('crown')}<div class="grow"><b>You have Pro</b><div class="muted small">Until ${new Date(pr.until).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}. Thank you for supporting SAT math mock.</div></div></div>`
-    : !pr.limits ? `<div class="note" style="margin-bottom:14px">${ic('info', 'sm')}<span>Every Pro feature is open to everyone for now. Enjoy it.</span></div>`
+    : !pr.limits ? `<div class="note" style="margin-bottom:14px">${ic('info', 'sm')}<span>Every Pro feature is open to everyone for now. This page shows what will need Pro once it goes on sale.</span></div>`
     : arg === 'mocks' && pr.freeMocks ? `<div class="note warnnote" style="margin-bottom:14px">${ic('info', 'sm')}<span>This week's free mock is done. Your next free mock opens ${fmtWhen(pr.freeMocks.next)}, or get Pro for unlimited mocks.</span></div>` : '';
-  const buy = pr.active ? '' : `<div class="card"><h2>How to get Pro</h2>
+  const buy = pr.active ? '' : `<div class="card" style="margin-bottom:14px"><h2>How to get Pro</h2>
       ${pr.price ? `<div class="proprice">${esc(pr.price)}</div>` : ''}
       <p class="muted" style="margin:6px 0 14px">${pr.how ? esc(pr.how) : 'Pro codes are not on sale yet. When they are, you will get a code to type below.'}</p>
       <label class="lbl" for="procode">Have a Pro code?</label>
       <div class="row" style="margin-top:6px;flex-wrap:nowrap"><input id="procode" placeholder="PRO-XXXX-XXXX" autocomplete="off" maxlength="16" style="text-transform:uppercase" onkeydown="if(event.key==='Enter')redeemPro()"><button class="btn primary" onclick="redeemPro()">Activate</button></div>
       <div class="err small" id="proerr"></div></div>`;
   $('#app').innerHTML = `<div class="wrap narrow">
-    <div class="prohero">${ic('crown')}<div><div class="eyebrow">SAT math mock Pro</div><h1>Everything you need to reach your target score</h1>
-      <p class="sub" style="margin:0">Unlimited timed mocks, full solutions for every mistake, and a plan that tells you what to study each week.</p></div></div>
+    <div class="prohero">${ic('crown')}<div><div class="eyebrow">SAT math mock Pro</div><h1>What Pro includes</h1>
+      <p class="sub" style="margin:0">Pro adds four things. Everything else in the app is free for everyone.</p></div></div>
     ${status}
-    <div class="card" style="margin-bottom:14px"><table class="protable"><thead><tr><th></th><th>Free</th><th class="pro">Pro</th></tr></thead>
-      <tbody>${PRO_ROWS.map(([n, f, p]) => `<tr><td>${esc(n)}</td><td>${cell(f)}</td><td class="pro">${cell(p)}</td></tr>`).join('')}</tbody></table></div>
+    <div class="card" style="margin-bottom:14px"><h2>Pro adds</h2><div class="proadd">
+      ${PRO_ADDS.map(([i, t, f]) => `<div class="pa"><span class="ico">${ic(i)}</span><div><b>${esc(t)}</b><span class="muted small">${esc(f)}</span></div></div>`).join('')}</div></div>
+    <div class="card" style="margin-bottom:14px"><h2>Free for everyone</h2><ul class="freelist">
+      ${PRO_FREE.map((t) => `<li><span class="ico">${ic('check', 'sm')}</span><span>${esc(t)}</span></li>`).join('')}</ul></div>
     ${buy}
+    <div class="card proqa"><h3>Good to know</h3>
+      <p><b>Does Pro renew by itself?</b> No. A Pro code gives a set number of days, and nothing is charged after that.</p>
+      <p><b>Do I need Pro for the tournament?</b> No. The New Year tournament is free for everyone.</p>
+      <p style="margin:0"><b>Are the scores official?</b> No. Scores here are estimates from our own practice questions, not College Board scores.</p></div>
   </div>`;
 }
 async function redeemPro() {
@@ -3203,7 +3461,7 @@ async function boot() {
   // otherwise open the page they were on last time
   let [v, arg] = location.hash.slice(1).split('/');
   if (!v) [v, arg] = (localStorage.getItem('satm-view') || 'home').split('/');
-  go(['home', 'practice', 'mistakes', 'notes', 'progress', 'result', 'pro', 'santa', 'saved', 'cards', 'quick', 'ch', 'invite', 'tour'].includes(v) && (v !== 'result' || arg) ? v : 'home', arg);
+  go(['home', 'practice', 'mistakes', 'notes', 'progress', 'result', 'pro', 'santa', 'saved', 'cards', 'quick', 'ch', 'invite', 'tour', 'classes', 'teach', 'tclass'].includes(v) && (v !== 'result' || arg) ? v : 'home', arg);
   afterBootLinks().catch(() => {});
 }
 window.addEventListener('beforeunload', () => { if (EXAM && !EXAM.submitting && $('#tm')) { clockStop(); persist(); syncExam(true); } });

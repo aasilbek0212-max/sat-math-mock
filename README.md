@@ -89,3 +89,14 @@ Not affiliated with College Board. SAT is a trademark of College Board.
 - Same score: less total time ranks first, then the earlier finish.
 - The bot sends connected students a reminder 1 hour before the tournament opens (while the app is awake), and mentions it in the evening question the day before and on the day.
 - /admin has a "Tournament announcement in Telegram" card: write the text, see how many students get it, and send it.
+
+## Trust update (update 15)
+- Topics are called weak or strong only after 8 answers; before that the app says "Not enough data yet".
+- Every exam question has a small flag button, and every solution has "Report a problem". Reports show up on /admin with the exact question, the expected answer, and its template and seed.
+- The Pro page shows on one screen the four things Pro adds and everything that stays free.
+
+## Classrooms update (update 16)
+- Sign in and sign up as a Student or a Teacher. A teacher account needs a teacher code that the owner makes on /admin (each works once), so students can't make themselves teachers. The owner can also make an existing account a teacher by username.
+- Teachers make classrooms, each with a 6-character code, give tasks (a full mock or a 10-question set on a topic, with an optional due date) and see each student's results, best score, practice and the topics the class finds hardest.
+- Students tap "Join my classroom" on the home page or in the menu, type the code, and see their open tasks on the home page. An assigned mock doesn't use the free weekly mock. On a class set, students see only their own result.
+- When a new version is deployed, an open app shows "A new version of SAT math mock is ready" with a Refresh button.

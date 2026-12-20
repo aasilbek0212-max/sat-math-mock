@@ -60,6 +60,9 @@
   .pill.on { background: #fff4d6; color: #7a5600; border-color: #f0d27a; }
   button.sec { background: transparent; color: var(--brand); }
   code.c { font-size: 14px; font-weight: 700; letter-spacing: .5px; }
+  .repcard .rep { border-top: 1px solid var(--line); padding: 10px 0; display: grid; gap: 4px; }
+  .repcard .rstem { font-family: Georgia, serif; }
+  .repcard .rtext { font-style: italic; }
   .anncard textarea { width: 100%; min-height: 170px; font: inherit; padding: 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg, #fff); color: inherit; }
   .cencard .clogo { width: 30px; height: 30px; object-fit: contain; border-radius: 6px; background: #fff; border: 1px solid var(--line); vertical-align: middle; }
   .cencard .row .clogo { width: 48px; height: 48px; }
@@ -94,7 +97,7 @@ const dayName = (d) => new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { 
 let LAST = null, LAST_AT = 0, TIMER = null, TICK = null, BUSY = false, OFFLINE = false;
 const paused = () => localStorage.getItem(PAUSE_STORE) === '1';
 function getKey() { return localStorage.getItem(KEY_STORE) || sessionStorage.getItem(KEY_STORE) || ''; }
-function forget() { PRO_NODE = PRO_DATA = CEN_NODE = CEN_DATA = ANN_NODE = ANN_DATA = null; sessionStorage.removeItem(KEY_STORE); localStorage.removeItem(KEY_STORE); stopTimers(); LAST = null; showLogin(); }
+function forget() { PRO_NODE = PRO_DATA = CEN_NODE = CEN_DATA = ANN_NODE = ANN_DATA = REP_NODE = REP_DATA = TCH_NODE = TCH_DATA = null; sessionStorage.removeItem(KEY_STORE); localStorage.removeItem(KEY_STORE); stopTimers(); LAST = null; showLogin(); }
 function stopTimers() { clearInterval(TIMER); clearInterval(TICK); TIMER = TICK = null; }
 function showLogin(msg) {
   stopTimers();
@@ -224,6 +227,79 @@ function readLogo(file) {
     img.onerror = () => { URL.revokeObjectURL(url); no(new Error('That picture could not be opened.')); };
     img.src = url;
   });
+}
+// ---------- teachers: only accounts the owner makes teachers can open classrooms ----------
+let TCH_NODE = null, TCH_DATA = null;
+async function tchCall(body, msgBox) {
+  const key = getKey(); if (!key) return showLogin();
+  try {
+    const r = await fetch('/api/admin/teachers', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ key, ...body }), cache: 'no-store' });
+    const d = await r.json().catch(() => ({}));
+    if (r.status === 403) { forget(); return; }
+    if (!r.ok) throw new Error(d.error || 'Something went wrong.');
+    TCH_DATA = d; fillTch();
+    if (msgBox) { msgBox.className = 'msg' + (d.error ? ' bad' : ''); msgBox.textContent = d.error || d.msg || ''; }
+    return d;
+  } catch (e) { if (msgBox) { msgBox.className = 'msg bad'; msgBox.textContent = e.message; } }
+}
+function tchCard() {
+  if (TCH_NODE) return TCH_NODE;
+  const count = el('input', { class: 'sm', type: 'number', min: '1', max: '20', value: '1' });
+  const uname = el('input', { placeholder: 'Username', autocomplete: 'off' });
+  const msg = el('div', { class: 'msg' }), made = el('div', {});
+  TCH_NODE = el('div', { class: 'card procard tchcard' },
+    el('h2', {}, 'Teachers'),
+    el('p', { class: 'mute', style: 'margin:0' }, 'Students can\'t make themselves teachers. A teacher account needs a teacher code from you: the teacher chooses Teacher and Create account in the app and types the code. Each code works once. You can also make an existing account a teacher by its username.'),
+    el('div', { class: 'row' }, count, el('span', { class: 'mute' }, 'code(s)'), el('button', { onclick: async () => { const d = await tchCall({ action: 'codes', count: count.value }, msg); if (d && d.made) made.replaceChildren(el('p', { class: 'mute' }, 'New teacher codes (give each to one teacher):'), ...d.made.map((c) => el('div', {}, el('code', { class: 'c' }, c)))); } }, 'Make teacher codes')),
+    el('div', { class: 'row' }, uname, el('button', { class: 'sec', onclick: () => tchCall({ action: 'make', username: uname.value }, msg) }, 'Make a teacher'), el('button', { class: 'sec', onclick: () => { if (confirm('Stop @' + uname.value.trim().replace(/^@/, '') + ' being a teacher?')) tchCall({ action: 'remove', username: uname.value }, msg); } }, 'Stop being a teacher')),
+    msg, made, el('div', { id: 'tchlist' }));
+  tchCall({ action: 'list' });
+  return TCH_NODE;
+}
+function fillTch() {
+  const d = TCH_DATA; if (!d || !TCH_NODE) return;
+  const fmt = (t) => t ? new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '—';
+  TCH_NODE.querySelector('#tchlist').replaceChildren(
+    el('h3', { style: 'margin:16px 0 4px;font-size:15px' }, `Teachers (${d.teachers.length})`),
+    el('div', { class: 'scroll' }, el('table', {}, el('thead', {}, el('tr', {}, el('th', {}, 'Username'), el('th', {}, 'Name'), el('th', {}, 'Classrooms'), el('th', {}, 'Since'))),
+      el('tbody', {}, ...(d.teachers.length ? d.teachers.map((t) => el('tr', {}, el('td', {}, t.username), el('td', {}, t.name), el('td', {}, String(t.classes)), el('td', {}, fmt(t.since)))) : [el('tr', {}, el('td', { colspan: '4', class: 'mute' }, 'No teachers yet.'))])))),
+    el('h3', { style: 'margin:16px 0 4px;font-size:15px' }, `Unused teacher codes (${d.unused.length})`),
+    d.unused.length ? el('div', {}, ...d.unused.map((c) => el('div', {}, el('code', { class: 'c' }, c.code), el('span', { class: 'mute' }, ' made ' + fmt(c.made))))) : el('p', { class: 'mute' }, 'None.'));
+}
+// ---------- reports from students about a question ----------
+let REP_NODE = null, REP_DATA = null;
+async function repCall(body) {
+  const key = getKey(); if (!key) return showLogin();
+  try {
+    const r = await fetch('/api/admin/reports', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ key, ...body }), cache: 'no-store' });
+    const d = await r.json().catch(() => ({}));
+    if (r.status === 403) { forget(); return; }
+    if (!r.ok) throw new Error(d.error || 'Something went wrong.');
+    REP_DATA = d; fillRep(); return d;
+  } catch (e) { if (REP_NODE) REP_NODE.querySelector('#rephead').textContent = e.message; }
+}
+function repCard() {
+  if (REP_NODE) { repCall({ action: 'list' }); return REP_NODE; }
+  REP_NODE = el('div', { class: 'card procard repcard' },
+    el('h2', {}, 'Reported questions'),
+    el('p', { class: 'mute', style: 'margin:0' }, 'Students can report a problem on any question. Each report shows the question as the student saw it, the answer the app expects, and the question\'s template and seed so it can be fixed.'),
+    el('div', { id: 'rephead', class: 'mute', style: 'margin-top:10px' }, 'Loading…'),
+    el('div', { id: 'replist' }));
+  repCall({ action: 'list' });
+  return REP_NODE;
+}
+function fillRep() {
+  const d = REP_DATA; if (!d || !REP_NODE) return;
+  const when = (t) => new Date(t).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+  REP_NODE.querySelector('#rephead').replaceChildren(el('span', { class: 'pill' + (d.open ? ' on' : '') }, d.open + ' open'), ' ', d.total ? `${d.total} report${d.total === 1 ? '' : 's'} in all.` : 'No reports yet.');
+  const row = (r, open) => el('div', { class: 'rep' },
+    el('div', {}, el('b', {}, r.reason), el('span', { class: 'mute' }, ` · @${r.username} · ${when(r.at)} · in ${r.where}`)),
+    r.text ? el('div', { class: 'rtext' }, '"' + r.text + '"') : '',
+    el('div', { class: 'rstem' }, r.stem),
+    el('div', { class: 'mute' }, `Expected answer: ${r.answer} · ${r.topic} · ${r.level} · template ${r.template}, seed ${r.seed}`),
+    el('div', { class: 'row' }, el('button', { class: 'sec tiny', onclick: () => repCall({ action: open ? 'close' : 'reopen', id: r.id }) }, open ? 'Mark as checked' : 'Open again')));
+  REP_NODE.querySelector('#replist').replaceChildren(...d.reports.map((r) => row(r, true)),
+    d.closed.length ? el('h3', { style: 'margin:16px 0 4px;font-size:15px' }, 'Recently checked') : '', ...d.closed.map((r) => row(r, false)));
 }
 // ---------- Telegram announcement: the owner writes it, sees how many students get it, and sends it ----------
 let ANN_NODE = null, ANN_DATA = null;
@@ -359,7 +435,9 @@ function draw(s, p) {
     el('div', { class: 'card' }, el('h2', {}, 'Newest students'), el('div', { class: 'scroll' }, recent)),
     proCard(),
     centreCard(),
+    tchCard(),
     annCard(),
+    repCard(),
     el('p', { class: 'mute' }, 'Tip: on your phone, add this page to the home screen to open it like an app.'));
   liveLine();
 }

@@ -34,6 +34,8 @@ const COOKIE = 'satm';
 const MAX_HISTORY = 100, MAX_MISTAKES = 300;
 
 const INDEX = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
+// a short fingerprint of the app page, so an open app can tell when a newer version has been deployed
+const APP_VERSION = require('crypto').createHash('sha256').update(INDEX).digest('hex').slice(0, 12);
 // files that let phones install the app (home-screen icon, offline start)
 const STATIC = {};
 for (const [name, type] of [['manifest.webmanifest', 'application/manifest+json'], ['admin.webmanifest', 'application/manifest+json'], ['sw.js', 'text/javascript; charset=utf-8'], ['icon-192.png', 'image/png'],
@@ -238,6 +240,7 @@ async function startMock(u, opt = {}) {
   const mock = { id: newId(), uid: u.uid, seed, created: Date.now(), stage: 1, route: null,
     m1: m1.map((q) => q.ref), a1: [], m2: null, a2: [], start1: Date.now(), start2: null, used1: 0, used2: 0, prog1: null, prog2: null, done: null };
   if (opt.tour) { mock.tour = opt.tour; mock.numSeed = numSeed; }
+  if (opt.asg) mock.asg = opt.asg;
   mock.rq = 1;
   await store.set(mockKey(mock.id), mock);
   await store.set('rq:' + u.uid, mock.id);
@@ -475,7 +478,7 @@ function pickPracticeTemplate(u, f) {
   let pool = bank.TEMPLATES.filter((t) => (!f.domain || t.domain === f.domain) && (!f.topic || t.topic === f.topic) && (!f.level || t.level === f.level) && (!f.tid || t.id === f.tid));
   if (f.weak && !f.topic && !f.tid) {
     // weak areas: topics with the lowest accuracy (unseen topics count as 50%)
-    const score = (t) => { const s = u.stats[t.domain + '|' + t.topic]; return s && s.n ? (s.c + 1) / (s.n + 2) : 0.5; };
+    const score = (t) => { const s = u.stats[t.domain + '|' + t.topic]; return s && s.n >= ENOUGH ? (s.c + 1) / (s.n + 2) : 0.5; };
     const ranked = [...new Set(pool.map((t) => t.domain + '|' + t.topic))].map((k) => ({ k, v: score(pool.find((t) => t.domain + '|' + t.topic === k)) })).sort((a, b) => a.v - b.v);
     const worst = new Set(ranked.slice(0, 4).map((x) => x.k));
     pool = pool.filter((t) => worst.has(t.domain + '|' + t.topic));
@@ -483,6 +486,8 @@ function pickPracticeTemplate(u, f) {
   return pool;
 }
 
+// a topic is ranked as weak or strong only after this many answers; before that it shows "Not enough data yet"
+const ENOUGH = 8;
 function weakTopics(u) {
   const out = [];
   for (const [d, topics] of Object.entries(bank.TOPICS)) for (const t of topics) { const s = u.stats[d + '|' + t] || { n: 0, c: 0 }; out.push({ domain: d, domainName: bank.DOMAINS[d], topic: t, n: s.n, c: s.c, lv: masteryOf(s) }); }
@@ -502,7 +507,8 @@ const chCode = () => Array.from(crypto.randomBytes(6), (b) => CH_ABC[b % CH_ABC.
 const cleanCode = (c) => String(c || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
 function chBoard(ch) { return ch.res.slice().sort((a, b) => b.right - a.right || a.ms - b.ms); }
 function chView(ch, u) {
-  const board = chBoard(ch);
+  let board = chBoard(ch);
+  if (ch.asg && !(u && ch.by === u.uid)) board = board.filter((r) => u && r.uid === u.uid); // classroom sets: students see only their own result
   const mine = u ? ch.res.find((r) => r.uid === u.uid) : null;
   return { code: ch.code, byName: ch.byName, mineIsCreator: !!(u && ch.by === u.uid), topic: ch.topic ? ch.topic.topic : null, n: ch.refs.length, seconds: CH_SECONDS,
     created: ch.created, ends: ch.created + CH_TTL * 1000, played: !!mine, mine: mine ? { right: mine.right, ms: mine.ms, rank: board.indexOf(mine) + 1 } : null,
@@ -707,6 +713,96 @@ async function tourView(u) {
     me: mine ? { place: mine.place, score: mine.score, t: mine.t } : null, cert };
 }
 
+// ---------- classrooms: teachers (made only with a code from the owner) make classrooms, students join with a code ----------
+const clsKey = (c) => 'cls:' + c, tcodeKey = (c) => 'tcode:' + c;
+const isTeacher = (u) => !!u && u.role === 'teacher';
+const MAX_CLASSES = 20, MAX_IN_CLASS = 300, MAX_JOINED = 5, MAX_ASG = 60;
+async function newClassCode() { for (let i = 0; i < 10; i++) { const c = chCode(); if (!(await store.get(clsKey(c)))) return c; } throw new Error('no code'); }
+function asgPublic(a) { return { id: a.id, kind: a.kind, title: a.title, topic: a.topic || null, domain: a.domain || null, domainName: a.domain ? bank.DOMAINS[a.domain] : null, created: a.created, due: a.due || null, ch: a.ch || null }; }
+function asgTitle(kind, topic) { return kind === 'mock' ? 'Full mock' : topic ? '10 questions: ' + topic : '10 mixed questions'; }
+// what a student sees of their classrooms: the name, the teacher and each assignment with their own result only
+async function studentClasses(u) {
+  const out = [];
+  for (const code of u.cls || []) {
+    const c = await store.get(clsKey(code)); if (!c || !c.students.includes(u.uid)) continue;
+    out.push({ code: c.code, name: c.name, teacher: c.byName, asg: c.asg.slice(-20).reverse().map((a) => Object.assign(asgPublic(a), { mine: a.res && a.res[u.uid] ? a.res[u.uid] : null })) });
+  }
+  return out;
+}
+function classSummary(c) { return { code: c.code, name: c.name, created: c.created, students: c.students.length, asg: c.asg.length }; }
+async function classDetail(c) {
+  const studs = [];
+  const agg = {};
+  for (const uid of c.students) {
+    const s = await getUser(uid); if (!s) continue;
+    const best = s.history.reduce((m, h) => Math.max(m, h.score), 0) || null;
+    studs.push({ uid, name: s.name, username: s.username, best, last: s.history[0] ? { score: s.history[0].score, at: s.history[0].at } : null, mocks: s.history.length, practiced: s.practiced || 0, seen: s.seen || s.created, joined: (s.clsAt && s.clsAt[c.code]) || null });
+    for (const [k, v] of Object.entries(s.stats || {})) { const a = agg[k] || (agg[k] = { n: 0, c: 0 }); a.n += v.n; a.c += v.c; }
+  }
+  const topics = Object.entries(agg).map(([k, v]) => { const [d, t] = k.split('|'); return { domain: d, domainName: bank.DOMAINS[d], topic: t, n: v.n, c: v.c }; })
+    .filter((t) => t.n >= ENOUGH).sort((a, b) => a.c / a.n - b.c / b.n);
+  const scores = studs.map((x) => x.best).filter(Boolean);
+  return Object.assign(classSummary(c), { students: studs.sort((a, b) => (b.best || 0) - (a.best || 0)), count: studs.length,
+    avgBest: scores.length ? Math.round(scores.reduce((a, b) => a + b, 0) / scores.length / 10) * 10 : null,
+    active7: studs.filter((x) => x.seen && Date.now() - x.seen < 7 * 864e5).length,
+    weakTopics: topics.slice(0, 5), enough: ENOUGH,
+    asg: c.asg.slice().reverse().map((a) => Object.assign(asgPublic(a), { res: a.res || {}, done: Object.keys(a.res || {}).filter((k) => c.students.includes(k)).length })) });
+}
+async function recordAssignment(u, asgRef, result) {
+  if (!asgRef) return;
+  const c = await store.get(clsKey(asgRef.cls)); if (!c || !c.students.includes(u.uid)) return;
+  const a = c.asg.find((x) => x.id === asgRef.id); if (!a) return;
+  a.res = a.res || {}; if (a.res[u.uid]) return; // the first try counts
+  a.res[u.uid] = Object.assign({ at: Date.now() }, result);
+  await store.set(clsKey(c.code), c);
+}
+async function adminTeachers(body) {
+  if (body.action === 'codes') {
+    const n = Math.max(1, Math.min(20, Math.floor(Number(body.count)) || 1)); const made = [];
+    for (let i = 0; i < n; i++) { const code = 'TCH-' + chCode().slice(0, 4) + '-' + chCode().slice(0, 4); await store.set(tcodeKey(code), { made: Date.now(), used: null }); made.push(code); }
+    const list = (await store.get('tcodes')) || []; await store.set('tcodes', made.concat(list).slice(0, 300));
+    return Object.assign(await adminTeachers({ action: 'list' }), { made, msg: `Made ${n} teacher code${n === 1 ? '' : 's'}.` });
+  }
+  if (body.action === 'make' || body.action === 'remove') {
+    const uname = String(body.username || '').trim().toLowerCase().replace(/^@/, '');
+    const uid = /^[a-z0-9_.]{3,24}$/.test(uname) ? await store.get(loginKey(uname)) : null; const t = uid && (await getUser(uid));
+    if (!t) return Object.assign(await adminTeachers({ action: 'list' }), { error: 'No student with that username.' });
+    if (body.action === 'make') await makeTeacher(t, 'owner'); else { t.role = null; await saveUser(t); await setTeacherList(t.uid, false); }
+    return Object.assign(await adminTeachers({ action: 'list' }), { msg: body.action === 'make' ? `@${uname} is now a teacher.` : `@${uname} is no longer a teacher. Their classrooms stay, but they can't open them until they are a teacher again.` });
+  }
+  const teachers = [];
+  for (const uid of (await store.get('teachers')) || []) { const t = await getUser(uid); if (t && isTeacher(t)) teachers.push({ username: t.username, name: t.name, classes: (t.teach || []).length, since: t.teacherAt || null }); }
+  const codes = [];
+  for (const code of ((await store.get('tcodes')) || []).slice(0, 60)) { const c = await store.get(tcodeKey(code)); if (c && !c.used) codes.push({ code, made: c.made }); }
+  return { teachers, unused: codes };
+}
+async function setTeacherList(uid, on) { const l = (await store.get('teachers')) || []; const n = on ? (l.includes(uid) ? l : l.concat(uid)) : l.filter((x) => x !== uid); await store.set('teachers', n); }
+async function makeTeacher(u, how) { u.role = 'teacher'; u.teacherAt = Date.now(); u.teacherHow = how; u.teach = u.teach || []; await saveUser(u); await setTeacherList(u.uid, true); }
+async function useTeacherCode(u, raw) {
+  const code = String(raw || '').toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 14);
+  const c = code && (await store.get(tcodeKey(code)));
+  if (!c || c.used) return 'That teacher code is not valid or was already used.';
+  c.used = { uid: u.uid, at: Date.now() }; await store.set(tcodeKey(code), c);
+  await makeTeacher(u, 'code');
+  return null;
+}
+
+// ---------- reports from students about a question ----------
+const REPORT_REASONS = { answer: 'The answer looks wrong', typo: 'A typo or a wrong number', unclear: 'The question is unclear', figure: 'The picture or table is wrong', other: 'Something else' };
+async function adminReports(body) {
+  let list = (await store.get('reports')) || [];
+  if (body.action === 'close' || body.action === 'reopen') {
+    const r = list.find((x) => x.id === body.id); if (r) { r.open = body.action === 'reopen'; await store.set('reports', list); }
+  }
+  const view = (r) => {
+    let stem = '', answer = '', topic = '', level = '';
+    try { const q = bank.fromRef(r.ref); stem = (tgLib.plain(q.stem) || String(q.stem).replace(/<[^>]+>/g, ' ')).slice(0, 220); answer = bank.keyLabel(q); topic = q.topic; level = bank.LEVELS[q.level]; } catch (e) { stem = '(this question could not be rebuilt)'; }
+    return { id: r.id, at: r.at, username: r.username, reason: REPORT_REASONS[r.reason] || r.reason, text: r.text, where: r.where, open: r.open, template: r.ref.t, seed: r.ref.s, stem, answer, topic, level };
+  };
+  const open = list.filter((r) => r.open);
+  return { open: open.length, total: list.length, reports: open.slice(0, 50).map(view), closed: list.filter((r) => !r.open).slice(0, 10).map(view) };
+}
+
 // ---------- owner's Pro tools: give or take Pro by username, and make one-time Pro codes ----------
 const codeFails = new Map();
 async function findByUsername(name) {
@@ -823,6 +919,30 @@ async function handle(req, res) {
     }
     return send(res, 200, await adminAnnounce(body));
   }
+  if (req.method === 'POST' && p === '/api/admin/teachers') {
+    if (!env.ADMIN_KEY) return fail(res, 503, 'Add ADMIN_KEY on Render first.');
+    const ip = (req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
+    const bad = adminFails.get(ip);
+    if (bad && Date.now() - bad.t < 10 * 60e3 && bad.n >= 10) return fail(res, 429, 'Too many wrong keys. Please wait a few minutes.');
+    const body = await readBody(req);
+    if (!sameKey(String(body.key || ''), env.ADMIN_KEY)) {
+      const h = bad && Date.now() - bad.t < 10 * 60e3 ? bad : { t: Date.now(), n: 0 }; h.n++; adminFails.set(ip, h); if (adminFails.size > 2000) adminFails.clear();
+      return fail(res, 403, 'Wrong key.');
+    }
+    return send(res, 200, await adminTeachers(body));
+  }
+  if (req.method === 'POST' && p === '/api/admin/reports') {
+    if (!env.ADMIN_KEY) return fail(res, 503, 'Add ADMIN_KEY on Render first.');
+    const ip = (req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
+    const bad = adminFails.get(ip);
+    if (bad && Date.now() - bad.t < 10 * 60e3 && bad.n >= 10) return fail(res, 429, 'Too many wrong keys. Please wait a few minutes.');
+    const body = await readBody(req);
+    if (!sameKey(String(body.key || ''), env.ADMIN_KEY)) {
+      const h = bad && Date.now() - bad.t < 10 * 60e3 ? bad : { t: Date.now(), n: 0 }; h.n++; adminFails.set(ip, h); if (adminFails.size > 2000) adminFails.clear();
+      return fail(res, 403, 'Wrong key.');
+    }
+    return send(res, 200, await adminReports(body));
+  }
   if (req.method === 'GET' && p === '/api/centre/peek') {
     const c = await store.get(centreKey(cleanCentre(url.searchParams.get('code'))));
     if (!c) return fail(res, 404, 'That centre link is not valid any more.');
@@ -852,7 +972,7 @@ async function handle(req, res) {
     if (!ch) return fail(res, 404, 'That challenge has ended or the code is wrong.');
     return send(res, 200, { code: ch.code, byName: ch.byName, n: ch.refs.length, topic: ch.topic ? ch.topic.topic : null, players: ch.res.length });
   }
-  if (p === '/api/config') return send(res, 200, { appName: 'SAT math mock', desmosKey: DESMOS_KEY, moduleSeconds: MODULE_SECONDS });
+  if (p === '/api/config') return send(res, 200, { appName: 'SAT math mock', desmosKey: DESMOS_KEY, moduleSeconds: MODULE_SECONDS, v: APP_VERSION });
 
   if (req.method === 'POST' && (p === '/api/auth/signup' || p === '/api/auth/login')) {
     if (authLimited(req)) return fail(res, 429, 'Too many tries. Please wait a few minutes.');
@@ -866,7 +986,14 @@ async function handle(req, res) {
       if (password.length < 6 || password.length > 100) return fail(res, 400, 'Password: at least 6 characters.');
       const uid = 'u' + crypto.randomBytes(8).toString('hex');
       if (!(await store.add(loginKey(username), uid))) return fail(res, 409, 'That username is taken. Please pick another one.');
+      if (body.role === 'teacher') {
+        // a teacher account needs a code from the owner, so a student can't make themselves a teacher
+        const code = String(body.tcode || '').toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 14);
+        const tc = code && (await store.get(tcodeKey(code)));
+        if (!tc || tc.used) { await store.del(loginKey(username)); return fail(res, 403, 'That teacher code is not valid or was already used. Teacher codes come from the SAT math mock team.'); }
+      }
       const u = blankUser({ uid, name, username, pass: await hashPassword(password) });
+      if (body.role === 'teacher') { const err = await useTeacherCode(u, body.tcode); if (err) { await store.del(loginKey(username)); return fail(res, 403, err); } }
       try { if (body.inv) await creditInvite(req, u, body.inv); } catch (e) { console.warn('invite', e.message); }
       try { if (body.centre) await joinCentre(u, body.centre); } catch (e) { console.warn('centre', e.message); }
       await saveUser(u);
@@ -877,6 +1004,7 @@ async function handle(req, res) {
     const u = uid && (await getUser(uid));
     const ok = await checkPassword(password, u ? u.pass : { salt: 'AAAAAAAAAAAAAAAAAAAAAA==', hash: 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=' });
     if (!u || !ok) return fail(res, 401, 'Wrong username or password.');
+    if (body.role === 'teacher' && !isTeacher(u)) return fail(res, 403, 'This is a student account, so it can\'t sign in as a teacher. Choose Student to sign in.');
     setSession(req, res, { uid });
     return send(res, 200, { ok: true });
   }
@@ -900,9 +1028,9 @@ async function handle(req, res) {
     if (u.active) { const mk = await store.get(mockKey(u.active)); if (mk && !mk.done) active = activeSummary(mk); else { u.active = null; await saveUser(u); } }
     return send(res, 200, { name: u.name, username: u.username || '', active: u.active, activeInfo: active, mocks: u.history.length, best, last: u.history[0] || null,
       first: u.history.length ? u.history[u.history.length - 1].score : null, recent: u.history.slice(0, 5).map((h) => ({ score: h.score, at: h.at })), tree: u.history.slice(0, 20).map((h) => ({ score: h.score, at: h.at })),
-      goal: u.goal || null, act: (u.act || []).slice(-120), joined: u.created, daily: dailyStreak(u), santa: santaInfo(u), streak: studyStreak(u), pro: proView(u), lbHide: !!u.lbHide,
+      goal: u.goal || null, act: (u.act || []).slice(-120), joined: u.created, daily: dailyStreak(u), santa: santaInfo(u), streak: studyStreak(u), pro: proView(u), lbHide: !!u.lbHide, role: isTeacher(u) ? 'teacher' : 'student', classes: (u.cls || []).length,
       telegram: { bot: BOT && BOT.username ? BOT.username : null, linked: !!(u.tg && u.tg.chat), on: !!(u.tg && u.tg.on) },
-      practiced: u.practiced || 0, mistakes: u.mistakes.length, topics: weakTopics(u), mastery: MASTERY,
+      practiced: u.practiced || 0, mistakes: u.mistakes.length, topics: weakTopics(u), enough: ENOUGH, mastery: MASTERY,
       saved: (u.saved || []).map((x) => x.ref.t + ':' + x.ref.s), diag: u.diag || null, invite: inviteView(u), centre: await centreOf(u).catch(() => null),
       tour: { phase: tourPhase(), day: TOUR.day, start: TOUR.start, end: TOUR.end, used: !!(u.tour && u.tour.id === TOUR.id), title: TOUR.title }, domains: bank.DOMAINS, levels: bank.LEVELS, bands: bank.BANDS });
   }
@@ -980,13 +1108,21 @@ async function handle(req, res) {
       try { await store.incr('count:started'); await store.incr('count:started:' + dayOf(Date.now())); } catch (e) { console.warn('count failed', e.message); }
       return send(res, 200, moduleView(mock));
     }
+    let asgRef = null;
+    if (sb.asg && sb.asg.cls && sb.asg.id) {
+      const c = await store.get(clsKey(cleanCode(sb.asg.cls)));
+      const a = c && c.students.includes(u.uid) && c.asg.find((x) => x.id === sb.asg.id && x.kind === 'mock');
+      if (!a) return fail(res, 404, 'That assignment is not in your classroom any more.');
+      if (a.res && a.res[u.uid]) return fail(res, 409, 'You already finished this assignment.');
+      asgRef = { cls: c.code, id: a.id };
+    }
     if (u.active) { const old = await store.get(mockKey(u.active)); if (old && !old.done) return send(res, 200, moduleView(old)); }
-    if (!hasPro(u)) {
+    if (!hasPro(u) && !asgRef) {
       const fm = freeMocks(u);
       if (!fm.left) return send(res, 402, { error: 'Your free mock for this week is used.', upgrade: 'mocks', next: fm.next });
     }
-    u.starts = (u.starts || []).filter((t) => t > Date.now() - 30 * 864e5).concat(Date.now());
-    const mock = await startMock(u);
+    if (!asgRef) u.starts = (u.starts || []).filter((t) => t > Date.now() - 30 * 864e5).concat(Date.now()); // an assigned mock doesn't use the free weekly mock
+    const mock = await startMock(u, asgRef ? { asg: asgRef } : {});
     try { await store.incr('count:started'); await store.incr('count:started:' + dayOf(Date.now())); } catch (e) { console.warn('count failed', e.message); }
     return send(res, 200, moduleView(mock));
   }
@@ -1042,6 +1178,7 @@ async function handle(req, res) {
     u.active = null; addActivity(u); await saveUser(u);
     try { await lbAdd(u, mock.score, mock.done); } catch (e) { console.warn('leaderboard', e.message); }
     if (mock.tour) { try { await tourAdd(u, mock); } catch (e) { console.warn('tournament', e.message); } }
+    if (mock.asg) { try { await recordAssignment(u, mock.asg, { score: mock.score, correct: rv.correct, total: rv.total, mid: mock.id, dom: domShort }); } catch (e) { console.warn('assignment', e.message); } }
     return send(res, 200, { finished: true, result: await withCert(u, mock, rv) });
   }
   if (req.method === 'POST' && (m = /^\/api\/mock\/([\w-]+)\/save$/.exec(p))) {
@@ -1192,6 +1329,122 @@ async function handle(req, res) {
     const list = (u.saved || []).map((x) => { const q = bank.fromRef(x.ref); return q ? Object.assign(lockReview(reviewQ(q, x.resp), hasPro(u)), { sid: x.id, note: x.note || '', at: x.at, from: x.from || '' }) : null; }).filter(Boolean);
     return send(res, 200, { saved: list });
   }
+  // ---- classrooms ----
+  if (req.method === 'GET' && p === '/api/class/mine') {
+    if (isTeacher(u)) {
+      const list = []; for (const code of u.teach || []) { const c = await store.get(clsKey(code)); if (c && c.by === u.uid) list.push(classSummary(c)); }
+      return send(res, 200, { role: 'teacher', teach: list, classes: await studentClasses(u) });
+    }
+    return send(res, 200, { role: 'student', classes: await studentClasses(u) });
+  }
+  if (req.method === 'POST' && p === '/api/class/peek') {
+    const body = await readBody(req); const c = await store.get(clsKey(cleanCode(body.code)));
+    if (!c) return fail(res, 404, 'No classroom has that code. Check it with your teacher.');
+    return send(res, 200, { code: c.code, name: c.name, teacher: c.byName, students: c.students.length, member: c.students.includes(u.uid) });
+  }
+  if (req.method === 'POST' && p === '/api/class/join') {
+    const body = await readBody(req); const c = await store.get(clsKey(cleanCode(body.code)));
+    if (!c) return fail(res, 404, 'No classroom has that code. Check it with your teacher.');
+    if (c.by === u.uid) return fail(res, 400, 'This is your own classroom.');
+    u.cls = u.cls || [];
+    if (!c.students.includes(u.uid)) {
+      if (u.cls.length >= MAX_JOINED) return fail(res, 400, `You are in ${MAX_JOINED} classrooms already. Leave one to join another.`);
+      if (c.students.length >= MAX_IN_CLASS) return fail(res, 400, 'This classroom is full. Ask your teacher.');
+      c.students.push(u.uid); await store.set(clsKey(c.code), c);
+    }
+    if (!u.cls.includes(c.code)) u.cls.push(c.code);
+    u.clsAt = Object.assign(u.clsAt || {}, { [c.code]: Date.now() }); await saveUser(u);
+    return send(res, 200, { ok: true, name: c.name, classes: await studentClasses(u) });
+  }
+  if (req.method === 'POST' && p === '/api/class/leave') {
+    const body = await readBody(req); const code = cleanCode(body.code); const c = await store.get(clsKey(code));
+    if (c) { c.students = c.students.filter((x) => x !== u.uid); await store.set(clsKey(code), c); }
+    u.cls = (u.cls || []).filter((x) => x !== code); await saveUser(u);
+    return send(res, 200, { ok: true, classes: await studentClasses(u) });
+  }
+  if (req.method === 'POST' && p === '/api/teacher/redeem') {
+    const body = await readBody(req);
+    if (isTeacher(u)) return send(res, 200, { ok: true });
+    const err = await useTeacherCode(u, body.code); if (err) return fail(res, 400, err);
+    return send(res, 200, { ok: true });
+  }
+  if (p.startsWith('/api/teach/')) {
+    if (!isTeacher(u)) return fail(res, 403, 'Only teacher accounts can do this.');
+    const body = req.method === 'POST' ? await readBody(req) : {};
+    const own = async (code) => { const c = await store.get(clsKey(cleanCode(code))); return c && c.by === u.uid ? c : null; };
+    if (p === '/api/teach/create') {
+      const name = String(body.name || '').replace(/[<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 50);
+      if (!name) return fail(res, 400, 'Give the classroom a name, for example "SAT group A".');
+      u.teach = (u.teach || []);
+      if (u.teach.length >= MAX_CLASSES) return fail(res, 400, `You have ${MAX_CLASSES} classrooms. Delete one to make another.`);
+      const c = { code: await newClassCode(), name, by: u.uid, byName: u.name, created: Date.now(), students: [], asg: [] };
+      await store.set(clsKey(c.code), c); u.teach.push(c.code); await saveUser(u);
+      return send(res, 200, await classDetail(c));
+    }
+    const c = await own(body.code || url.searchParams.get('code'));
+    if (!c) return fail(res, 404, 'Classroom not found.');
+    if (p === '/api/teach/class') return send(res, 200, await classDetail(c));
+    if (p === '/api/teach/rename') { const n = String(body.name || '').replace(/[<>]/g, '').trim().slice(0, 50); if (n) { c.name = n; await store.set(clsKey(c.code), c); } return send(res, 200, await classDetail(c)); }
+    if (p === '/api/teach/delete') {
+      for (const uid of c.students) { const st = await getUser(uid); if (st) { st.cls = (st.cls || []).filter((x) => x !== c.code); await saveUser(st); } }
+      await store.del(clsKey(c.code)); u.teach = (u.teach || []).filter((x) => x !== c.code); await saveUser(u);
+      return send(res, 200, { ok: true });
+    }
+    if (p === '/api/teach/remove') {
+      c.students = c.students.filter((x) => x !== body.uid); await store.set(clsKey(c.code), c);
+      const st = await getUser(String(body.uid || '')); if (st) { st.cls = (st.cls || []).filter((x) => x !== c.code); await saveUser(st); }
+      return send(res, 200, await classDetail(c));
+    }
+    if (p === '/api/teach/assign') {
+      if (c.asg.length >= MAX_ASG) c.asg.shift();
+      const kind = body.kind === 'mock' ? 'mock' : 'set';
+      const topic = kind === 'set' && body.topic && body.domain && (bank.TOPICS[body.domain] || []).includes(body.topic) ? { domain: body.domain, topic: body.topic } : null;
+      const due = /^\d{4}-\d{2}-\d{2}$/.test(String(body.due || '')) ? String(body.due) : null;
+      const a = { id: newId(), kind, title: asgTitle(kind, topic && topic.topic), topic: topic ? topic.topic : null, domain: topic ? topic.domain : null, created: Date.now(), due, res: {} };
+      if (kind === 'set') {
+        // the same 10 questions for the whole class, played like a challenge whose board only the teacher sees
+        const used = new Set(), qs = [];
+        for (const lv of CH_LEVELS) {
+          let pool = bank.TEMPLATES.filter((t) => t.level === lv && !used.has(t.id) && (!topic || (t.domain === topic.domain && t.topic === topic.topic)));
+          if (!pool.length) pool = bank.TEMPLATES.filter((t) => !used.has(t.id) && (!topic || (t.domain === topic.domain && t.topic === topic.topic)));
+          if (!pool.length) pool = bank.TEMPLATES.filter((t) => t.level === lv);
+          const q = bank.pickFresh(randSeed(), pool, {}, qs.length === 5);
+          if (topic) used.add(q.ref.t + ':' + q.ref.s); else used.add(q.ref.t);
+          qs.push(q);
+        }
+        let code = ''; for (let tries = 0; tries < 8; tries++) { code = chCode(); if (!(await store.get(chKey(code)))) break; }
+        const ch = { code, by: u.uid, byName: u.name, topic, refs: qs.map((q) => q.ref), created: Date.now(), st: {}, res: [], asg: { cls: c.code, id: a.id } };
+        await store.set(chKey(code), ch, CH_TTL); a.ch = code;
+      }
+      c.asg.push(a); await store.set(clsKey(c.code), c);
+      return send(res, 200, await classDetail(c));
+    }
+    if (p === '/api/teach/unassign') { c.asg = c.asg.filter((x) => x.id !== body.id); await store.set(clsKey(c.code), c); return send(res, 200, await classDetail(c)); }
+    return fail(res, 404, 'Not found');
+  }
+  if (req.method === 'POST' && p === '/api/report') {
+    const body = await readBody(req);
+    let ref = null, where = '';
+    if (body.token) { ref = readTok(body.token); where = String(body.from || 'review').slice(0, 20); }
+    else if (body.mock) {
+      const mock = await store.get(mockKey(String(body.mock)));
+      const st = Number(body.stage), i = Math.floor(Number(body.i));
+      const refs = mock && mock.uid === u.uid ? (st === 1 ? mock.m1 : st === 2 ? mock.m2 : null) : null;
+      if (refs && i >= 0 && i < refs.length) { ref = refs[i]; where = 'mock'; }
+    }
+    if (!ref || !bank.BY_ID[ref.t]) return fail(res, 400, 'That question could not be found.');
+    const reason = REPORT_REASONS[body.reason] ? body.reason : 'other';
+    const text = String(body.text || '').replace(/[<>]/g, '').trim().slice(0, 500);
+    const day = dayOf(Date.now());
+    u.reports = (u.reports || []).filter((t) => t.d === day);
+    if (u.reports.length >= 20) return fail(res, 429, 'Thanks for all your reports today. You can send more tomorrow.');
+    u.reports.push({ d: day }); await saveUser(u);
+    const list = (await store.get('reports')) || [];
+    list.unshift({ id: newId(), at: Date.now(), uid: u.uid, username: u.username || '', ref: { t: ref.t, s: ref.s, p: ref.p ? 1 : 0 }, reason, text, where, open: true });
+    if (list.length > 300) list.length = 300;
+    await store.set('reports', list);
+    return send(res, 200, { ok: true });
+  }
   if (req.method === 'POST' && p === '/api/saved/add') {
     const body = await readBody(req);
     const ref = readTok(body.token); if (!ref || !bank.BY_ID[ref.t]) return fail(res, 400, 'Bad question');
@@ -1302,7 +1555,8 @@ async function handle(req, res) {
     ch.res.push({ uid: u.uid, name: u.name, right: items.filter((x) => x.ok).length, ms, at: Date.now() });
     if (ch.res.length > 200) ch.res = ch.res.slice(0, 200);
     await store.set(chKey(ch.code), ch, CH_TTL);
-    for (const x of items) { if (x.a !== null) addStat(u, x.q, x.ok); if (!x.ok && x.a !== null) addMistake(u, x.q, x.a, 'challenge'); }
+    for (const x of items) { if (x.a !== null) addStat(u, x.q, x.ok); if (!x.ok && x.a !== null) addMistake(u, x.q, x.a, ch.asg ? 'class' : 'challenge'); }
+    if (ch.asg) { try { await recordAssignment(u, ch.asg, { right: items.filter((x) => x.ok).length, n: items.length, ms }); } catch (e) { console.warn('assignment', e.message); } }
     if (ch.by !== u.uid) u.chs = [ch.code].concat((u.chs || []).filter((c) => c !== ch.code)).slice(0, 20);
     addActivity(u); await saveUser(u);
     return send(res, 200, Object.assign(chView(ch, u), { review: items.map((x) => lockReview(reviewQ(x.q, x.a), hasPro(u))) }));
