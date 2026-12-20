@@ -136,6 +136,11 @@ h3 { font-size: 15.5px; font-weight: 700; margin: 0 0 6px; }
 .note > svg { margin-top: 1px; color: var(--muted); }
 .toast { position: fixed; left: 50%; bottom: calc(84px + env(safe-area-inset-bottom)); transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 8px; font-weight: 600; z-index: 200; box-shadow: var(--shadow); max-width: 90vw; font-size: 14.5px; }
 select, input[type=text], input[type=password], input[type=date], input[type=number] { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 9px 12px; min-height: 40px; }
+/* every typing box follows the light or dark theme, including boxes with no type (class code, notes, feedback) */
+input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]), textarea, select { background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 8px; }
+textarea { font: inherit; padding: 9px 12px; resize: vertical; }
+input::placeholder, textarea::placeholder { color: var(--muted); opacity: 1; }
+select option { background: var(--surface); color: var(--ink); }
 input[type=date] { color-scheme: light dark; }
 select:focus, input:focus, button:focus-visible { outline: 2px solid var(--brand2); outline-offset: 1px; }
 label > span.lbl { display: block; font-size: 13px; font-weight: 600; color: var(--ink2); margin-bottom: 4px; }
@@ -756,6 +761,34 @@ canvas.sparkle { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer
 .tourboard .place { display: inline-flex; align-items: center; gap: 4px; font-weight: 700; }
 .tourboard tr.p1 .place svg { color: #d4a017; } .tourboard tr.p2 .place svg { color: #9aa4b2; } .tourboard tr.p3 .place svg { color: #b87333; }
 @media (prefers-reduced-motion: reduce) { .tourhero .snowline, .invdots span.on { animation: none; } }
+.choice:has(> .whynote) { flex-wrap: wrap; }
+.whynote { flex-basis: 100%; display: flex; gap: 8px; align-items: flex-start; margin: 2px 12px 10px 44px; font-size: 13px; line-height: 1.45; color: var(--muted); }
+.whynote svg { width: 15px; height: 15px; flex: none; margin-top: 2px; color: var(--warn); }
+.choice.wrong .whynote { color: var(--ink); }
+.pacestrip { width: 100%; height: 70px; display: block; margin-top: 8px; background: var(--surface2, transparent); border-radius: 6px; }
+.pacestrip rect.ok { fill: var(--good); } .pacestrip rect.no { fill: var(--bad); opacity: .85; }
+.pacestrip .paceline { stroke: var(--muted); stroke-width: 0.6; stroke-dasharray: 2 1.5; vector-effect: non-scaling-stroke; }
+.pacecard .lg { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin: 0 4px 0 8px; vertical-align: -1px; }
+.pacecard .lg.ok { background: var(--good); } .pacecard .lg.no { background: var(--bad); } .pacecard .lg.ln { height: 0; border-top: 2px dashed var(--muted); width: 14px; border-radius: 0; vertical-align: 3px; }
+.warntxt { color: var(--warn); font-weight: 600; }
+.kindbar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.kindrow { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 10px 0 4px; padding: 10px 12px; background: var(--surface2); border-radius: 10px; }
+.kindrow .chip, .kindbar .chip { cursor: pointer; border: 1px solid var(--line); background: var(--surface); }
+.kindrow .chip.on, .kindbar .chip.on { background: var(--brand); color: var(--brandInk); border-color: var(--brand); }
+.chip.sm { font-size: 11px; padding: 2px 8px; } .chip.good { background: var(--goodBg); color: var(--good); }
+.mhead { margin: 16px 0 8px; font-size: 15px; color: var(--ink2); }
+.card.stat .n { font-size: 26px; font-weight: 800; }
+.fastway { display: flex; gap: 8px; align-items: flex-start; padding: 10px 12px; margin-bottom: 10px; border-radius: 10px; background: color-mix(in srgb, var(--accent) 14%, transparent); border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent); font-size: 14.5px; line-height: 1.5; }
+.fastway svg { flex: none; margin-top: 2px; color: var(--warn); }
+.tutorbox { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 10px 0 4px; }
+.tutorans { width: 100%; padding: 12px 14px; border-radius: 12px; border: 1px solid color-mix(in srgb, var(--brand2) 35%, transparent); background: color-mix(in srgb, var(--brand2) 7%, transparent); }
+.tutorans .th { display: flex; gap: 6px; align-items: center; } .tutorans .th .small { margin-left: auto; }
+.tutorans p { margin: 8px 0; line-height: 1.55; }
+.noticecard { border-color: color-mix(in srgb, var(--good) 40%, var(--line)); background: color-mix(in srgb, var(--good) 6%, var(--surface)); }
+.tgbtn { margin-top: 0; border-style: solid; }
+.rategrid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+.ratebtn { padding: 12px 0; border-radius: 10px; border: 1.5px solid var(--line); background: var(--surface); color: var(--ink); font-size: 17px; font-weight: 700; cursor: pointer; }
+.ratebtn.on { background: var(--brand); border-color: var(--brand); color: var(--brandInk); }
 </style>
 </head>
 <body>
@@ -854,6 +887,7 @@ const ICONS = {
   play: '<path d="M8 5l11 7-11 7z"/>',
   info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5h0"/>',
   bolt: '<path d="M13 2.5L4.5 13.5H11l-1 8 8.5-11H12z"/>',
+  spark: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/>',
   layers: '<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/>',
   edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/>',
   user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>',
@@ -1424,7 +1458,7 @@ function todayPlan(weak) {
   if (!ME.activeInfo && (!ME.mocks || lastMockAge >= 7)) items.push(['layers', ME.mocks ? 'Take a full timed mock' : 'Take your first full mock', ME.mocks ? 'Your last one was ' + Math.floor(lastMockAge) + ' days ago' : '70 minutes, scored out of 800', 'startMock()', 'Start']);
   if (weak) items.push(['target', 'Practice ' + weak.topic, Math.round((weak.c / weak.n) * 100) + '% right so far, your lowest topic', `practiceTopic('${weak.domain}','${esc(weak.topic)}')`, 'Practice']);
   else items.push(['target', 'Practice 10 questions', 'Mixed topics, with explanations', "go('practice')", 'Practice']);
-  if (ME.mistakes) items.push(['book', 'Redo ' + Math.min(ME.mistakes, 5) + ' questions from your notebook', ME.mistakes + ' saved so far', "go('mistakes')", 'Open']);
+  if (ME.mistakes) { const due = ME.mistakesInfo ? ME.mistakesInfo.due : ME.mistakes; items.push(['book', due ? 'Review ' + Math.min(due, 5) + ' question' + (due > 1 ? 's' : '') + ' due in your notebook' : 'Your notebook has nothing due today', due ? due + ' due now, ' + ME.mistakes + ' saved in all' : ME.mistakes + ' questions come back on their own later', "go('mistakes')", 'Open']); }
   return items.slice(0, 3);
 }
 
@@ -1483,12 +1517,15 @@ async function viewHome() {
     ${installBanner()}
     ${ME.role === 'teacher' ? `<section class="card teachcard"><div class="grow"><div class="eyebrow">Teacher</div><h2>Your classrooms</h2><div class="muted small">Make a classroom, give students its code, assign mocks and topic sets, and see their results.</div></div><button class="btn primary" onclick="go('teach')">${ic('users', 'sm')} Open my classrooms</button></section>` : ''}
     ${coach}
+    ${noticesHtml()}
     <div id="clshome"></div>
+    ${ME.role !== 'teacher' && ME.telegram && ME.telegram.bot && !ME.telegram.linked ? `<button class="btn joinbtn tgbtn" onclick="connectTelegram()">${ic('send', 'sm')} Connect Telegram for daily questions and reminders</button>` : ''}
     ${main}
     ${tourHomeCard()}
     ${today}
   </div>`;
   classHomeCard();
+  document.querySelectorAll('.noticecard').forEach((n) => mathIn(n));
   homeSnowOn();
   if (!g && !sessionStorage.getItem('satm-goal-asked')) { sessionStorage.setItem('satm-goal-asked', '1'); setTimeout(openGoal, 400); }
 }
@@ -1775,7 +1812,10 @@ async function connectTelegram() {
   if (t.linked) {
     modal(`<div class="mh"><h2>Telegram is connected</h2>${closeBtn()}</div>
       <p>@${esc(t.bot)} sends you a question of the day and your exam countdown each evening${t.on ? '' : ' (reminders are paused; send /on to the bot to restart them)'}.</p>
-      <p class="muted small">In the bot: /question for a new question, /countdown for days left, /stop to pause.</p>
+      <p class="muted small">In the bot: /question for a new question, /countdown for days left, /time to change the time, /stop to pause.</p>
+      ${t.hours && t.hours.length ? `<label class="small"><b>Daily reminder time</b> (Tashkent time)</label>
+      <div class="row" style="gap:6px;margin:6px 0 12px">${t.hours.map((h) => `<button class="chip ${h === t.hour ? 'on' : ''}" style="cursor:pointer" onclick="setTgHour(${h})">${String(h).padStart(2, '0')}:00</button>`).join('')}</div>` : ''}
+      <label class="chk"><input type="checkbox" ${ME.saver !== false ? 'checked' : ''} onchange="setSaver(this.checked)"> Streak saver: a message at 20:00 if my study streak would end tonight</label>
       <div class="row" style="justify-content:space-between"><button class="btn ghost" onclick="unlinkTelegram()">Disconnect</button><a class="btn primary" href="https://t.me/${esc(t.bot)}" target="_blank" rel="noopener">${ic('send', 'sm')} Open the bot</a></div>`);
     return;
   }
@@ -1786,6 +1826,11 @@ async function connectTelegram() {
     <a class="btn primary big block" href="${esc(r.url)}" target="_blank" rel="noopener" onclick="setTimeout(()=>{closeModal();refreshMe()},1500)">${ic('send')}<span class="grow">Open Telegram</span></a>
     <p class="muted small" style="margin:10px 0 0">This link works for 30 minutes and only for your account.</p>`);
 }
+async function setTgHour(h) {
+  try { await api('/api/telegram/hour', { hour: h }); ME.telegram.hour = h; ME.telegram.on = true; toast('Your daily reminder now comes at ' + String(h).padStart(2, '0') + ':00 Tashkent time'); connectTelegram(); }
+  catch (e) { toast(e.message); }
+}
+async function setSaver(on) { try { await api('/api/saver', { on }); ME.saver = on; toast(on ? 'Streak saver is on' : 'Streak saver is off'); } catch (e) { toast(e.message); } }
 async function unlinkTelegram() { await api('/api/telegram/unlink', {}); await refreshMe(); closeModal(); toast('Telegram disconnected.'); }
 
 // ====================== target score and test date ======================
@@ -1931,7 +1976,8 @@ function enterModule(m) {
   if (!m.tour && saved === local && local && typeof local.left === 'number') left = Math.min(left, local.left);
   EXAM = { id: m.id, stage: m.stage, route: m.route, qs: m.questions, cur: saved ? saved.cur || 0 : 0,
     ans: saved ? saved.ans : Array(n).fill(null), mark: saved ? saved.mark : Array(n).fill(false), elim: saved ? saved.elim : m.questions.map(() => [false, false, false, false]),
-    elimMode: false, left, deadline: m.tour ? Date.now() + m.deadlineIn : null, tour: !!m.tour, hideTimer: false, calc: false, page: saved && saved.review ? 'review' : 'q', submitting: false, dirty: false };
+    elimMode: false, left, deadline: m.tour ? Date.now() + m.deadlineIn : null, tour: !!m.tour, hideTimer: false, calc: false, page: saved && saved.review ? 'review' : 'q', submitting: false, dirty: false,
+    tq: saved && Array.isArray(saved.times) && saved.times.length === n ? saved.times.slice() : saved && Array.isArray(saved.tq) && saved.tq.length === n ? saved.tq.slice() : Array(n).fill(0), qOn: null, qAt: null };
   if (m.stage === 2 && !saved) { moduleIntro(); return; }
   drawExam();
   if (saved && (saved.cur || saved.ans.some((x) => x != null))) toast(`Welcome back. You are on question ${EXAM.cur + 1}, with ${fmtClock(EXAM.left)} left.`, 3500);
@@ -1943,7 +1989,16 @@ function clockStop() { if (EXAM && EXAM.deadline && !EXAM.tour) { EXAM.left = Ma
 function secLeft() { return EXAM.deadline ? Math.max(0, Math.min(CONFIG_MODULE_SECONDS, Math.round((EXAM.deadline - Date.now()) / 1000))) : EXAM.left; }
 const CONFIG_MODULE_SECONDS = 35 * 60;
 let SAVE_T = null, LAST_SYNC = 0;
-function syncBody() { return { stage: EXAM.stage, left: secLeft(), ans: EXAM.ans, mark: EXAM.mark, elim: EXAM.elim, cur: EXAM.cur, review: EXAM.page === 'review' }; }
+function syncBody() { tqFlush(); return { stage: EXAM.stage, left: secLeft(), ans: EXAM.ans, mark: EXAM.mark, elim: EXAM.elim, cur: EXAM.cur, review: EXAM.page === 'review', times: tqRound() }; }
+// time on each question: counted only while that question is on screen and the page is visible
+function tqFlush(pause) {
+  if (!EXAM || !EXAM.tq) return;
+  const now = Date.now();
+  if (EXAM.qOn != null && EXAM.qAt) EXAM.tq[EXAM.qOn] = (EXAM.tq[EXAM.qOn] || 0) + Math.min(600, Math.max(0, (now - EXAM.qAt) / 1000));
+  const showing = !pause && document.visibilityState !== 'hidden' && EXAM.page === 'q' && $('#qpane');
+  EXAM.qOn = showing ? EXAM.cur : null; EXAM.qAt = showing ? now : null;
+}
+function tqRound() { return (EXAM.tq || []).map((x) => Math.round(x || 0)); }
 async function syncExam(beacon) {
   if (!EXAM || EXAM.submitting) return;
   clearTimeout(SAVE_T); SAVE_T = null; LAST_SYNC = Date.now(); EXAM.dirty = false;
@@ -1955,8 +2010,8 @@ async function syncExam(beacon) {
 }
 document.addEventListener('visibilitychange', () => {
   if (!EXAM || !$('#tm')) return;
-  if (document.visibilityState === 'hidden') { clockStop(); persist(); syncExam(true); }
-  else { clockStart(); tick(); }
+  if (document.visibilityState === 'hidden') { clockStop(); persist(); tqFlush(true); syncExam(true); }
+  else { clockStart(); tick(); tqFlush(); }
 });
 window.addEventListener('pagehide', () => { if (EXAM && $('#tm')) { clockStop(); persist(); syncExam(true); } });
 function moduleIntro() {
@@ -1977,7 +2032,7 @@ function moduleIntro() {
   }
 }
 function persist() {
-  try { localStorage.setItem(saveKey(), JSON.stringify({ ans: EXAM.ans, mark: EXAM.mark, elim: EXAM.elim, cur: EXAM.cur, review: EXAM.page === 'review', left: secLeft(), at: Date.now() })); } catch (e) {}
+  try { tqFlush(); localStorage.setItem(saveKey(), JSON.stringify({ ans: EXAM.ans, mark: EXAM.mark, elim: EXAM.elim, cur: EXAM.cur, review: EXAM.page === 'review', left: secLeft(), tq: tqRound(), at: Date.now() })); } catch (e) {}
   EXAM.dirty = true; if (!SAVE_T) SAVE_T = setTimeout(() => syncExam(false), 4000); // also kept in the account, for other devices
 }
 let TICK = null;
@@ -2023,6 +2078,7 @@ function tick() {
 }
 function drawQ() {
   const pane = $('#qpane');
+  tqFlush();
   if (EXAM.page === 'review') return drawReviewPage();
   const i = EXAM.cur, q = EXAM.qs[i];
   let body = '';
@@ -2101,14 +2157,15 @@ async function submitModule(auto) {
   if (EXAM.submitting) return;
   if (!auto && !confirm(EXAM.stage === 1 ? 'Submit module 1? You cannot come back to these questions.' : 'Finish the mock and see your score?')) return;
   EXAM.submitting = true;
-  const body = { stage: EXAM.stage, answers: EXAM.ans };
+  tqFlush(true);
+  const body = { stage: EXAM.stage, answers: EXAM.ans, times: tqRound() };
   const old = saveKey();
   try {
     const r = await api('/api/mock/' + EXAM.id + '/submit', body);
     localStorage.removeItem(old); clearTimeout(SAVE_T); SAVE_T = null;
     clearInterval(TICK); const p = $('#navpop'); if (p) p.remove();
     if (r.finished) localStorage.removeItem('satm-inexam');
-    if (r.finished) { const id = EXAM.id; EXAM = null; window.CALC = null; RESULT = r.result; shell(); go('result', id); }
+    if (r.finished) { const id = EXAM.id; EXAM = null; window.CALC = null; RESULT = r.result; shell(); go('result', id); if (r.result && r.result.askRate) setTimeout(() => { if (location.hash.includes('result') && !document.querySelector('.modal')) rateModal(); }, 3500); }
     else enterModule(r);
   } catch (e) { EXAM.submitting = false; toast(e.message + '. Trying again in 5 seconds.'); if (auto) setTimeout(() => submitModule(true), 5000); }
 }
@@ -2188,15 +2245,17 @@ async function viewResult(id) {
         <p class="small muted" style="margin:8px 0 0">${r.correct} of ${r.total} correct. Module 2 was the ${r.route === 'm2hard' ? '<b>harder</b> version, so the top scores were open to you.' : '<b>easier</b> version, which caps the score near 640. Get more of module 1 right to reach the harder module.'}</p></div>
     </div>
     ${predictCard(r.predict)}
+    ${pacingCard(r, all)}
     <div class="note">${ic('info', 'sm')}<span><b>Easy, Medium and Hard</b> are the three levels the SAT itself uses. The range next to each level is the score range of students who usually answer that kind of question correctly. This score is an estimate from a practice test, not an official College Board score.</span></div>
     <h2 style="margin-top:22px">Answers and explanations</h2>
-    <div class="tabs" id="rtabs">${[['all', 'All ' + all.length], ['wrong', 'Wrong or blank ' + all.filter((q) => !q.correct).length], ['E', 'Easy'], ['M', 'Medium'], ['H', 'Hard'], ['m1', 'Module 1'], ['m2', 'Module 2']].map(([k, n], i) => `<button class="${i ? '' : 'on'}" data-f="${k}">${n}</button>`).join('')}</div>
+    <div class="tabs" id="rtabs">${[['all', 'All ' + all.length], ['wrong', 'Wrong or blank ' + all.filter((q) => !q.correct).length], ['E', 'Easy'], ['M', 'Medium'], ['H', 'Hard'], ['m1', 'Module 1'], ['m2', 'Module 2']].concat(r.timed ? [['slow', 'Slowest']] : []).map(([k, n], i) => `<button class="${i ? '' : 'on'}" data-f="${k}">${n}</button>`).join('')}</div>
     <div id="rlist"></div>
     <div class="row" style="margin-top:18px"><button class="btn primary" onclick="startMock()">Take another mock</button><button class="btn" onclick="go('practice','weak')">Practice my weak areas</button></div>
   </div>`;
   const list = $('#rlist');
   const drawList = (f) => {
-    const qs = all.filter((q) => f === 'all' || (f === 'wrong' && !q.correct) || q.level === f || (f === 'm1' && q.mod === 1) || (f === 'm2' && q.mod === 2));
+    const qs = f === 'slow' ? all.slice().sort((a, b) => (b.sec || 0) - (a.sec || 0)).slice(0, 8)
+      : all.filter((q) => f === 'all' || (f === 'wrong' && !q.correct) || q.level === f || (f === 'm1' && q.mod === 1) || (f === 'm2' && q.mod === 2));
     list.innerHTML = qs.length ? qs.map((q) => reviewCard(q, `M${q.mod} · Q${q.no}`)).join('') : '<div class="empty">Nothing here. Nice work!</div>';
     mathIn(list);
   };
@@ -2204,17 +2263,80 @@ async function viewResult(id) {
   drawList('all');
   fxResult(r);
 }
+// ---- pacing: time per question against the module's limit ----
+function pacingCard(r, all) {
+  if (!r.timed) return '';
+  const limit = r.moduleSeconds || 2100, per = Math.round(limit / 22);
+  const mods = [1, 2].map((m) => { const qs = all.filter((q) => q.mod === m); const used = qs.reduce((a, q) => a + (q.sec || 0), 0); return { m, qs, used }; });
+  const maxSec = Math.max(per * 2, ...all.map((q) => q.sec || 0));
+  const strip = (qs) => {
+    const w = 100 / qs.length, H = 70, lineY = H - (per / maxSec) * H;
+    return `<svg viewBox="0 0 100 ${H}" preserveAspectRatio="none" class="pacestrip" role="img" aria-label="Time on each question">
+      ${qs.map((q, i) => { const h = Math.max(1.5, ((q.sec || 0) / maxSec) * H); return `<rect x="${i * w + w * 0.15}" y="${H - h}" width="${w * 0.7}" height="${h}" rx="0.6" class="${q.correct ? 'ok' : 'no'}"><title>Question ${q.no}: ${fmtClock(q.sec || 0)}${q.correct ? ', correct' : ', missed'}</title></rect>`; }).join('')}
+      <line x1="0" x2="100" y1="${lineY}" y2="${lineY}" class="paceline"/></svg>`;
+  };
+  const slow = all.filter((q) => (q.sec || 0) >= per * 2), slowRight = slow.filter((q) => q.correct).length;
+  const wrongSec = all.filter((q) => !q.correct).reduce((a, q) => a + (q.sec || 0), 0);
+  const fast = all.filter((q) => !q.correct && q.resp != null && q.resp !== '' && (q.sec || 0) < 30).length;
+  const tips = [];
+  if (slow.length) tips.push(`<b>${slow.length}</b> question${slow.length > 1 ? 's' : ''} took more than ${fmtClock(per * 2)}, and you got ${slowRight} of them right. When a question passes 2 minutes, mark it, guess, and come back at the end.`);
+  if (fast) tips.push(`<b>${fast}</b> wrong answer${fast > 1 ? 's were' : ' was'} given in under 30 seconds. Those are often careless slips, so a quick second look can win them back.`);
+  if (!tips.length) tips.push('Your pace was even across both modules. Keep it up.');
+  return `<div class="card pacecard" style="margin-top:14px">
+    <div class="row" style="justify-content:space-between;align-items:baseline"><h3 style="margin:0">${ic('clock', 'sm')} Your pacing</h3><span class="small muted">About ${fmtClock(per)} per question keeps you on time</span></div>
+    <div class="grid g2" style="margin-top:12px;gap:14px">${mods.map((x) => `<div>
+      <div class="row" style="justify-content:space-between"><b>Module ${x.m}</b><span class="small ${x.used > limit - 60 ? 'warntxt' : 'muted'}">${fmtClock(x.used)} of ${fmtClock(limit)} used · ${fmtClock(Math.round(x.used / Math.max(1, x.qs.length)))} per question</span></div>
+      ${strip(x.qs)}</div>`).join('')}</div>
+    <div class="small muted" style="margin-top:6px"><span class="lg ok"></span> correct <span class="lg no"></span> missed <span class="lg ln"></span> ${fmtClock(per)} pace line${wrongSec ? ` · ${fmtClock(wrongSec)} went to questions you missed` : ''}</div>
+    ${tips.map((t) => `<p class="small" style="margin:8px 0 0">${t}</p>`).join('')}
+  </div>`;
+}
+// ---- AI tutor: explains why the student's own wrong answer is wrong ----
+function tutorBtn(q) {
+  if (!ME || !ME.tutor || q.correct || q.resp == null || q.resp === '' || !q.token) return '';
+  return `<div class="tutorbox"><button class="btn small" onclick="askTutor(this,'${esc(q.token)}','${esc(String(q.resp))}')">${ic('spark', 'sm')} Why is my answer wrong? Ask the AI tutor</button>
+    <span class="small muted">${ME.tutor.left} of ${ME.tutor.perDay} left today</span></div>`;
+}
+async function askTutor(btn, token, answer) {
+  const box = btn.closest('.tutorbox'); btn.disabled = true; btn.innerHTML = ic('spark', 'sm') + ' The AI tutor is thinking...';
+  try {
+    const r = await api('/api/tutor', { token, answer });
+    if (ME.tutor) ME.tutor.left = r.left;
+    box.innerHTML = `<div class="tutorans"><div class="th">${ic('spark', 'sm')} <b>AI tutor</b><span class="small muted">${r.left} left today</span></div><p>${esc(r.text).replace(/\n+/g, '</p><p>')}</p>
+      <div class="small muted">Written by AI from the official solution. If it disagrees with the solution, trust the solution and tap Report a problem.</div></div>`;
+    mathIn(box);
+  } catch (e) { btn.disabled = false; btn.innerHTML = ic('spark', 'sm') + ' Why is my answer wrong? Ask the AI tutor'; toast(e.message, 4000); if (e.data && e.data.limit && ME.tutor) ME.tutor.left = 0; }
+}
+// ---- "Rate our app": after a full mock, once per student ----
+let RATE = 0;
+function rateModal() {
+  RATE = 0;
+  modal(`<div class="mh"><h2>How do you like SAT math mock?</h2><button class="btn small ghost" aria-label="Close" onclick="rateLater()">${ic('x', 'sm')}</button></div>
+    <p class="muted" style="margin-top:0">Tap a number from 1 (not good) to 10 (excellent).</p>
+    <div class="rategrid">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => `<button class="ratebtn" data-n="${n}" onclick="pickRate(${n})">${n}</button>`).join('')}</div>
+    <textarea id="ratetext" rows="3" maxlength="1000" placeholder="What should we add or fix? (optional)" style="width:100%;margin-top:12px"></textarea>
+    <div class="row" style="margin-top:12px"><button class="btn primary" id="ratego" disabled onclick="sendRate()">Send</button><button class="btn ghost" onclick="rateLater()">Not now</button></div>`);
+}
+function pickRate(n) { RATE = n; document.querySelectorAll('.ratebtn').forEach((b) => b.classList.toggle('on', Number(b.dataset.n) === n)); document.getElementById('ratego').disabled = false; }
+async function sendRate() {
+  if (!RATE) return;
+  try { await api('/api/rate', { score: RATE, text: document.getElementById('ratetext').value }); closeModal(); toast('Thank you! Your feedback helps us make SAT math mock better.', 3500); if (RESULT) RESULT.askRate = false; }
+  catch (e) { toast(e.message); }
+}
+async function rateLater() { closeModal(); if (RESULT) RESULT.askRate = false; try { await api('/api/rate', { later: true }); } catch (e) {} }
 function answerText(q, resp) {
   if (resp == null || resp === '') return '<i>blank</i>';
   return q.type === 'mc' ? LET[Number(resp)] : esc(resp);
 }
 function reviewBody(q, opts = {}) {
   let choices = '';
-  if (q.type === 'mc') choices = `<div class="choices">${q.choices.map((c, k) => `<div class="choice ${k === q.key ? 'right' : ''} ${String(k) === String(q.resp) && k !== q.key ? 'wrong' : ''}"><div class="opt"><span class="letter">${LET[k]}</span><span class="ctext">${qhtml(c)}</span></div></div>`).join('')}</div>`;
+  if (q.type === 'mc') choices = `<div class="choices">${q.choices.map((c, k) => `<div class="choice ${k === q.key ? 'right' : ''} ${String(k) === String(q.resp) && k !== q.key ? 'wrong' : ''}"><div class="opt"><span class="letter">${LET[k]}</span><span class="ctext">${qhtml(c)}</span></div>${q.why && q.why[k] && k !== q.key ? `<div class="whynote">${ic('alert')}<span><b>Why it's tempting:</b> ${qhtml(q.why[k])}</span></div>` : ''}</div>`).join('')}</div>`;
   else choices = `<p class="qtext" style="font-family:var(--font);font-size:15px;margin-top:12px">Your answer: <b>${answerText(q, q.resp)}</b> · Correct answer: <b>${esc(q.keyLabel)}</b></p>`;
   return `<div class="qtext" style="margin-top:12px"><div>${qhtml(q.stem)}</div>${q.fig ? `<div class="figwrap">${q.fig}</div>` : ''}${q.table ? tableHtml(q.table) : ''}${choices}</div>
-    <div class="solution">${stepsHtml(q)}
-    ${q.lockedSteps ? `<div class="prolock">${ic('lock', 'sm')}<span class="grow">The full step-by-step solution, with the common trap and a tip, comes with Pro.</span><button class="btn small" onclick="go('pro')">See Pro</button></div>` : ''}
+    ${opts.noTag ? '' : kindRow(q, opts.mid)}
+    ${tutorBtn(q)}
+    <div class="solution">${q.fast ? `<div class="fastway">${ic('bolt', 'sm')}<span><b>Fast way:</b> ${qhtml(q.fast)}</span></div>` : ''}${stepsHtml(q)}
+    ${q.lockedSteps ? `<div class="prolock">${ic('lock', 'sm')}<span class="grow">The full step-by-step solution, the fast way, why each wrong choice is tempting, and the common trap come with Pro.</span><button class="btn small" onclick="go('pro')">See Pro</button></div>` : ''}
     ${q.trap || q.tip ? `<div class="aftersteps ${(q.explain || []).length >= 2 ? 'hid' : ''}">${q.trap ? `<div class="trap">${ic('alert', 'sm')} <b>Common trap:</b> ${qhtml(q.trap)}</div>` : ''}
     ${q.tip ? `<div class="tip">${ic('bulb', 'sm')} <b>Tip:</b> ${qhtml(q.tip)}</div>` : ''}</div>` : ''}</div>
     ${(() => { const sv = (opts.noSave ? '' : saveBtn(q, opts.from)) + reportBtn(q, opts.from); return opts.actions === false ? (sv ? `<div class="row" style="margin-top:12px">${sv}</div>` : '') : `<div class="row" style="margin-top:12px">${q.ref ? `<button class="btn small" onclick="practiceSimilar('${q.ref.t}')">Practice a similar question</button>` : ''}${sv}</div>`; })()}`;
@@ -2222,7 +2344,7 @@ function reviewBody(q, opts = {}) {
 function reviewCard(q, label) {
   const st = q.resp == null || q.resp === '' ? ['s', 'Blank'] : q.correct ? ['y', ic('check', 'sm') + 'Correct'] : ['n', ic('x', 'sm') + 'Wrong'];
   return `<details class="rq"><summary><span class="no">${label}</span><span class="ok ${st[0]}">${st[1]}</span>${levelChip(q.level, true)}<span class="tp">${esc(q.topic)} · ${esc(q.domainName)}</span>
-    <span class="small muted">You: ${answerText(q, q.resp)} · Key: ${esc(q.keyLabel)}</span></summary><div class="body">${reviewBody(q)}</div></details>`;
+    <span class="small muted">You: ${answerText(q, q.resp)} · Key: ${esc(q.keyLabel)}${q.sec != null ? ` · ${ic('clock', 'sm')} ${fmtClock(q.sec)}` : ''}</span></summary><div class="body">${reviewBody(q)}</div></details>`;
 }
 // ---- report a problem with a question ----
 const REPORT_REASONS = [['answer', 'The answer looks wrong'], ['typo', 'A typo or a wrong number'], ['unclear', 'The question is unclear'], ['figure', 'The picture or table is wrong'], ['other', 'Something else']];
@@ -2867,6 +2989,14 @@ function asgRow(c, a) {
     <div class="muted small">${done ? 'Done ' + shortWhen(done.at) + ' · ' + asgResultText(a, done) : a.due ? 'Due ' + fmtDay(a.due) : 'Assigned ' + shortWhen(a.created)}</div></div>
     ${done ? `<span class="chip good">${ic('check', 'sm')} Done</span>` : `<button class="btn small primary" onclick="startAsg('${c.code}','${a.id}')">Start</button>`}</div>`;
 }
+// messages for the student, such as the owner's answer to a problem they reported (when Telegram isn't connected)
+function noticesHtml() {
+  const list = (ME && ME.notices) || []; if (!list.length) return '';
+  return list.map((n) => `<section class="card noticecard" id="nt-${esc(n.id)}"><div class="card-h"><h2>${ic('check', 'sm')} ${esc(n.title)}</h2><span class="muted small">${fmtDate(n.at)}</span></div>
+    <p style="margin:0 0 6px">${esc(n.text)}</p>${n.q ? `<p class="small muted" style="margin:0 0 10px">Your report: ${esc(n.q)}</p>` : ''}
+    <button class="btn small" onclick="seenNotice('${esc(n.id)}')">Got it</button></section>`).join('');
+}
+async function seenNotice(id) { const el = $('#nt-' + id); if (el) el.remove(); ME.notices = (ME.notices || []).filter((x) => x.id !== id); try { await api('/api/notices/seen', { id }); } catch (e) {} }
 async function classHomeCard() {
   const box = $('#clshome'); if (!box || !ME) return;
   if (!ME.classes) { box.innerHTML = `<button class="btn joinbtn" onclick="joinClassModal()">${ic('users', 'sm')} Join my classroom</button>`; return; }
@@ -3029,21 +3159,68 @@ function masteryToast(m) {
 
 // ====================== mistake notebook ======================
 let MIST = [];
+let MIST_INFO = null, MIST_F = 'all';
+const KIND_LABEL = { careless: 'Careless slip', concept: "Didn't know how", timing: 'Ran out of time' };
 async function viewMistakes() {
   $('#app').innerHTML = '<div class="wrap"><h1>Mistake notebook</h1><div class="spinner"></div></div>';
-  MIST = (await api('/api/mistakes')).mistakes;
-  const byTopic = {}; MIST.forEach((m) => (byTopic[m.topic] = (byTopic[m.topic] || 0) + 1));
+  MIST_INFO = await api('/api/mistakes'); MIST = MIST_INFO.mistakes;
+  drawMistakes();
+}
+function drawMistakes() {
+  const info = MIST_INFO, due = MIST.filter((m) => m.isDue).length, later = MIST.length - due;
+  const k = info.kinds || {}, untagged = MIST.filter((m) => !m.kind).length;
+  const keep = (m) => MIST_F === 'all' || (MIST_F === 'none' ? !m.kind : m.kind === MIST_F);
+  const row = (m, i) => (keep(m) ? mistakeCard(m, i) : '');
+  const dueHtml = MIST.map((m, i) => (m.isDue ? row(m, i) : '')).join(''), laterHtml = MIST.map((m, i) => (!m.isDue ? row(m, i) : '')).join('');
   $('#app').innerHTML = `<div class="wrap">
     <h1>Mistake notebook</h1>
-    <p class="sub">Every question you missed in a mock or in practice lands here. Retry it, and when you get it right it leaves the notebook.</p>
-    ${MIST.length ? `<div class="row" style="margin-bottom:12px">${Object.entries(byTopic).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([t, n]) => `<span class="chip">${esc(t)} · ${n}</span>`).join('')}</div>` : ''}
-    <div id="mlist">${MIST.length ? MIST.map((m, i) => mistakeCard(m, i)).join('') : '<div class="card empty">No mistakes saved yet. Take a mock or practice, and missed questions will show up here.</div>'}</div>
+    <p class="sub">Every question you missed lands here. Get it right and it comes back in 2 days, then in 7 days. Right three times in a row, and it's learned.</p>
+    <div class="grid g3" style="margin:10px 0 14px;gap:10px">
+      <div class="card stat"><div class="n">${due}</div><div class="small muted">Due now</div></div>
+      <div class="card stat"><div class="n">${later}</div><div class="small muted">Coming back later</div></div>
+      <div class="card stat"><div class="n">${info.mastered || 0}</div><div class="small muted">Learned for good</div></div>
+    </div>
+    ${MIST.length ? `<div class="kindbar"><span class="small muted">Why you missed them:</span>
+      ${[['all', 'All ' + MIST.length], ['careless', 'Careless slip ' + (k.careless || 0)], ['concept', "Didn't know how " + (k.concept || 0)], ['timing', 'Ran out of time ' + (k.timing || 0)], ['none', 'Not marked ' + untagged]]
+        .map(([f, t]) => `<button class="chip ${MIST_F === f ? 'on' : ''}" onclick="MIST_F='${f}';drawMistakes()">${esc(t)}</button>`).join('')}</div>
+      ${kindAdvice(k)}` : ''}
+    <div id="mlist">${!MIST.length ? '<div class="card empty">No mistakes saved yet. Take a mock or practice, and missed questions will show up here.</div>'
+      : (dueHtml ? `<h3 class="mhead">Due now</h3>${dueHtml}` : `<div class="card empty" style="margin-bottom:12px">${ic('check')} Nothing is due right now. Your next question comes back on ${fmtDate(Math.min(...MIST.map((m) => m.due)))}.</div>`)
+        + (laterHtml ? `<h3 class="mhead">Coming back later</h3>${laterHtml}` : '')}</div>
   </div>`;
   mathIn($('#mlist'));
 }
+function kindAdvice(k) {
+  const top = Object.entries(k || {}).sort((a, b) => b[1] - a[1])[0];
+  if (!top || !top[1]) return '<p class="small muted" style="margin:6px 0 12px">Mark why you missed each question, and the notebook shows what to work on.</p>';
+  const tip = { careless: 'Most of your misses are careless slips. Before you move on, reread what the question asks for and check the sign of your answer.',
+    concept: 'Most of your misses are topics you didn\'t know how to do. Open the topic in Practice and read the formula card first.',
+    timing: 'Most of your misses came from running out of time. Mark any question that passes 2 minutes, guess, and come back to it at the end.' }[top[0]];
+  return `<div class="note" style="margin:8px 0 12px">${ic('bulb', 'sm')}<span>${tip}</span></div>`;
+}
+function kindRow(q, mid) {
+  if (q.correct || q.resp == null || q.resp === '' || !(q.token || mid)) return '';
+  const key = esc(mid || q.token);
+  return `<div class="kindrow" data-k="${key}"><span class="small"><b>Why did you miss it?</b></span>
+    ${Object.entries(KIND_LABEL).map(([k, t]) => `<button class="chip ${q.kind === k ? 'on' : ''}" onclick="tagMistake(this,'${k}','${mid ? esc(mid) : ''}','${mid ? '' : esc(q.token)}')">${esc(t)}</button>`).join('')}</div>`;
+}
+async function tagMistake(btn, kind, id, token) {
+  const row = btn.closest('.kindrow'); const was = btn.classList.contains('on');
+  try {
+    const r = await api('/api/mistakes/kind', { id: id || undefined, token: token || undefined, kind: was ? null : kind });
+    if (!r.ok) return toast('This question is not in your notebook');
+    row.querySelectorAll('.chip').forEach((c) => c.classList.toggle('on', c === btn && !was));
+    if (MIST) { const m = MIST.find((x) => (id ? x.mid === id : x.token === token)); if (m) m.kind = r.kind; }
+    if (MIST_INFO && r.counts) MIST_INFO.kinds = r.counts.kinds;
+    if (ME) ME.mistakesInfo = r.counts;
+    toast(was ? 'Mark removed' : 'Saved. Your notebook groups mistakes by this.');
+  } catch (e) { toast(e.message); }
+}
 function mistakeCard(m, i) {
+  const back = m.isDue ? '' : ` · back ${fmtDate(m.due)}`;
   return `<details class="rq" id="mk${i}"><summary>${levelChip(m.level, true)}<span class="tp"><b>${esc(m.topic)}</b> · ${esc(m.domainName)}</span>
-    <span class="small muted">${m.from === 'mock' ? 'From a mock' : m.from === 'santa' ? 'From Santa\'s hard question' : 'From practice'} · ${fmtDate(m.at)}</span></summary>
+    ${m.kind ? `<span class="chip sm">${esc(KIND_LABEL[m.kind])}</span>` : ''}${m.box ? `<span class="chip sm good">Right ${m.box} of 3</span>` : ''}
+    <span class="small muted">${m.from === 'mock' ? 'From a mock' : m.from === 'santa' ? 'From Santa\'s hard question' : 'From practice'} · ${fmtDate(m.at)}${back}</span></summary>
     <div class="body" id="mb${i}">${mistakeBody(m, i)}</div></details>`;
 }
 function mistakeBody(m, i) {
@@ -3051,6 +3228,7 @@ function mistakeBody(m, i) {
     ${m.type === 'mc' ? `<div class="choices">${m.choices.map((c, k) => `<div class="choice ${m.retry === String(k) ? 'sel' : ''}"><button class="opt" onclick="MIST[${i}].retry='${k}';redrawMistake(${i})"><span class="letter">${LET[k]}</span><span class="ctext">${qhtml(c)}</span></button></div>`).join('')}</div>`
       : `<div class="spr"><input maxlength="6" autocomplete="off" value="${esc(m.retry || '')}" oninput="this.value=cleanTyped(this.value);MIST[${i}].retry=this.value" aria-label="Your answer"></div>`}</div>
     <p class="small muted">Your answer last time: ${answerText(m, m.resp)}</p>
+    ${kindRow(Object.assign({}, m, { correct: false }), m.mid)}
     <div class="row"><button class="btn primary small" onclick="retryMistake(${i})">Check my answer</button><button class="btn small" onclick="showMistakeAnswer(${i})">Show the solution</button>
       <button class="btn small" onclick="practiceSimilar('${m.ref.t}')">Try a similar one</button><button class="btn small ghost" onclick="removeMistake(${i})">Remove</button></div>`;
 }
@@ -3059,12 +3237,15 @@ async function retryMistake(i) {
   const m = MIST[i]; if (m.retry == null || m.retry === '') return toast('Choose or type an answer first');
   const r = await api('/api/practice/check', { token: m.token, answer: m.retry, retry: true, mistakeId: m.mid });
   const el = $('#mb' + i);
-  el.innerHTML = `<div class="verdict ${r.correct ? 'y' : 'n'}">${r.correct ? ic('check') + ' Correct. This one is now out of your notebook.' : ic('x') + ' Not yet. Read the solution and try a similar one.'}</div>${reviewBody(r)}`;
+  const sp = r.spaced || {};
+  const msg = r.correct ? (sp.done ? ' Correct for the third time. This one is learned and out of your notebook.' : ` Correct. It comes back in ${sp.back || 2} days to make sure it sticks.`) : ' Not yet. Read the solution. It comes back tomorrow.';
+  el.innerHTML = `<div class="verdict ${r.correct ? 'y' : 'n'}">${ic(r.correct ? 'check' : 'x')}${msg}</div>${reviewBody(Object.assign(r, { kind: m.kind }), { mid: m.mid })}`;
+  m.isDue = false; if (sp.box != null) m.box = sp.box;
   mathIn(el);
 }
 async function showMistakeAnswer(i) {
   const m = MIST[i]; const el = $('#mb' + i);
-  el.innerHTML = `${reviewBody(Object.assign({}, m, { resp: m.resp }))}<div class="row" style="margin-top:8px"><button class="btn small ghost" onclick="removeMistake(${i})">I understand it now, remove it</button></div>`;
+  el.innerHTML = `${reviewBody(Object.assign({}, m, { resp: m.resp }), { mid: m.mid })}<div class="row" style="margin-top:8px"><button class="btn small ghost" onclick="removeMistake(${i})">I understand it now, remove it</button></div>`;
   mathIn(el);
 }
 async function removeMistake(i) { await api('/api/mistakes/remove', { id: MIST[i].mid }); const d = $('#mk' + i); if (d) d.remove(); toast('Removed from your notebook'); }

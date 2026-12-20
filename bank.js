@@ -42,8 +42,10 @@ function make(tid, seed, opts = {}) {
     try {
       const R = rng((seed + k * 7919) >>> 0);
       const g = t.gen(R);
+      // why each wrong option is tempting (why.js), kept only when it lines up with this question's wrong list
+      try { let w = WHY[tid]; if (typeof w === 'function') w = w(g); if (Array.isArray(w) && Array.isArray(g.wrong) && w.length === g.wrong.length) g.why = w; } catch (e) {}
       const q = finish(t, g, opts, seed + k * 7919);
-      if (q) return q;
+      if (q) { if (FAST[tid]) q.fast = FAST[tid]; return q; }
     } catch (e) { lastErr = e; }
   }
   throw lastErr || new Error('could not build ' + tid);
@@ -72,21 +74,24 @@ function finish(t, g, opts, seed) {
   if (g.mcOnly === false) return null;
   // multiple choice
   let ans = g.answer, wrong = g.wrong || [];
+  const whyOf = new Map(); // choice text -> why it is tempting
   if (g.nums) {
     const a = String(ans);
     const seen = new Set([numVal(a)]); const w = [];
-    for (let x of wrong) { let v = numVal(x); if (!isFinite(v)) continue; if (Math.abs(v - round(v, 2)) > 1e-9) { v = round(v, 2); x = String(v); } if (seen.has(v)) continue; seen.add(v); w.push(String(x)); if (w.length === 3) break; }
+    for (let i = 0; i < wrong.length; i++) { let x = wrong[i]; let v = numVal(x); if (!isFinite(v)) continue; if (Math.abs(v - round(v, 2)) > 1e-9) { v = round(v, 2); x = String(v); } if (seen.has(v)) continue; seen.add(v); w.push(String(x)); if (g.why) whyOf.set(String(x), g.why[i]); if (w.length === 3) break; }
     let off = 1; const av = numVal(a); const step = Number.isInteger(av) ? Math.max(1, Math.round(Math.abs(av) / 10)) : 0.5;
     while (w.length < 3) { for (const v of [av + off * step, av - off * step]) { const vv = round(v, 4); if (w.length < 3 && !seen.has(vv)) { seen.add(vv); w.push(String(vv)); } } off++; }
     const all = [a, ...w].map((s) => ({ s, v: numVal(s) })).sort((p, q) => p.v - q.v);
     const choices = all.map((c) => M(c.s));
-    return Object.assign(base, { type: 'mc', choices, key: all.findIndex((c) => c.s === a), keyText: '' });
+    const why = g.why ? all.map((c) => (c.s === a ? null : whyOf.get(c.s) || null)) : null;
+    return Object.assign(base, { type: 'mc', choices, key: all.findIndex((c) => c.s === a), keyText: '', why });
   }
-  const uniq = []; for (const x of wrong) if (x !== ans && !uniq.includes(x)) uniq.push(x);
+  const uniq = []; wrong.forEach((x, i) => { if (x !== ans && !uniq.includes(x)) { uniq.push(x); if (g.why) whyOf.set(x, g.why[i]); } });
   if (uniq.length < 3) return null; // retry with another seed
   const R = rng(seed ^ 0x5bd1e995);
   const order = g.keepOrder ? [ans, ...uniq.slice(0, 3)] : R.shuffle([ans, ...uniq.slice(0, 3)]);
-  return Object.assign(base, { type: 'mc', choices: order, key: order.indexOf(ans) });
+  const why = g.why ? order.map((x) => (x === ans ? null : whyOf.get(x) || null)) : null;
+  return Object.assign(base, { type: 'mc', choices: order, key: order.indexOf(ans), why });
 }
 
 // what the student sees during a mock (no answer, no explanation)
@@ -252,4 +257,6 @@ function routeFromModule1(items) {
   return got / max >= 0.55 ? 'm2hard' : 'm2easy';
 }
 
-module.exports = { TEMPLATES, BY_ID, DOMAINS, LEVELS, BANDS, TOPICS, make: (tid, seed, opts) => (opts && opts.strict ? tryMake(tid, seed, opts) : _make(tid, seed, opts)), publicQ, keyLabel, isCorrect, checkTyped, parseTyped, sprText, buildModule, pickFresh, fingerprint, fromRef, scaledScore, routeFromModule1, PLAN };
+const WHY = require('./why.js');
+const FAST = require('./fast.js');
+module.exports = { WHY, TEMPLATES, BY_ID, DOMAINS, LEVELS, BANDS, TOPICS, make: (tid, seed, opts) => (opts && opts.strict ? tryMake(tid, seed, opts) : _make(tid, seed, opts)), publicQ, keyLabel, isCorrect, checkTyped, parseTyped, sprText, buildModule, pickFresh, fingerprint, fromRef, scaledScore, routeFromModule1, PLAN };

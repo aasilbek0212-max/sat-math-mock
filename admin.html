@@ -41,6 +41,8 @@
   .mute { color: var(--mute); font-size: 13px; }
   label.chk { display: flex; gap: 8px; align-items: center; font-size: 14px; color: var(--mute); }
   label.chk input { width: auto; }
+  textarea, select { font: inherit; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--ink); }
+  input::placeholder, textarea::placeholder { color: #8592a6; opacity: 1; }
   .login { max-width: 420px; margin: 40px auto; }
   .live { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 13px; color: var(--mute); margin: 0 0 14px; }
   .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--good); display: inline-block; }
@@ -63,6 +65,15 @@
   .repcard .rep { border-top: 1px solid var(--line); padding: 10px 0; display: grid; gap: 4px; }
   .repcard .rstem { font-family: Georgia, serif; }
   .repcard .rtext { font-style: italic; }
+  .ratavg b { font-size: 34px; }
+  .ratbars { display: flex; gap: 6px; align-items: flex-end; height: 110px; margin-top: 8px; }
+  .ratbars .rb { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; position: relative; }
+  .ratbars .rb i { display: block; width: 100%; background: #1f4fbf; border-radius: 4px 4px 0 0; min-height: 2px; }
+  .ratbars .rb span { font-size: 12px; margin-top: 4px; }
+  .ratbars .rb em { position: absolute; top: -2px; font-size: 11px; font-style: normal; color: #6b778c; }
+
+  .procard .msg.tip { color: #6b778c; }
+  .repcard .rres { margin-top: 6px; font-size: 13px; color: #137a47; font-weight: 600; }
   .anncard textarea { width: 100%; min-height: 170px; font: inherit; padding: 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg, #fff); color: inherit; }
   .cencard .clogo { width: 30px; height: 30px; object-fit: contain; border-radius: 6px; background: #fff; border: 1px solid var(--line); vertical-align: middle; }
   .cencard .row .clogo { width: 48px; height: 48px; }
@@ -97,7 +108,7 @@ const dayName = (d) => new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { 
 let LAST = null, LAST_AT = 0, TIMER = null, TICK = null, BUSY = false, OFFLINE = false;
 const paused = () => localStorage.getItem(PAUSE_STORE) === '1';
 function getKey() { return localStorage.getItem(KEY_STORE) || sessionStorage.getItem(KEY_STORE) || ''; }
-function forget() { PRO_NODE = PRO_DATA = CEN_NODE = CEN_DATA = ANN_NODE = ANN_DATA = REP_NODE = REP_DATA = TCH_NODE = TCH_DATA = null; sessionStorage.removeItem(KEY_STORE); localStorage.removeItem(KEY_STORE); stopTimers(); LAST = null; showLogin(); }
+function forget() { PRO_NODE = PRO_DATA = CEN_NODE = CEN_DATA = ANN_NODE = ANN_DATA = REP_NODE = REP_DATA = TCH_NODE = TCH_DATA = RAT_NODE = null; sessionStorage.removeItem(KEY_STORE); localStorage.removeItem(KEY_STORE); stopTimers(); LAST = null; showLogin(); }
 function stopTimers() { clearInterval(TIMER); clearInterval(TICK); TIMER = TICK = null; }
 function showLogin(msg) {
   stopTimers();
@@ -266,6 +277,32 @@ function fillTch() {
     el('h3', { style: 'margin:16px 0 4px;font-size:15px' }, `Unused teacher codes (${d.unused.length})`),
     d.unused.length ? el('div', {}, ...d.unused.map((c) => el('div', {}, el('code', { class: 'c' }, c.code), el('span', { class: 'mute' }, ' made ' + fmt(c.made))))) : el('p', { class: 'mute' }, 'None.'));
 }
+// ---------- "Rate our app": scores from 1 to 10 and written feedback from students ----------
+let RAT_NODE = null;
+async function ratCard() {
+  if (!RAT_NODE) {
+    RAT_NODE = el('div', { class: 'card procard ratcard' },
+      el('h2', {}, 'App ratings'),
+      el('p', { class: 'mute', style: 'margin:0' }, 'After a full mock, each student is asked once to rate SAT math mock from 1 to 10 and to write what to add or fix.'),
+      el('div', { id: 'ratbody', class: 'mute', style: 'margin-top:10px' }, 'Loading…'));
+  }
+  const key = getKey(); if (!key) return RAT_NODE;
+  fetch('/api/admin/ratings', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ key }), cache: 'no-store' })
+    .then((r) => r.json().then((d) => ({ r, d }))).then(({ r, d }) => {
+      const box = RAT_NODE.querySelector('#ratbody');
+      if (!r.ok) { box.textContent = d.error || 'Could not load ratings.'; return; }
+      if (!d.count) { box.textContent = 'No ratings yet. They come in as students finish full mocks.'; return; }
+      const max = Math.max(...d.dist, 1);
+      const when = (t) => new Date(t).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+      box.replaceChildren(
+        el('div', { class: 'ratavg' }, el('b', {}, String(d.avg)), el('span', { class: 'mute' }, ` out of 10, from ${d.count} rating${d.count === 1 ? '' : 's'}`)),
+        el('div', { class: 'ratbars' }, ...d.dist.map((n, i) => el('div', { class: 'rb' }, el('i', { style: `height:${Math.round((n / max) * 100)}%` }), el('span', {}, String(i + 1)), el('em', {}, n ? String(n) : '')))),
+        el('h3', { style: 'margin:14px 0 4px;font-size:15px' }, 'Latest feedback'),
+        ...d.latest.filter((x) => x.text).slice(0, 25).map((x) => el('div', { class: 'rep' }, el('div', {}, el('b', {}, x.score + '/10'), el('span', { class: 'mute' }, ` · @${x.username} · ${when(x.at)} · after ${x.mocks} mock${x.mocks === 1 ? '' : 's'}`)), el('div', { class: 'rtext' }, '"' + x.text + '"'))),
+        d.latest.some((x) => x.text) ? '' : el('p', { class: 'mute' }, 'No written feedback yet.'));
+    }).catch(() => { RAT_NODE.querySelector('#ratbody').textContent = 'Could not load ratings.'; });
+  return RAT_NODE;
+}
 // ---------- reports from students about a question ----------
 let REP_NODE = null, REP_DATA = null;
 async function repCall(body) {
@@ -276,17 +313,24 @@ async function repCall(body) {
     if (r.status === 403) { forget(); return; }
     if (!r.ok) throw new Error(d.error || 'Something went wrong.');
     REP_DATA = d; fillRep(); return d;
-  } catch (e) { if (REP_NODE) REP_NODE.querySelector('#rephead').textContent = e.message; }
+  } catch (e) { if (REP_NODE) { const m = REP_NODE.querySelector('#repmsg'); m.textContent = e.message; m.className = 'msg bad'; } }
 }
 function repCard() {
   if (REP_NODE) { repCall({ action: 'list' }); return REP_NODE; }
   REP_NODE = el('div', { class: 'card procard repcard' },
     el('h2', {}, 'Reported questions'),
-    el('p', { class: 'mute', style: 'margin:0' }, 'Students can report a problem on any question. Each report shows the question as the student saw it, the answer the app expects, and the question\'s template and seed so it can be fixed.'),
+    el('p', { class: 'mute', style: 'margin:0' }, 'Students can report a problem on any question. Each report shows the question as the student saw it, the answer the app expects, and the question\'s template and seed so it can be fixed. Press Fixed or Not a mistake to thank the student: they get your answer in the Telegram bot, or in the app if they have no Telegram.'),
     el('div', { id: 'rephead', class: 'mute', style: 'margin-top:10px' }, 'Loading…'),
+    el('div', { id: 'repmsg', class: 'msg' }),
     el('div', { id: 'replist' }));
   repCall({ action: 'list' });
   return REP_NODE;
+}
+function answerRep(r, status) {
+  const note = (document.getElementById('rn-' + r.id) || {}).value || '';
+  if (status === 'ok' && !note.trim() && !confirm('Send "Not a mistake" without a note? A short reason helps the student understand.')) return;
+  if (!confirm(`Send this to @${r.username} now?`)) return;
+  repCall({ action: 'answer', id: r.id, status, note });
 }
 function fillRep() {
   const d = REP_DATA; if (!d || !REP_NODE) return;
@@ -297,7 +341,13 @@ function fillRep() {
     r.text ? el('div', { class: 'rtext' }, '"' + r.text + '"') : '',
     el('div', { class: 'rstem' }, r.stem),
     el('div', { class: 'mute' }, `Expected answer: ${r.answer} · ${r.topic} · ${r.level} · template ${r.template}, seed ${r.seed}`),
-    el('div', { class: 'row' }, el('button', { class: 'sec tiny', onclick: () => repCall({ action: open ? 'close' : 'reopen', id: r.id }) }, open ? 'Mark as checked' : 'Open again')));
+    r.res ? el('div', { class: 'rres' }, `${r.res.status === 'fixed' ? 'Answered: Fixed' : 'Answered: Not a mistake'}${r.res.note ? ' · "' + r.res.note + '"' : ''} · sent ${r.res.via === 'telegram' ? 'in Telegram' : r.res.via === 'app' ? 'in the app' : '(student gone)'} · ${when(r.res.at)}`) : '',
+    open ? el('textarea', { id: 'rn-' + r.id, rows: 2, maxlength: 400, placeholder: 'Optional note to the student, for example what you changed or why the answer is right', style: 'width:100%;margin-top:8px' }) : '',
+    el('div', { class: 'row' },
+      open ? el('button', { class: 'tiny', onclick: () => answerRep(r, 'fixed') }, 'Fixed, thank the student') : '',
+      open ? el('button', { class: 'sec tiny', onclick: () => answerRep(r, 'ok') }, 'Not a mistake, explain') : '',
+      r.res ? '' : el('button', { class: 'sec tiny', onclick: () => repCall({ action: open ? 'close' : 'reopen', id: r.id }) }, open ? 'Close without a message' : 'Open again')));
+  const m = REP_NODE.querySelector('#repmsg'); m.textContent = d.msg || (d.alerts ? '' : 'Tip: put your Telegram ID in ADMIN_TG_IDS on Render, and the bot will message you about each new report.'); m.className = 'msg' + (d.msg ? '' : ' tip');
   REP_NODE.querySelector('#replist').replaceChildren(...d.reports.map((r) => row(r, true)),
     d.closed.length ? el('h3', { style: 'margin:16px 0 4px;font-size:15px' }, 'Recently checked') : '', ...d.closed.map((r) => row(r, false)));
 }
@@ -438,6 +488,7 @@ function draw(s, p) {
     tchCard(),
     annCard(),
     repCard(),
+    (ratCard(), RAT_NODE),
     el('p', { class: 'mute' }, 'Tip: on your phone, add this page to the home screen to open it like an app.'));
   liveLine();
 }

@@ -44,7 +44,7 @@ function plain(s) {
   if (s == null) return '';
   let bad = false;
   const r = String(s).replace(/\\\((.+?)\\\)/g, (m, tex) => { const x = texToText(tex); if (x == null) bad = true; return x == null ? '' : x; })
-    .replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/\s+/g, ' ').trim();
+    .replace(/<br\s*\/?>/gi, ' ').replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/\s+/g, ' ').trim();
   if (bad || /\\[a-zA-Z(]/.test(r)) return null;
   return r;
 }
@@ -71,6 +71,11 @@ function makeBot(opts) {
   const hookSecret = crypto.createHmac('sha256', secret).update('tg-webhook').digest('hex').slice(0, 48);
   const bot = { username: null, ready: false, hookSecret };
   const L = ['A', 'B', 'C', 'D'];
+  // reminder times a student can choose, in Tashkent time
+  const HOURS = [7, 12, 16, 18, 20, 21], DEFAULT_HOUR = 18;
+  const hourOf = (u) => (u && u.tg && HOURS.includes(u.tg.hour) ? u.tg.hour : DEFAULT_HOUR);
+  const hourText = (h) => String(h).padStart(2, '0') + ':00';
+  const hourButtons = (cur) => ({ inline_keyboard: [HOURS.slice(0, 3), HOURS.slice(3)].map((row) => row.map((h) => ({ text: (h === cur ? '\u2713 ' : '') + hourText(h), callback_data: 'hr:' + h }))) });
   const appButton = (text, hash) => ({ inline_keyboard: [[{ text, url: publicUrl + '/' + (hash || '') }]] });
 
   bot.init = async () => {
@@ -80,6 +85,7 @@ function makeBot(opts) {
       await api('setMyCommands', { commands: [
         { command: 'question', description: 'A new SAT Math question' },
         { command: 'countdown', description: 'Days left to your SAT and your progress' },
+        { command: 'time', description: 'Choose when your daily reminder comes' },
         { command: 'stop', description: 'Stop daily reminders' },
         { command: 'on', description: 'Turn daily reminders back on' },
         { command: 'help', description: 'What this bot does' }] });
@@ -171,7 +177,7 @@ function makeBot(opts) {
       await saveUser(u); await store.set('tgchat:' + chat, u.uid);
       const list = (await store.get('tg:list')) || []; if (!list.includes(u.uid)) { list.push(u.uid); await store.set('tg:list', list); }
       const fl = festiveLine();
-      await send(chat, (fl ? fl + '\n\n' : '') + `Connected to <b>${esc(u.username || u.name)}</b> on SAT math mock.\n\nEvery evening I'll send you a question of the day and how many days are left to your SAT. Send /question any time for another one, or /stop to pause reminders.`);
+      await send(chat, (fl ? fl + '\n\n' : '') + `Connected to <b>${esc(u.username || u.name)}</b> on SAT math mock.\n\nEvery day at ${hourText(hourOf(u))} (Tashkent time) I'll send you a question of the day and how many days are left to your SAT. Send /time to choose another time, /question for another question, or /stop to pause reminders.`);
       return send(chat, countdownText(u), { reply_markup: appButton('Open SAT math mock') });
     }
     const u = await userByChat(chat);
@@ -179,8 +185,9 @@ function makeBot(opts) {
     if (cmd === '/question') return sendQuestion(u, chat);
     if (cmd === '/countdown') { const gl = giftLine(u); return send(chat, countdownText(u) + (gl ? '\n\n' + gl : ''), { reply_markup: gl ? { inline_keyboard: [giftRow()] } : appButton('Open SAT math mock') }); }
     if (cmd === '/stop') { u.tg.on = false; await saveUser(u); return send(chat, 'Daily reminders are off. Send /on to turn them back on.'); }
-    if (cmd === '/on') { u.tg.on = true; await saveUser(u); return send(chat, 'Daily reminders are on. You\'ll get one each evening.'); }
-    return send(chat, '<b>Commands</b>\n/question: a new SAT Math question\n/countdown: days left to your SAT and your progress\n/stop: pause daily reminders\n/on: turn them back on', { reply_markup: appButton('Open SAT math mock') });
+    if (cmd === '/on') { u.tg.on = true; await saveUser(u); return send(chat, `Daily reminders are on. You'll get one each day at ${hourText(hourOf(u))} (Tashkent time). Send /time to change it.`); }
+    if (cmd === '/time') return send(chat, `Your daily reminder comes at <b>${hourText(hourOf(u))}</b> (Tashkent time).${u.tg.on === false ? ' Reminders are paused right now; send /on to restart them.' : ''}\n\nChoose a new time:`, { reply_markup: hourButtons(hourOf(u)) });
+    return send(chat, '<b>Commands</b>\n/question: a new SAT Math question\n/countdown: days left to your SAT and your progress\n/time: choose when your daily reminder comes\n/stop: pause daily reminders\n/on: turn them back on', { reply_markup: appButton('Open SAT math mock') });
   }
 
   async function onCallback(cb) {
@@ -197,6 +204,20 @@ function makeBot(opts) {
     if (!chat) return;
     const u = await userByChat(chat); if (!u || !u.tg) return;
     if (data === 'next') return sendQuestion(u, chat);
+    if (data === 'tutor') {
+      const w = u.tg.wrong; if (!w || !opts.tutorExplain) return send(chat, 'That question has expired. Send /question for a new one.');
+      try { await api('editMessageReplyMarkup', { chat_id: chat, message_id: cb.message.message_id, reply_markup: { inline_keyboard: [[{ text: 'Another question', callback_data: 'next' }]] } }); } catch (e) {}
+      const r = await opts.tutorExplain(u, bank.fromRef(w.ref), String(w.k));
+      if (r.error) return send(chat, esc(r.error));
+      const t = String(r.text).replace(/\\\((.+?)\\\)/g, (m0, tex) => { const x = plain('\\(' + tex + '\\)'); return x == null ? tex : x; });
+      return send(chat, '<b>AI tutor</b>\n' + esc(t) + `\n\n<i>${r.left} AI tutor explanation${r.left === 1 ? '' : 's'} left today.</i>`, { reply_markup: { inline_keyboard: [[{ text: 'Another question', callback_data: 'next' }]] } });
+    }
+    const hm = /^hr:(\d{1,2})$/.exec(data);
+    if (hm && HOURS.includes(Number(hm[1]))) {
+      u.tg.hour = Number(hm[1]); u.tg.on = true; await saveUser(u);
+      try { await api('editMessageReplyMarkup', { chat_id: chat, message_id: cb.message.message_id, reply_markup: hourButtons(u.tg.hour) }); } catch (e) {}
+      return send(chat, `Done. Your daily reminder now comes at <b>${hourText(u.tg.hour)}</b> (Tashkent time).`);
+    }
     const m = /^ans:(\d)$/.exec(data); if (!m) return;
     if (!u.tg.q) return send(chat, 'That question has expired. Send /question for a new one.');
     const q = bank.fromRef(u.tg.q.ref); const tq = textQuestion(q); const k = Number(m[1]);
@@ -204,7 +225,9 @@ function makeBot(opts) {
     try { await api('editMessageReplyMarkup', { chat_id: chat, message_id: cb.message.message_id, reply_markup: { inline_keyboard: [] } }); } catch (e) {}
     const right = k === q.key;
     const lines = [right ? `Correct, it's <b>${L[q.key]}</b>.` : `Not quite. You chose ${L[k]}; the answer is <b>${L[q.key]}</b>.`, '', ...tq.explain.map(esc)];
-    return send(chat, lines.join('\n'), { reply_markup: { inline_keyboard: [[{ text: 'Another question', callback_data: 'next' }, { text: 'Daily 5 in the app', url: publicUrl + '/#daily' }]] } });
+    const rows = [[{ text: 'Another question', callback_data: 'next' }, { text: 'Daily 5 in the app', url: publicUrl + '/#daily' }]];
+    if (!right && opts.tutorExplain && opts.tutorOn && opts.tutorOn()) { u.tg.wrong = { ref: q.ref, k }; await saveUser(u); rows.unshift([{ text: 'Why was my answer wrong? (AI tutor)', callback_data: 'tutor' }]); }
+    return send(chat, lines.join('\n'), { reply_markup: { inline_keyboard: rows } });
   }
 
   bot.handle = async (update) => {
@@ -212,26 +235,33 @@ function makeBot(opts) {
     catch (e) { console.warn('telegram update failed:', e.message); }
   };
 
-  // the evening reminder: once a day from 18:00 Tashkent time (sent when the server is awake)
+  // the daily reminder, at the hour each student chose (18:00 Tashkent time unless they changed it).
+  // Each hour is sent once a day; if the server was asleep at that hour, it goes out as soon as the server wakes the same day.
   bot.tick = async () => {
     if (!bot.ready) return;
     const now = Date.now(); const tHour = new Date(now + 5 * 3600e3).getUTCHours();
-    if (tHour < 18) return;
     const day = dayOf(now);
-    if (!(await store.add('tg:sent:' + day, now))) return;
-    const list = (await store.get('tg:list')) || []; let sent = 0;
-    for (const uid of list) {
-      const u = await getUser(uid);
-      if (!u || !u.tg || !u.tg.on) continue;
-      const fl = festiveLine(now), gl = giftLine(u);
-      const tl = opts.tourLine ? opts.tourLine(u, now) : '';
-      const intro = [fl, tl, countdownText(u, true), gl].filter(Boolean).join('\n\n');
-      try { await sendQuestion(u, u.tg.chat, intro, gl ? [giftRow()] : null); sent++; }
-      catch (e) { if (/blocked|deactivated|not found/i.test(e.message)) { u.tg.on = false; await saveUser(u); } }
-      await new Promise((r) => setTimeout(r, 60));
+    let list = null, sent = 0;
+    for (const h of HOURS) {
+      if (h > tHour) break;
+      if (h === DEFAULT_HOUR && (await store.get('tg:sent:' + day))) continue; // sent today by the earlier version
+      if (!(await store.add('tg:sent:' + day + ':' + h, now))) continue;
+      list = list || (await store.get('tg:list')) || [];
+      for (const uid of list) {
+        const u = await getUser(uid);
+        if (!u || !u.tg || !u.tg.on || hourOf(u) !== h || u.tg.last === day) continue;
+        const fl = festiveLine(now), gl = giftLine(u);
+        const tl = opts.tourLine ? opts.tourLine(u, now) : '';
+        const intro = [fl, tl, countdownText(u, true), gl].filter(Boolean).join('\n\n');
+        try { u.tg.last = day; await saveUser(u); await sendQuestion(u, u.tg.chat, intro, gl ? [giftRow()] : null); sent++; }
+        catch (e) { if (/blocked|deactivated|not found/i.test(e.message)) { u.tg.on = false; await saveUser(u); } }
+        await new Promise((r) => setTimeout(r, 60));
+      }
     }
-    console.log('Telegram reminders sent:', sent);
+    if (sent) console.log('Telegram reminders sent:', sent);
+    return sent;
   };
+  bot.HOURS = HOURS; bot.hourOf = hourOf; bot.hourText = hourText;
   return bot;
 }
 module.exports = { makeBot, textQuestion, plain };

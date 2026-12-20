@@ -100,3 +100,19 @@ Not affiliated with College Board. SAT is a trademark of College Board.
 - Teachers make classrooms, each with a 6-character code, give tasks (a full mock or a 10-question set on a topic, with an optional due date) and see each student's results, best score, practice and the topics the class finds hardest.
 - Students tap "Join my classroom" on the home page or in the menu, type the code, and see their open tasks on the home page. An assigned mock doesn't use the free weekly mock. On a class set, students see only their own result.
 - When a new version is deployed, an open app shows "A new version of SAT math mock is ready" with a Refresh button.
+
+
+## Update 17: smarter review, AI tutor, report replies and ratings
+- Review: under each wrong choice, a short note on why it is tempting (why.js), and a "Fast way" for every question type (fast.js) beside the step-by-step solution.
+- Pacing: the app counts the time on each question while it is on screen. Results show a pacing card (time used per module, time per question, the slowest questions) and a "Slowest" tab.
+- Mistake notebook: students mark why they missed a question (careless slip, didn't know how, ran out of time). A missed question comes back after 2 days, then after 7 days; right three times in a row and it is learned.
+- Telegram bot: /time lets each student choose the hour of the daily reminder (07:00, 12:00, 16:00, 18:00, 20:00 or 21:00 Tashkent time). A streak saver goes out at 20:00 when a study streak of 2 days or more would end that night (bot and phone notification; it can be turned off in the app).
+- AI tutor: on a wrong answer, "Why is my answer wrong? Ask the AI tutor" explains the student's own mistake, in the app and in the bot. It uses Google Gemini.
+  - Render setting: GEMINI_API_KEY (from Google AI Studio). Without it the tutor button does not show.
+  - Optional: GEMINI_MODEL (default gemini-2.5-flash-lite) and TUTOR_DAILY_CAP (default 300 explanations a day for all students together).
+  - Each student gets 5 explanations a day (15 with Pro). The same question and answer are explained once and then reused for free.
+  - Only the question, the choices, the solution and the student's answer are sent to Google, never a name or username. On Gemini's free tier, Google may use what is sent to improve its products.
+- Reports: the owner gets a bot message for each new report (Telegram IDs in ADMIN_TG_IDS). On /admin the owner presses "Fixed" or "Not a mistake" with an optional note, and the student gets a thank-you in the bot, or on the home screen if Telegram isn't connected.
+- Home: a "Connect Telegram" button under "Join my classroom" for students who haven't connected the bot.
+- Rate our app: after a full mock, students are asked once to rate the app from 1 to 10 and write feedback. "Not now" asks again after their next full mock. The average, the spread and the feedback are on /admin.
+- Typing boxes follow dark mode everywhere (the classroom code box was white with light text).

@@ -130,9 +130,29 @@ function masteryOf(s) {
   if (s.n >= 3 && acc >= 0.5) return 2;
   return 1;
 }
+// ---------- mistake notebook: why it was missed, and spaced review ----------
+// A missed question comes back after 2 days, then after 7 days. Right three times in a row, and it leaves the notebook.
+const MISTAKE_KINDS = { careless: 'Careless slip', concept: 'Didn\'t know how', timing: 'Ran out of time' };
+const SPACED_DAYS = [0, 2, 7];
+const DAY_MS = 864e5;
+function mistakeDue(m) { return typeof m.due === 'number' ? m.due : m.at || 0; }
+function spacedRetry(u, id, correct) {
+  const m = u.mistakes.find((x) => x.id === id); if (!m) return null;
+  const now = Date.now();
+  if (!correct) { m.box = 0; m.due = now + DAY_MS; return { box: 0, back: 1, left: true }; }
+  m.box = (m.box || 0) + 1;
+  if (m.box >= SPACED_DAYS.length) { u.mistakes = u.mistakes.filter((x) => x.id !== id); u.mastered = (u.mastered || 0) + 1; return { box: m.box, done: true }; }
+  m.due = now + SPACED_DAYS[m.box] * DAY_MS;
+  return { box: m.box, back: SPACED_DAYS[m.box], left: true };
+}
+function mistakeCounts(u) {
+  const now = Date.now(), kinds = { careless: 0, concept: 0, timing: 0 };
+  let due = 0; for (const m of u.mistakes) { if (mistakeDue(m) <= now) due++; if (kinds[m.kind] != null) kinds[m.kind]++; }
+  return { due, kinds, mastered: u.mastered || 0 };
+}
 function addMistake(u, q, resp, from) {
   u.mistakes = u.mistakes.filter((m) => !(m.ref.t === q.ref.t && m.ref.s === q.ref.s));
-  u.mistakes.unshift({ id: newId(), ref: q.ref, resp: resp == null ? null : String(resp), from, at: Date.now() });
+  u.mistakes.unshift({ id: newId(), ref: q.ref, resp: resp == null ? null : String(resp), from, at: Date.now(), box: 0, due: Date.now() });
   if (u.mistakes.length > MAX_MISTAKES) u.mistakes.length = MAX_MISTAKES;
 }
 
@@ -159,7 +179,10 @@ function grantPro(u, days, src) {
 // free students see the first step of an explanation for a question they got wrong; Pro shows every step, the trap and the tip
 function lockReview(q, open) {
   if (open || q.correct || !Array.isArray(q.explain)) return q;
-  return Object.assign(q, { lockedSteps: Math.max(0, q.explain.length - 1) + (q.trap ? 1 : 0) + (q.tip ? 1 : 0), explain: q.explain.slice(0, 1), trap: null, tip: null });
+  // free: the note for the wrong answer the student picked; Pro: the note for every wrong answer
+  const why = Array.isArray(q.why) ? q.why.map((w, i) => (String(i) === String(q.resp) ? w : null)) : null;
+  const hiddenWhy = Array.isArray(q.why) ? q.why.filter(Boolean).length - (why ? why.filter(Boolean).length : 0) : 0;
+  return Object.assign(q, { lockedSteps: Math.max(0, q.explain.length - 1) + (q.trap ? 1 : 0) + (q.tip ? 1 : 0) + (q.fast ? 1 : 0) + hiddenWhy, explain: q.explain.slice(0, 1), trap: null, tip: null, fast: null, why });
 }
 // which topics would have added the most points to this mock: each topic's missed questions are counted as right and the score worked out again
 function predictGain(mock) {
@@ -222,7 +245,7 @@ function reviewQ(q, resp) {
     domain: q.domain, domainName: bank.DOMAINS[q.domain], topic: q.topic, skill: q.skill,
     level: q.level, levelName: bank.LEVELS[q.level], band: bank.BANDS[q.level],
     key: q.type === 'mc' ? q.key : null, keyLabel: bank.keyLabel(q), resp: resp == null ? null : resp, correct: ok,
-    explain: q.explain, trap: q.trap, tip: q.tip, ref: q.ref, token: signTok(q.ref)
+    explain: q.explain, trap: q.trap, tip: q.tip, fast: q.fast || null, why: q.why || null, ref: q.ref, token: signTok(q.ref)
   };
 }
 const publicQ = (q) => Object.assign(bank.publicQ(q), { ref: undefined });
@@ -270,16 +293,19 @@ function activeSummary(mock) {
   return { id: mock.id, stage: mock.stage, cur: p ? p.cur : 0, answered: p ? p.ans.filter((a) => a != null).length : 0, total: n, secondsLeft: secondsLeft(mock), tour: !!mock.tour };
 }
 function cleanAnswers(arr, n) { const out = []; for (let i = 0; i < n; i++) { const v = Array.isArray(arr) ? arr[i] : null; out.push(v == null || v === '' ? null : String(v).slice(0, 12)); } return out; }
+// seconds spent on each question, measured on the student's device while that question was on screen
+function cleanTimes(arr, n) { const out = []; for (let i = 0; i < n; i++) { const v = Math.round(Number(Array.isArray(arr) ? arr[i] : 0)); out.push(Number.isFinite(v) ? Math.max(0, Math.min(MODULE_SECONDS, v)) : 0); } return out; }
 function resultView(mock, u) {
   const open = !u || hasPro(u);
-  const q1 = mock.m1.map((r, i) => lockReview(reviewQ(bank.fromRef(r), mock.a1[i]), open));
-  const q2 = (mock.m2 || []).map((r, i) => lockReview(reviewQ(bank.fromRef(r), mock.a2[i]), open));
+  const withSec = (q, t, i) => (Array.isArray(t) ? Object.assign(q, { sec: t[i] || 0 }) : q);
+  const q1 = mock.m1.map((r, i) => withSec(lockReview(reviewQ(bank.fromRef(r), mock.a1[i]), open), mock.t1, i));
+  const q2 = (mock.m2 || []).map((r, i) => withSec(lockReview(reviewQ(bank.fromRef(r), mock.a2[i]), open), mock.t2, i));
   const all = q1.concat(q2);
   const dom = {}; for (const d of Object.keys(bank.DOMAINS)) dom[d] = { name: bank.DOMAINS[d], n: 0, c: 0 };
   const lev = { E: { n: 0, c: 0 }, M: { n: 0, c: 0 }, H: { n: 0, c: 0 } };
   for (const q of all) { dom[q.domain].n++; lev[q.level].n++; if (q.correct) { dom[q.domain].c++; lev[q.level].c++; } }
   return { id: mock.id, created: mock.created, done: mock.done, route: mock.route, score: mock.score,
-    correct: all.filter((q) => q.correct).length, total: all.length, domains: dom, levels: lev, modules: [q1, q2], predict: mock.done ? predictView(mock, open) : null };
+    correct: all.filter((q) => q.correct).length, total: all.length, domains: dom, levels: lev, modules: [q1, q2], moduleSeconds: MODULE_SECONDS, timed: !!(mock.t1 || mock.t2), predict: mock.done ? predictView(mock, open) : null };
 }
 
 function predictView(mock, open) {
@@ -789,18 +815,71 @@ async function useTeacherCode(u, raw) {
 
 // ---------- reports from students about a question ----------
 const REPORT_REASONS = { answer: 'The answer looks wrong', typo: 'A typo or a wrong number', unclear: 'The question is unclear', figure: 'The picture or table is wrong', other: 'Something else' };
+const OWNER_TG = () => String(env.ADMIN_TG_IDS || '').split(/[\s,;]+/).filter((x) => /^\d+$/.test(x));
+const tgEsc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+function reportQ(r) {
+  try {
+    const q = bank.fromRef(r.ref);
+    const tex = String(q.stem).replace(/<br\s*\/?>/gi, ' ').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim(); // math kept for the app
+    const lite = tex.replace(/\\[()]/g, '').replace(/\\circ/g, '\u00B0').replace(/\\cdot/g, '\u00B7').replace(/\\(frac|dfrac)\{([^{}]*)\}\{([^{}]*)\}/g, '($2)/($3)').replace(/\\sqrt\{([^{}]*)\}/g, '\u221A($1)').replace(/\\pi/g, '\u03C0').replace(/\\[a-zA-Z]+/g, '').replace(/[{}]/g, '');
+    return { stem: (tgLib.plain(q.stem) || lite).slice(0, 300), stemTex: tex.slice(0, 300), answer: bank.keyLabel(q), topic: q.topic, level: bank.LEVELS[q.level] };
+  } catch (e) { return { stem: '(this question could not be rebuilt)', stemTex: '', answer: '', topic: 'SAT Math', level: '' }; }
+}
+// the owner gets a bot message for each new report (Telegram IDs in ADMIN_TG_IDS)
+async function notifyOwnerReport(r) {
+  const ids = OWNER_TG(); if (!ids.length || !BOT || !BOT.ready) return 0;
+  const q = reportQ(r);
+  const text = [`\u{1F6A9} <b>New problem report</b>`, `${tgEsc(REPORT_REASONS[r.reason] || r.reason)} · from @${tgEsc(r.username || 'student')} · in ${tgEsc(r.where)}`,
+    r.text ? `"${tgEsc(r.text)}"` : '', '', `<b>Question:</b> ${tgEsc(q.stem)}`, `<b>Expected answer:</b> ${tgEsc(q.answer)}`, `${tgEsc(q.topic)} · ${tgEsc(q.level)} · template ${tgEsc(r.ref.t)}, seed ${r.ref.s}`].filter((x) => x !== '').join('\n');
+  let n = 0;
+  for (const id of ids) { try { await BOT.sendText(Number(id), text, { reply_markup: BOT.appButton('Open reports on /admin', 'admin') }); n++; } catch (e) { console.warn('report alert', e.message); } }
+  return n;
+}
+// the owner answers a report from /admin: the student who sent it hears back in the bot, or in the app if Telegram isn't connected
+async function answerReport(r, status, note) {
+  const u = await getUser(r.uid); if (!u) return 'gone';
+  const q = reportQ(r);
+  const head = `Thank you for reporting a problem with a ${q.topic} question.`;
+  const body = status === 'fixed' ? "You were right, and it's fixed now. Reports like yours make SAT math mock better for everyone."
+    : 'We checked it, and the question and its answer are correct.';
+  const extra = note ? (status === 'fixed' ? `Note from SAT math mock: ${note}` : `Here's why: ${note}`) : (status === 'fixed' ? '' : 'Open the step-by-step solution to see how the answer is reached.');
+  const plainText = [head, body, extra].filter(Boolean).join(' ');
+  if (BOT && BOT.ready && u.tg && u.tg.chat) {
+    try {
+      await BOT.sendText(u.tg.chat, [`<b>${status === 'fixed' ? 'Fixed, thank you!' : 'Thanks for checking!'}</b>`, tgEsc(head + ' ' + body), extra ? tgEsc(extra) : '', '', `<i>Your report: ${tgEsc(q.stem.slice(0, 160))}${q.stem.length > 160 ? '…' : ''}</i>`].filter((x) => x !== '').join('\n'),
+        { reply_markup: BOT.appButton('Open SAT math mock') });
+      return 'telegram';
+    } catch (e) { console.warn('report reply', e.message); }
+  }
+  u.notices = (u.notices || []).filter((x) => !x.seen).slice(0, 9);
+  u.notices.unshift({ id: newId(), at: Date.now(), title: status === 'fixed' ? 'Fixed, thank you!' : 'Thanks for checking!', text: plainText, q: q.stemTex.slice(0, 220) });
+  await saveUser(u);
+  return 'app';
+}
 async function adminReports(body) {
   let list = (await store.get('reports')) || [];
   if (body.action === 'close' || body.action === 'reopen') {
     const r = list.find((x) => x.id === body.id); if (r) { r.open = body.action === 'reopen'; await store.set('reports', list); }
   }
+  if (body.action === 'answer') {
+    const r = list.find((x) => x.id === body.id);
+    if (!r) return { error: 'That report is gone.' };
+    if (r.res) return { error: 'This report was already answered.' };
+    const status = body.status === 'fixed' ? 'fixed' : body.status === 'ok' ? 'ok' : null;
+    if (!status) return { error: 'Choose Fixed or Not a mistake.' };
+    const note = String(body.note || '').replace(/[<>]/g, '').trim().slice(0, 400);
+    r.res = { status, note, at: Date.now(), via: 'pending' }; r.open = false; await store.set('reports', list);
+    r.res.via = await answerReport(r, status, note);
+    list = (await store.get('reports')) || []; const r2 = list.find((x) => x.id === r.id); if (r2) { r2.res = r.res; r2.open = false; await store.set('reports', list); }
+    body.msg = r.res.via === 'telegram' ? `@${r.username} got your answer in the Telegram bot.` : r.res.via === 'app' ? `@${r.username} has no Telegram connected, so your answer shows in the app next time they open it.` : 'That student account no longer exists.';
+  }
   const view = (r) => {
     let stem = '', answer = '', topic = '', level = '';
     try { const q = bank.fromRef(r.ref); stem = (tgLib.plain(q.stem) || String(q.stem).replace(/<[^>]+>/g, ' ')).slice(0, 220); answer = bank.keyLabel(q); topic = q.topic; level = bank.LEVELS[q.level]; } catch (e) { stem = '(this question could not be rebuilt)'; }
-    return { id: r.id, at: r.at, username: r.username, reason: REPORT_REASONS[r.reason] || r.reason, text: r.text, where: r.where, open: r.open, template: r.ref.t, seed: r.ref.s, stem, answer, topic, level };
+    return { id: r.id, at: r.at, username: r.username, reason: REPORT_REASONS[r.reason] || r.reason, text: r.text, where: r.where, open: r.open, template: r.ref.t, seed: r.ref.s, stem, answer, topic, level, res: r.res || null };
   };
   const open = list.filter((r) => r.open);
-  return { open: open.length, total: list.length, reports: open.slice(0, 50).map(view), closed: list.filter((r) => !r.open).slice(0, 10).map(view) };
+  return { open: open.length, total: list.length, reports: open.slice(0, 50).map(view), closed: list.filter((r) => !r.open).slice(0, 10).map(view), msg: body.msg || null, alerts: OWNER_TG().length > 0 && !!(BOT && BOT.ready) };
 }
 
 // ---------- owner's Pro tools: give or take Pro by username, and make one-time Pro codes ----------
@@ -919,6 +998,20 @@ async function handle(req, res) {
     }
     return send(res, 200, await adminAnnounce(body));
   }
+  if (req.method === 'POST' && p === '/api/admin/ratings') {
+    if (!env.ADMIN_KEY) return fail(res, 503, 'Add ADMIN_KEY on Render first.');
+    const ip = (req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
+    const bad = adminFails.get(ip);
+    if (bad && Date.now() - bad.t < 10 * 60e3 && bad.n >= 10) return fail(res, 429, 'Too many wrong keys. Please wait a few minutes.');
+    const body = await readBody(req);
+    if (!sameKey(String(body.key || ''), env.ADMIN_KEY)) {
+      const h = bad && Date.now() - bad.t < 10 * 60e3 ? bad : { t: Date.now(), n: 0 }; h.n++; adminFails.set(ip, h); if (adminFails.size > 2000) adminFails.clear();
+      return fail(res, 403, 'Wrong key.');
+    }
+    const list = (await store.get('ratings')) || [];
+    const dist = Array(11).fill(0); list.forEach((x) => dist[x.score]++);
+    return send(res, 200, { count: list.length, avg: list.length ? Math.round((list.reduce((a, x) => a + x.score, 0) / list.length) * 10) / 10 : null, dist: dist.slice(1), latest: list.slice(0, 60) });
+  }
   if (req.method === 'POST' && p === '/api/admin/teachers') {
     if (!env.ADMIN_KEY) return fail(res, 503, 'Add ADMIN_KEY on Render first.');
     const ip = (req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
@@ -941,7 +1034,7 @@ async function handle(req, res) {
       const h = bad && Date.now() - bad.t < 10 * 60e3 ? bad : { t: Date.now(), n: 0 }; h.n++; adminFails.set(ip, h); if (adminFails.size > 2000) adminFails.clear();
       return fail(res, 403, 'Wrong key.');
     }
-    return send(res, 200, await adminReports(body));
+    { const out = await adminReports(body); if (out.error) return fail(res, 400, out.error); return send(res, 200, out); }
   }
   if (req.method === 'GET' && p === '/api/centre/peek') {
     const c = await store.get(centreKey(cleanCentre(url.searchParams.get('code'))));
@@ -1019,6 +1112,7 @@ async function handle(req, res) {
   if (!u) return fail(res, 401, 'Please sign in');
 
   if (p === '/api/me') {
+    if (u.push && u.push.length && !u.inPushList) { u.inPushList = 1; await pushListAdd(u.uid); await saveUser(u); }
     // keep the student signed in: renew the cookie when it is more than a day old
     if (!sess.exp || sess.exp - Date.now() < (SESSION_DAYS - 1) * 864e5) setSession(req, res, { uid: u.uid });
     // when the student last opened the app (saved at most every 30 minutes), for the owner's stats page
@@ -1029,8 +1123,9 @@ async function handle(req, res) {
     return send(res, 200, { name: u.name, username: u.username || '', active: u.active, activeInfo: active, mocks: u.history.length, best, last: u.history[0] || null,
       first: u.history.length ? u.history[u.history.length - 1].score : null, recent: u.history.slice(0, 5).map((h) => ({ score: h.score, at: h.at })), tree: u.history.slice(0, 20).map((h) => ({ score: h.score, at: h.at })),
       goal: u.goal || null, act: (u.act || []).slice(-120), joined: u.created, daily: dailyStreak(u), santa: santaInfo(u), streak: studyStreak(u), pro: proView(u), lbHide: !!u.lbHide, role: isTeacher(u) ? 'teacher' : 'student', classes: (u.cls || []).length,
-      telegram: { bot: BOT && BOT.username ? BOT.username : null, linked: !!(u.tg && u.tg.chat), on: !!(u.tg && u.tg.on) },
-      practiced: u.practiced || 0, mistakes: u.mistakes.length, topics: weakTopics(u), enough: ENOUGH, mastery: MASTERY,
+      telegram: { bot: BOT && BOT.username ? BOT.username : null, linked: !!(u.tg && u.tg.chat), on: !!(u.tg && u.tg.on), hour: BOT && BOT.hourOf ? BOT.hourOf(u) : 18, hours: BOT && BOT.HOURS ? BOT.HOURS : [] },
+      saver: !u.saverOff, notices: (u.notices || []).filter((x) => !x.seen).slice(0, 5), tutor: tutorOn() ? { left: tutorLeft(u), perDay: isPro(u) ? TUTOR_PER_DAY_PRO : TUTOR_PER_DAY } : null,
+      practiced: u.practiced || 0, mistakes: u.mistakes.length, mistakesInfo: mistakeCounts(u), topics: weakTopics(u), enough: ENOUGH, mastery: MASTERY,
       saved: (u.saved || []).map((x) => x.ref.t + ':' + x.ref.s), diag: u.diag || null, invite: inviteView(u), centre: await centreOf(u).catch(() => null),
       tour: { phase: tourPhase(), day: TOUR.day, start: TOUR.start, end: TOUR.end, used: !!(u.tour && u.tour.id === TOUR.id), title: TOUR.title }, domains: bank.DOMAINS, levels: bank.LEVELS, bands: bank.BANDS });
   }
@@ -1063,7 +1158,7 @@ async function handle(req, res) {
     const sub = PUSH.cleanSub(body.sub);
     if (!sub) return fail(res, 400, 'This browser gave a subscription the app could not use.');
     u.push = (u.push || []).filter((x) => x.endpoint !== sub.endpoint); u.push.unshift(sub); u.push.length = Math.min(u.push.length, 4);
-    await saveUser(u);
+    await saveUser(u); await pushListAdd(u.uid);
     return send(res, 200, { ok: true });
   }
   if (req.method === 'POST' && p === '/api/push/unsubscribe') {
@@ -1144,6 +1239,8 @@ async function handle(req, res) {
     const body = await readBody(req);
     if (Number(body.stage) !== mock.stage) return fail(res, 409, 'This module was already submitted');
     if (mock.tour && Date.now() > tourDeadline(mock) + TOUR_GRACE) { const pr = mock['prog' + mock.stage]; body.answers = pr ? pr.ans : []; }
+    { const pr = mock['prog' + mock.stage]; const n = (mock.stage === 1 ? mock.m1 : mock.m2).length;
+      mock['t' + mock.stage] = cleanTimes(Array.isArray(body.times) ? body.times : pr && pr.times, n); }
     if (mock.stage === 1) {
       mock.a1 = cleanAnswers(body.answers, mock.m1.length);
       const qs = mock.m1.map((r) => bank.fromRef(r));
@@ -1179,7 +1276,10 @@ async function handle(req, res) {
     try { await lbAdd(u, mock.score, mock.done); } catch (e) { console.warn('leaderboard', e.message); }
     if (mock.tour) { try { await tourAdd(u, mock); } catch (e) { console.warn('tournament', e.message); } }
     if (mock.asg) { try { await recordAssignment(u, mock.asg, { score: mock.score, correct: rv.correct, total: rv.total, mid: mock.id, dom: domShort }); } catch (e) { console.warn('assignment', e.message); } }
-    return send(res, 200, { finished: true, result: await withCert(u, mock, rv) });
+    const out = await withCert(u, mock, rv);
+    // ask "Rate our app" after this full mock, unless they rated already or tapped Not now after the same mock count
+    if (!(u.rate && u.rate.done) && !(u.rate && u.rate.snooze >= u.history.length)) out.askRate = true;
+    return send(res, 200, { finished: true, result: out });
   }
   if (req.method === 'POST' && (m = /^\/api\/mock\/([\w-]+)\/save$/.exec(p))) {
     // saves answers, marks, crossed-out choices, the current question and the time left, so the student can continue on any device
@@ -1194,7 +1294,7 @@ async function handle(req, res) {
     const bools = (a) => Array.from({ length: n }, (_, i) => !!(Array.isArray(a) && a[i]));
     mock['prog' + mock.stage] = { ans: cleanAnswers(body.ans, n), mark: bools(body.mark),
       elim: Array.from({ length: n }, (_, i) => [0, 1, 2, 3].map((k) => !!(Array.isArray(body.elim) && Array.isArray(body.elim[i]) && body.elim[i][k]))),
-      cur: Math.max(0, Math.min(n - 1, Math.floor(Number(body.cur)) || 0)), review: !!body.review, at: Date.now() };
+      cur: Math.max(0, Math.min(n - 1, Math.floor(Number(body.cur)) || 0)), review: !!body.review, times: cleanTimes(body.times, n), at: Date.now() };
     const requeue = !mock.rq || mock.reminded;
     if (requeue) { mock.rq = 1; mock.reminded = null; }
     await store.set(mockKey(mock.id), mock);
@@ -1231,7 +1331,7 @@ async function handle(req, res) {
     if (lvAfter !== lvBefore) rv.mastery = { topic: q.topic, from: lvBefore, to: lvAfter, name: MASTERY[lvAfter] };
     addActivity(u);
     if (!rv.correct && !body.retry) addMistake(u, q, resp, 'practice');
-    if (rv.correct && body.mistakeId) u.mistakes = u.mistakes.filter((x) => x.id !== body.mistakeId);
+    if (body.mistakeId) rv.spaced = spacedRetry(u, body.mistakeId, rv.correct);
     await saveUser(u);
     return send(res, 200, rv);
   }
@@ -1281,6 +1381,47 @@ async function handle(req, res) {
     await store.set('tglink:' + code, { uid: u.uid, exp: Date.now() + 30 * 60e3 }, 1800);
     return send(res, 200, { url: `https://t.me/${BOT.username}?start=${code}`, bot: BOT.username });
   }
+  if (req.method === 'POST' && p === '/api/telegram/hour') {
+    // the time of the daily bot reminder, in Tashkent time; also turns reminders back on
+    const body = await readBody(req); const h = Number(body.hour);
+    if (!u.tg || !u.tg.chat) return fail(res, 400, 'Connect Telegram first.');
+    if (!BOT || !BOT.HOURS || !BOT.HOURS.includes(h)) return fail(res, 400, 'Choose one of the times shown.');
+    u.tg.hour = h; u.tg.on = true; await saveUser(u);
+    return send(res, 200, { ok: true, hour: h });
+  }
+  if (req.method === 'POST' && p === '/api/tutor') {
+    const body = await readBody(req);
+    const ref = readTok(body.token); if (!ref || !bank.BY_ID[ref.t]) return fail(res, 400, 'Bad question');
+    const r = await tutorExplain(u, bank.fromRef(ref), body.answer == null ? null : String(body.answer).slice(0, 12));
+    if (r.error) return send(res, r.status || 400, { error: r.error, limit: !!r.limit });
+    return send(res, 200, r);
+  }
+  if (req.method === 'POST' && p === '/api/rate') {
+    // "Rate our app": a score from 1 to 10 and optional written feedback, once per student
+    const body = await readBody(req);
+    if (body.later) { u.rate = { done: false, snooze: (u.history || []).length }; await saveUser(u); return send(res, 200, { ok: true }); }
+    const score = Math.round(Number(body.score));
+    if (!(score >= 1 && score <= 10)) return fail(res, 400, 'Choose a number from 1 to 10.');
+    if (u.rate && u.rate.done) return fail(res, 400, 'Thanks, we already have your rating.');
+    const text = String(body.text || '').replace(/[<>]/g, '').trim().slice(0, 1000);
+    const list = (await store.get('ratings')) || [];
+    list.unshift({ at: Date.now(), username: u.username || '', score, text, mocks: (u.history || []).length });
+    if (list.length > 1000) list.length = 1000;
+    await store.set('ratings', list);
+    u.rate = { done: true, at: Date.now(), score }; await saveUser(u);
+    return send(res, 200, { ok: true });
+  }
+  if (req.method === 'POST' && p === '/api/notices/seen') {
+    const body = await readBody(req);
+    (u.notices || []).forEach((x) => { if (x.id === body.id || body.all) x.seen = Date.now(); });
+    u.notices = (u.notices || []).filter((x) => !x.seen || Date.now() - x.seen < 864e5); await saveUser(u);
+    return send(res, 200, { ok: true });
+  }
+  if (req.method === 'POST' && p === '/api/saver') {
+    // the evening message that saves a study streak: on (default) or off
+    const body = await readBody(req); u.saverOff = !body.on; await saveUser(u);
+    return send(res, 200, { ok: true, on: !u.saverOff });
+  }
   if (req.method === 'POST' && p === '/api/telegram/unlink') {
     if (u.tg && u.tg.chat) await store.del('tgchat:' + u.tg.chat);
     u.tg = null; await saveUser(u);
@@ -1298,7 +1439,20 @@ async function handle(req, res) {
 
   // ---- mistake notebook ----
   if (req.method === 'GET' && p === '/api/mistakes') {
-    return send(res, 200, { mistakes: u.mistakes.map((x) => Object.assign(lockReview(reviewQ(bank.fromRef(x.ref), x.resp), hasPro(u)), { mid: x.id, at: x.at, from: x.from, token: signTok(x.ref) })) });
+    const now = Date.now();
+    const list = u.mistakes.map((x) => Object.assign(lockReview(reviewQ(bank.fromRef(x.ref), x.resp), hasPro(u)), { mid: x.id, at: x.at, from: x.from, token: signTok(x.ref), kind: x.kind || null, box: x.box || 0, due: mistakeDue(x), isDue: mistakeDue(x) <= now }));
+    list.sort((a, b) => (b.isDue - a.isDue) || (a.isDue ? b.at - a.at : a.due - b.due));
+    return send(res, 200, Object.assign({ mistakes: list, kindNames: MISTAKE_KINDS, spacedDays: SPACED_DAYS }, mistakeCounts(u)));
+  }
+  if (req.method === 'POST' && p === '/api/mistakes/kind') {
+    // the student says why they missed it: a careless slip, a concept they didn't know, or running out of time
+    const body = await readBody(req);
+    const kind = MISTAKE_KINDS[body.kind] ? body.kind : null;
+    let m = body.id ? u.mistakes.find((x) => x.id === body.id) : null;
+    if (!m && body.token) { const ref = readTok(body.token); if (ref) m = u.mistakes.find((x) => x.ref.t === ref.t && x.ref.s === ref.s); }
+    if (!m) return send(res, 200, { ok: false });
+    m.kind = kind; await saveUser(u);
+    return send(res, 200, { ok: true, kind, counts: mistakeCounts(u) });
   }
   if (req.method === 'POST' && p === '/api/mistakes/remove') {
     const body = await readBody(req);
@@ -1443,6 +1597,7 @@ async function handle(req, res) {
     list.unshift({ id: newId(), at: Date.now(), uid: u.uid, username: u.username || '', ref: { t: ref.t, s: ref.s, p: ref.p ? 1 : 0 }, reason, text, where, open: true });
     if (list.length > 300) list.length = 300;
     await store.set('reports', list);
+    notifyOwnerReport(list[0]).catch(() => {});
     return send(res, 200, { ok: true });
   }
   if (req.method === 'POST' && p === '/api/saved/add') {
@@ -1612,7 +1767,91 @@ async function remindTick(now) {
   if (sent) console.log('Mock reminders sent:', sent);
   return sent;
 }
+// ---------- AI tutor: why the student's own wrong answer is wrong (Google Gemini, free tier) ----------
+// Turned on by GEMINI_API_KEY on Render. Without it, the tutor button never shows.
+// Only the question, the choices, the solution and the student's answer are sent: no name, username or account details.
+const TUTOR_KEY = env.GEMINI_API_KEY || '';
+const TUTOR_MODEL = /^[\w.-]+$/.test(env.GEMINI_MODEL || '') ? env.GEMINI_MODEL : 'gemini-2.5-flash-lite';
+const TUTOR_PER_DAY = 5, TUTOR_PER_DAY_PRO = 15;
+const TUTOR_DAILY_CAP = Math.max(1, Number(env.TUTOR_DAILY_CAP) || 300); // all students together, to stay inside the free daily limit
+const tutorOn = () => !!TUTOR_KEY;
+function tutorLeft(u) { const t = u.tutor && u.tutor.day === dayOf(Date.now()) ? u.tutor.n : 0; return Math.max(0, (isPro(u) ? TUTOR_PER_DAY_PRO : TUTOR_PER_DAY) - t); }
+const tutorPlain = (h) => String(h || '').replace(/<br\s*\/?>/gi, '\n').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/[ \t]+/g, ' ').trim();
+function tutorPrompt(q, resp) {
+  const L = ['A', 'B', 'C', 'D'];
+  const lines = ['You are a friendly SAT Math tutor. A student answered this digital SAT question incorrectly.', '', 'Question:', tutorPlain(q.stem)];
+  if (q.table) lines.push('Table: ' + JSON.stringify(q.table).slice(0, 800));
+  if (q.fig) lines.push('(The question also shows a figure. Rely on the solution below for what it shows.)');
+  if (q.type === 'mc') { lines.push('', 'Choices:'); q.choices.forEach((c, i) => lines.push(L[i] + ') ' + tutorPlain(c))); lines.push('', 'Correct answer: ' + L[q.key], "Student's answer: " + L[Number(resp)] + ') ' + tutorPlain(q.choices[Number(resp)])); }
+  else lines.push('', 'Correct answer: ' + bank.keyLabel(q), "Student's answer: " + resp);
+  lines.push('', 'Official solution:', ...(q.explain || []).map((x, i) => (i + 1) + '. ' + tutorPlain(x)));
+  if (q.why && q.type === 'mc' && q.why[Number(resp)]) lines.push('', 'Known reason students pick this answer: ' + tutorPlain(q.why[Number(resp)]));
+  lines.push('', "Explain to the student, in 3 to 5 short sentences, the most likely mistake that leads to their answer, and then how to reach the correct answer. Speak to them as \"you\". Use the same numbers as the question. Do not change the correct answer. Write plain text only: no markdown, no headings, no lists. Write any math inline between \\( and \\), in LaTeX.");
+  return lines.join('\n');
+}
+async function tutorExplain(u, q, resp) {
+  if (!tutorOn()) return { error: 'The AI tutor is not set up yet.', status: 503 };
+  if (resp == null || resp === '' || bank.isCorrect(q, resp)) return { error: 'The AI tutor explains wrong answers only.', status: 400 };
+  if (q.type === 'mc' && !(Number(resp) >= 0 && Number(resp) <= 3)) return { error: 'Bad answer', status: 400 };
+  const ck = 'tutor:c:' + crypto.createHash('sha1').update(JSON.stringify([q.ref, String(resp), TUTOR_MODEL])).digest('hex').slice(0, 24);
+  const cached = await store.get(ck);
+  if (cached) return { text: cached, left: tutorLeft(u), cached: true };
+  if (!tutorLeft(u)) return { error: `You've used today's ${isPro(u) ? TUTOR_PER_DAY_PRO : TUTOR_PER_DAY} AI tutor explanations. They come back tomorrow.`, status: 429, limit: true };
+  const day = dayOf(Date.now());
+  const used = await store.incr('tutor:n:' + day);
+  if (used > TUTOR_DAILY_CAP) return { error: 'The AI tutor is very busy today. Please try again tomorrow.', status: 429 };
+  let text = '';
+  try {
+    const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), 20e3);
+    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${TUTOR_MODEL}:generateContent`, {
+      method: 'POST', signal: ctl.signal, headers: { 'Content-Type': 'application/json', 'x-goog-api-key': TUTOR_KEY },
+      body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: tutorPrompt(q, resp) }] }], generationConfig: { temperature: 0.3, maxOutputTokens: 400 } }) });
+    clearTimeout(tm);
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) { console.warn('tutor', r.status, j.error && j.error.message); return { error: r.status === 429 ? 'The AI tutor is very busy right now. Please try again in a minute.' : 'The AI tutor could not answer just now. Please try again later.', status: 502 }; }
+    const parts = (((j.candidates || [])[0] || {}).content || {}).parts || [];
+    text = parts.map((x) => x.text || '').join('').replace(/\*\*/g, '').replace(/^#+\s*/gm, '').trim().slice(0, 1500);
+  } catch (e) { console.warn('tutor', e.message); return { error: 'The AI tutor could not answer just now. Please try again later.', status: 502 }; }
+  if (!text) return { error: 'The AI tutor could not answer this one. The step-by-step solution is below.', status: 502 };
+  u.tutor = { day, n: (u.tutor && u.tutor.day === day ? u.tutor.n : 0) + 1 }; await saveUser(u);
+  await store.set(ck, text, 60 * 864e5);
+  return { text, left: tutorLeft(u) };
+}
+
+// ---------- streak saver: one evening message when a study streak of 2 days or more would end at midnight ----------
+const SAVER_HOUR = 20; // Tashkent time
+async function pushListAdd(uid) { const l = (await store.get('push:list')) || []; if (!l.includes(uid)) { l.push(uid); await store.set('push:list', l); } }
+function saverText(n) {
+  return { title: `Keep your ${n}-day streak`, body: `You've studied ${n} days in a row. Today's Daily 5 takes about 5 minutes and keeps the streak alive. It ends at midnight, Tashkent time.` };
+}
+async function streakSaverTick(now) {
+  now = now || Date.now();
+  if (new Date(now + 5 * 3600e3).getUTCHours() < SAVER_HOUR) return 0;
+  const day = dayOf(now);
+  if (!(await store.add('saver:' + day, now))) return 0;
+  const ids = new Set([...((await store.get('tg:list')) || []), ...((await store.get('push:list')) || [])]);
+  let sent = 0;
+  for (const uid of ids) {
+    const u = await getUser(uid); if (!u || u.saverOff || u.saverDay === day) continue;
+    const ss = studyStreak(u); if (ss.current < 2 || ss.today) continue;
+    const t = saverText(ss.current); let any = false;
+    const subs = u.push || [], keep = [];
+    for (const sub of subs) { const r = await PUSH.send(sub, { title: t.title, body: t.body, url: '/#daily', tag: 'streak-' + day }); if (r !== 'gone') keep.push(sub); if (r === 'ok') any = true; }
+    if (keep.length !== subs.length) u.push = keep;
+    if (BOT && BOT.ready && u.tg && u.tg.chat && u.tg.on !== false) {
+      try { await BOT.sendText(u.tg.chat, `\u{1F525} <b>${t.title}</b>\n${t.body}`, { reply_markup: BOT.appButton("Do today's Daily 5", '#daily') }); any = true; }
+      catch (e) { console.warn('streak saver', e.message); }
+    }
+    u.saverDay = day; await saveUser(u);
+    if (any) sent++;
+    await new Promise((r) => setTimeout(r, 40));
+  }
+  if (sent) console.log('Streak savers sent:', sent);
+  return sent;
+}
 function startReminders() {
+  setInterval(() => streakSaverTick().catch((e) => console.warn('streak saver', e.message)), 10 * 60e3).unref();
+  setTimeout(() => streakSaverTick().catch(() => {}), 90e3).unref();
   setInterval(() => remindTick().catch((e) => console.warn('reminders', e.message)), 5 * 60e3).unref();
   setTimeout(() => remindTick().catch(() => {}), 60e3).unref();
 }
@@ -1674,7 +1913,7 @@ async function adminAnnounce(body) {
 }
 async function startBot() {
   BOT = tgLib.makeBot({ token: env.TELEGRAM_BOT_TOKEN, store, bank, publicUrl: PUBLIC_URL, secret: SECRET, getUser, saveUser, dayOf, pickQuestion: botQuestion, countdownText, santaInfo,
-    ownerStats, tourLine, adminIds: String(env.ADMIN_TG_IDS || '').split(/[\s,;]+/).filter((x) => /^\d+$/.test(x)) });
+    ownerStats, tourLine, tutorExplain, tutorOn, adminIds: String(env.ADMIN_TG_IDS || '').split(/[\s,;]+/).filter((x) => /^\d+$/.test(x)) });
   if (!BOT) return;
   await BOT.init();
   setInterval(() => BOT.tick().catch((e) => console.warn('reminders', e.message)), 10 * 60e3).unref();
@@ -1696,4 +1935,4 @@ if (require.main === module) {
   const stop = () => { try { store.flush(); } catch (e) {} process.exit(0); };
   process.on('SIGTERM', stop); process.on('SIGINT', stop);
 }
-module.exports = { server, store, init, startBot, countdownText, remindTick, tourRemindTick, TOUR, tourLine, _bot: () => BOT, _setBot: (b) => { BOT = b; } };
+module.exports = { server, store, init, startBot, countdownText, remindTick, tourRemindTick, streakSaverTick, mistakeCounts, TOUR, tourLine, _bot: () => BOT, _setBot: (b) => { BOT = b; } };

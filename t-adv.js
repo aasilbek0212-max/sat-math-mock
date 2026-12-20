@@ -29,7 +29,7 @@ module.exports = [
       const g = R.int(2, 9), a = R.int(2, 7), b = R.nz(-6, 6);
       // g*(a x^2 + b x + 1)
       return { stem: L`Which expression is equivalent to ${M(poly([[g * a, 'x^2'], [g * b, 'x'], [g, '']]))}?`,
-        answer: M(L`${g}(${poly([[a, 'x^2'], [b, 'x'], [1, '']])})`), wrong: [M(L`${g}(${poly([[a, 'x^2'], [b, 'x']])})`), M(L`${g}x(${poly([[a, 'x'], [b, '']])}) + ${g}`).replace('+ -', '- '), M(L`${a}x^2(${poly([[g, ''], [b, 'x']])})`)],
+        answer: M(L`${g}(${poly([[a, 'x^2'], [b, 'x'], [1, '']])})`), wrong: [M(L`${g}(${poly([[a, 'x^2'], [b, 'x']])})`), M(L`${g}(${poly([[a, 'x^2'], [b, 'x'], [g, '']])})`), M(L`${a}x^2(${poly([[g, ''], [b, 'x']])})`)],
         explain: [L`Every coefficient is a multiple of ${M(g)}.`, L`Factor it out: ${M(L`${g}(${poly([[a, 'x^2'], [b, 'x'], [1, '']])})`)}. Check by distributing back.`],
         tip: 'Check a choice fast: plug in x = 1 into the original and the choice; equivalent expressions give the same value.' };
     } },

@@ -19,7 +19,7 @@ module.exports = [
     gen(R) {
       const a = R.int(2, 9), x = R.nz(-8, 15), b = R.nz(-9, 9), c = a * (x + b);
       return { stem: L`${M(L`${a}(x${sgn(b)}) = ${num(c)}`)}<br>What value of ${M('x')} is the solution to the given equation?`,
-        answer: num(x), wrong: [num(c / a + b), num(c - b), num(x + 2 * b)].map(String), nums: true, spr: x,
+        answer: num(x), wrong: [num(c / a + b), num(c - b), num(c + b)].map(String), nums: true, spr: x,
         explain: [L`Divide both sides by ${M(a)}: ${M(L`x${sgn(b)} = ${num(c / a)}`)}.`, L`${b > 0 ? 'Subtract' : 'Add'} ${M(Math.abs(b))}: ${M(L`x = ${num(x)}`)}.`] };
     } },
   { id: 'alg-value-of-multiple', domain: 'alg', topic: 'Linear Equations', skill: 'Find the value of an expression', level: 'M',
